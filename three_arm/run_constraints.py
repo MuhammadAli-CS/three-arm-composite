@@ -1,0 +1,172 @@
+"""BO on the multiple-constraint family (three_arm/constraints.py).
+
+Same acquisition, candidate pool and paired initial designs as run.py, so the
+surrogate is the only difference between arms.  Adds a random-search arm,
+because on the hard indicator a surrogate of y alone should do no better than
+space-filling search until its first feasible point, and that is a claim to
+measure rather than assume.
+
+Reported per condition, paired over (function draw, initial design):
+
+    hits      fraction of runs that found a feasible point within the budget
+    T         adaptive evaluations to the first feasible point, censored at
+              budget + 1 (runs whose initial design is already feasible are
+              dropped: every arm scores 0 there and they carry no signal)
+    regret    final log10 regret, for the soft problems where f has a minimum
+              inside the feasible set
+
+    python three_arm/run_constraints.py --maps feas_I2_r1_sub --draws 0 1 --seeds 3
+    python three_arm/run_constraints.py --collect --out results/constraints
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import itertools
+import json
+import math
+import sys
+import time
+import warnings
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import torch
+from torch.quasirandom import SobolEngine
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from three_arm.arms import ARMS  # noqa: E402
+from three_arm.constraints import ConstraintProblem  # noqa: E402
+from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
+from three_arm.test_functions import DTYPE  # noqa: E402
+
+warnings.filterwarnings("ignore")
+ARM_CHOICES = ["random", "direct", "composite_mle"]
+
+
+def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) -> dict:
+    X = SobolEngine(problem.d, scramble=True, seed=seed).draw(cfg.n0).to(DTYPE)
+    H = problem.h(X)
+    y = problem.g(H)
+    feas0 = bool(problem.feasible(H).any())
+    arm = None if arm_name == "random" else ARMS[arm_name](problem)
+    rand = SobolEngine(problem.d, scramble=True, seed=10_000 + seed)
+    best, found, t_first, secs = [y.min().item()], [feas0], (0 if feas0 else None), 0.0
+    for t in range(cfg.budget):
+        t0 = time.time()
+        if arm is None:
+            x = rand.draw(1).to(DTYPE)
+        else:
+            arm.fit(X, H, y)
+            arm.prepare_samples(cfg.n_mc, seed * 7919 + t)
+            x = optimize_acq(arm, y.min().item(), problem.d, seed * 104729 + t, cfg)
+        secs += time.time() - t0
+        h = problem.h(x)
+        X, H, y = torch.cat([X, x]), torch.cat([H, h]), torch.cat([y, problem.g(h)])
+        best.append(y.min().item())
+        hit = bool(problem.feasible(h).any())
+        found.append(found[-1] or hit)
+        if hit and t_first is None:
+            t_first = t + 1
+    return {"best": best, "found": found, "t_first": t_first, "feasible_at_start": feas0,
+            "seconds": secs}
+
+
+def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
+    torch.set_num_threads(1)
+    torch.set_default_dtype(DTYPE)
+    warnings.filterwarnings("ignore")
+    problem = ConstraintProblem(name, d=cfg.d, lengthscale=cfg.lengthscale,
+                                draw_seed=draw, kernel=cfg.kernel)
+    results = {a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)] for a in arms}
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{name}@d{draw}.json"
+    path.write_text(json.dumps({
+        "map": name, "draw": draw, "config": asdict(replace(cfg, draw_seed=draw)),
+        "f_min": problem.f_min, "rho_ref": problem.rho_ref, "thresholds": problem.a.tolist(),
+        "describe": problem.describe(), "results": results}, indent=1))
+    return path
+
+
+# --------------------------------------------------------------------------
+# Collection
+# --------------------------------------------------------------------------
+def collect(out: Path):
+    pooled = {}
+    for path in sorted(out.glob("*.json")):
+        blob = json.loads(path.read_text())
+        acc = pooled.setdefault(blob["map"], {"draws": 0, "f_min": [], "runs": {}})
+        acc["draws"] += 1
+        for arm, runs in blob["results"].items():
+            acc["runs"].setdefault(arm, []).extend(
+                dict(r, f_min=blob["f_min"], budget=blob["config"]["budget"]) for r in runs)
+    rows = []
+    for name, acc in pooled.items():
+        runs = acc["runs"]
+        arms = list(runs)
+        n = len(runs[arms[0]])
+        # drop (draw, design) pairs whose initial design is already feasible
+        keep = [i for i in range(n) if not runs[arms[0]][i]["feasible_at_start"]]
+        B = runs[arms[0]][0]["budget"]
+        T = {a: [runs[a][i]["t_first"] if runs[a][i]["t_first"] is not None else B + 1
+                 for i in keep] for a in arms}
+        row = {"map": name, "n": len(keep), "dropped": n - len(keep), "draws": acc["draws"]}
+        for a in arms:
+            row[f"hits_{a}"] = sum(t <= B for t in T[a]) / max(len(keep), 1)
+            row[f"T_{a}"] = sum(T[a]) / max(len(keep), 1)
+            row[f"reg_{a}"] = sum(log_regret(r["best"][-1], r["f_min"]) for r in runs[a]) / n
+        if {"direct", "composite_mle"} <= set(arms) and len(keep) > 1:
+            row["dT"] = paired(T["direct"], T["composite_mle"])
+            row["dreg"] = paired([log_regret(r["best"][-1], r["f_min"]) for r in runs["direct"]],
+                                 [log_regret(r["best"][-1], r["f_min"]) for r in runs["composite_mle"]])
+        rows.append(row)
+
+    arms = [a for a in ARM_CHOICES if any(f"hits_{a}" in r for r in rows)]
+    head = f"{'problem':24s} {'n':>3s} " + " ".join(f"{'hit ' + a[:6]:>11s}" for a in arms) \
+        + " " + " ".join(f"{'T ' + a[:6]:>9s}" for a in arms) + f" {'T dir-cmp':>14s} {'log-reg dir-cmp':>16s}"
+    print(head)
+    print("-" * len(head))
+    for r in rows:
+        s = f"{r['map']:24s} {r['n']:3d} " + " ".join(f"{r.get('hits_' + a, math.nan):11.2f}" for a in arms)
+        s += " " + " ".join(f"{r.get('T_' + a, math.nan):9.1f}" for a in arms)
+        for key in ("dT", "dreg"):
+            s += (f" {r[key][0]:+7.2f}+/-{r[key][1]:4.2f}" if key in r else f" {'-':>14s}")
+        print(s)
+    print("T = adaptive evaluations to first feasible point (budget+1 if never); "
+          "differences > 0 favour composite")
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--maps", nargs="+")
+    ap.add_argument("--draws", nargs="+", type=int, default=[0])
+    ap.add_argument("--arms", nargs="+", default=ARM_CHOICES, choices=ARM_CHOICES)
+    ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--budget", type=int, default=40)
+    ap.add_argument("--n0", type=int, default=5)
+    ap.add_argument("--d", type=int, default=6)
+    ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--collect", action="store_true")
+    ap.add_argument("--out", default="results/constraints")
+    args = ap.parse_args()
+    out = Path(args.out)
+    if args.collect:
+        collect(out)
+        return
+    if not args.maps:
+        ap.error("give --maps or --collect")
+    cfg = Config(d=args.d, n0=args.n0, budget=args.budget, seeds=args.seeds)
+    jobs = list(itertools.product(args.maps, args.draws))
+    with cf.ProcessPoolExecutor(max_workers=args.jobs) as ex:
+        futs = {ex.submit(run_condition, m, d, args.arms, cfg, out): (m, d) for m, d in jobs}
+        for i, fut in enumerate(cf.as_completed(futs), 1):
+            print(f"[{i}/{len(jobs)}] {fut.result()}", flush=True)
+    collect(out)
+
+
+if __name__ == "__main__":
+    main()
