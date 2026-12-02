@@ -151,6 +151,8 @@ def main():
     ap.add_argument("--d", type=int, default=6)
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--collect", action="store_true")
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="skip (problem, draw) pairs whose JSON is already in --out, to resume a cut-off grid")
     ap.add_argument("--out", default="results/constraints")
     args = ap.parse_args()
     out = Path(args.out)
@@ -161,6 +163,8 @@ def main():
         ap.error("give --maps or --collect")
     cfg = Config(d=args.d, n0=args.n0, budget=args.budget, seeds=args.seeds)
     jobs = list(itertools.product(args.maps, args.draws))
+    if args.skip_existing:
+        jobs = [(m, d) for m, d in jobs if not (out / f"{m}@d{d}.json").exists()]
     with cf.ProcessPoolExecutor(max_workers=args.jobs) as ex:
         futs = {ex.submit(run_condition, m, d, args.arms, cfg, out): (m, d) for m, d in jobs}
         for i, fut in enumerate(cf.as_completed(futs), 1):
