@@ -83,7 +83,8 @@ def optimize_acq(arm, best: float, d: int, seed: int, cfg: Config) -> torch.Tens
         for _ in range(cfg.refine_steps):
             opt.zero_grad()
             loss = -log_ei(arm.sample_f(x.unsqueeze(0)), best, cfg.tau)[0]
-            if not torch.isfinite(loss):
+            # an indicator g (constraints.py) is piecewise constant: no gradient to follow
+            if not torch.isfinite(loss) or not loss.requires_grad:
                 break
             loss.backward()
             opt.step()
