@@ -55,6 +55,7 @@ class _Outer:
     """Just enough of test_functions.OuterMap for the run harness."""
     k: int
     kind: str = "lossy"
+    moves: tuple = ()     # no level-set moves; the latent arm relies on ESS alone
 
 
 class _BlockDraw:
@@ -165,6 +166,15 @@ class ConstraintProblem:
 
     def feasible(self, H: torch.Tensor) -> torch.Tensor:
         return (H <= self.a).all(-1)
+
+    # known prior (only exact for dep="full" with an RBF draw) ----------------
+    @property
+    def prior_means(self) -> List[float]:
+        return [dr.draw.prior_mean for dr in self.draws]
+
+    @property
+    def prior_vars(self) -> List[float]:
+        return [dr.draw.prior_var for dr in self.draws]
 
     def describe(self) -> str:
         blocks = "all of x" if self.dep == "full" else f"blocks {[len(b) for b in self.blocks]}"

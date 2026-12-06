@@ -284,8 +284,8 @@ class LatentArm:
         for _ in range(steps):
             opt.zero_grad()
             loss = ((self.problem.g(Z) - y) ** 2).sum()
-            if not torch.isfinite(loss):
-                break
+            if not torch.isfinite(loss) or not loss.requires_grad:
+                break  # an indicator g has no gradient: leave the rows to ESS
             loss.backward()
             opt.step()
         Z = Z.detach()
