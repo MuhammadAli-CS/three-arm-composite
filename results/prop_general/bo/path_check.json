@@ -1,0 +1,26 @@
+[
+ {
+  "cond": "holds:identity",
+  "max_dmean_over_sd": 2.8072998944981347e-09,
+  "max_dsd_rel": 3.751138375536128e-10,
+  "split_iter_median": 30,
+  "split_iter_min": 30,
+  "never_split": 10
+ },
+ {
+  "cond": "holds:exp",
+  "max_dmean_over_sd": 5.192684340742025e-09,
+  "max_dsd_rel": 9.057403597028254e-10,
+  "split_iter_median": 30,
+  "split_iter_min": 30,
+  "never_split": 10
+ },
+ {
+  "cond": "holds:soft0.3",
+  "max_dmean_over_sd": 5.776854765362867e-09,
+  "max_dsd_rel": 6.860344373277826e-10,
+  "split_iter_median": 30,
+  "split_iter_min": 30,
+  "never_split": 10
+ }
+]

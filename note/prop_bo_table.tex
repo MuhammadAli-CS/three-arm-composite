@@ -1,0 +1,26 @@
+\begin{table}[htbp]\centering\small
+\caption{BO with three arms: mean final $\log_{10}$ regret, and paired differences $\pm$ SE over seeds.}
+\label{tab:bo}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Condition & Direct & Induced & Composite & observe $h$ & prior & same path \\
+\midrule
+\multicolumn{7}{l}{\emph{Condition holds: separable, $g=\varphi(y_1+y_2)$}} \\
+\quad $\varphi=\mathrm{id}$ (affine) & $-1.61$ & $-2.75$ & $-2.75$ & $-0.00\pm0.00$ & $+1.14\pm0.34$ & 10/10 \\
+\quad $\varphi=\exp$ & $-2.22$ & $-4.77$ & $-4.77$ & $+0.00\pm0.00$ & $+2.55\pm0.48$ & 10/10 \\
+\quad $\varphi=$ soft constraint, $\tau=0.3$ & $-2.96$ & $-4.79$ & $-4.79$ & $+0.00\pm0.00$ & $+1.82\pm0.39$ & 10/10 \\
+\midrule
+\multicolumn{7}{l}{\emph{Independent intermediates, lengthscales $\ell, r\ell$; $g=y_1+y_2$}} \\
+\quad $r=1$ (separable) & $-1.68$ & $-2.00$ & $-2.00$ & $-0.00\pm0.00$ & $+0.32\pm0.22$ & 20/20 \\
+\quad $r=2$ & $-1.84$ & $-2.20$ & $-2.78$ & $+0.59\pm0.22$ & $+0.36\pm0.18$ & 0/20 \\
+\quad $r=4$ & $-1.95$ & $-2.05$ & $-2.22$ & $+0.17\pm0.31$ & $+0.10\pm0.23$ & 0/20 \\
+\midrule
+\multicolumn{7}{l}{\emph{$I=1$ soft constraint, 1\% noise on $h$ and $y$}} \\
+\quad $\tau=3$ & $-3.98$ & $-3.87$ & $-3.95$ & $+0.08\pm0.33$ & $-0.11\pm0.39$ & --- \\
+\quad $\tau=1$ & $-3.59$ & $-3.16$ & $-4.09$ & $+0.93\pm0.23$ & $-0.42\pm0.28$ & --- \\
+\quad $\tau=0.3$ & $-2.73$ & $-3.13$ & $-4.20$ & $+1.07\pm0.34$ & $+0.40\pm0.28$ & --- \\
+\quad $\tau=0.1$ & $-3.53$ & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & $+1.08\pm0.63$ & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}

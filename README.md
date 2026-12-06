@@ -136,6 +136,22 @@ Enumeration costs `prod_i |fiber(y_i)|`, so `n` is reduced per map to stay
 tractable (8 for the squares, 3-6 for the cosines). `relu`, `clip` and the
 two-dimensional analogs have infinite fibers and stay with the sampler.
 
+## Generalised Proposition 1 (`note/prop_general.pdf`)
+
+When observing `h` cannot help, stated as one condition: `g = phi(T(y))` with
+`phi` injective and `T(H)` sufficient for the future of `T(h)`. The note proves
+it, characterises the Gaussian affine case exactly (separable covariance is
+sufficient for every `A`, but not necessary), adds a symmetry result for
+non-injective `g`, and covers noise and saturation. Every statement is checked
+numerically:
+
+```bash
+python three_arm/prop_exact.py                          # exact posterior checks, ~1 min
+python three_arm/prop_bo.py --group holds nonsep noisy --seeds 10 --jobs 4   # resumable
+python three_arm/prop_bo.py --collect && python three_arm/prop_bo.py --path-check
+python three_arm/prop_tables.py                         # note tables + figures/prop_bo_curves.pdf
+```
+
 ## Open problems
 
 **1. `observe h` carries an additive bias of unknown size.** `identity` run with

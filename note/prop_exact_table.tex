@@ -1,0 +1,68 @@
+\begin{table}[htbp]\centering\small
+\caption{Exact posterior comparison, Composite vs BlackBox-Induced. Rows marked \checkmark\ satisfy the stated condition, so the theory predicts exactly zero.}
+\label{tab:exact}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllrr}
+\toprule
+Check & Case & Holds? & KL (joint) & KS \\
+\midrule
+Cor.~\ref{cor:sep} & separable, $m=2$, $g=\varphi(\mathbf a^\top\mathbf y)$ & \checkmark & $2.1\times10^{-15}$ & $3.4\times10^{-10}$ \\
+Cor.~\ref{cor:sep} & separable, $m=3$, $g=\varphi(\mathbf a^\top\mathbf y)$ & \checkmark & $8.2\times10^{-16}$ & $4.9\times10^{-10}$ \\
+Cor.~\ref{cor:sep} & separable, $m=5$, $g=\varphi(\mathbf a^\top\mathbf y)$ & \checkmark & $3.2\times10^{-15}$ & $3.9\times10^{-10}$ \\
+Cor.~\ref{cor:sep} & separable, nonzero unequal means & \checkmark & $4.8\times10^{-15}$ & $8.4\times10^{-10}$ \\
+Cor.~\ref{cor:sep} & separable, two objectives ($p=2$) & \checkmark & $3.7\times10^{-15}$ & $8.7\times10^{-10}$ \\
+Cor.~\ref{cor:aligned} & LMC, lengthscales $0.3/1.0$, $A\mathbf b_2=0$ & \checkmark & $1.4\times10^{-15}$ & $3.1\times10^{-10}$ \\
+Thm.~\ref{thm:gauss} & same LMC, $A=\mathbf e_1$ & $\times$ & $0.433$ & $0.103$ \\
+\midrule
+Thm.~\ref{thm:gauss} & independent outputs, lengthscale ratio $r=1$, $g=y_1+y_2$ & \checkmark & $9.7\times10^{-16}$ & $5.0\times10^{-11}$ \\
+Thm.~\ref{thm:gauss} & LMC outputs, lengthscale ratio $r=1$, $g=y_1+y_2$ & \checkmark & $5.6\times10^{-16}$ & $1.7\times10^{-11}$ \\
+Thm.~\ref{thm:gauss} & independent outputs, lengthscale ratio $r=1.25$, $g=y_1+y_2$ & $\times$ & $0.046$ & $0.032$ \\
+Thm.~\ref{thm:gauss} & LMC outputs, lengthscale ratio $r=1.25$, $g=y_1+y_2$ & $\times$ & $0.054$ & $0.034$ \\
+Thm.~\ref{thm:gauss} & independent outputs, lengthscale ratio $r=1.5$, $g=y_1+y_2$ & $\times$ & $0.140$ & $0.057$ \\
+Thm.~\ref{thm:gauss} & LMC outputs, lengthscale ratio $r=1.5$, $g=y_1+y_2$ & $\times$ & $0.173$ & $0.063$ \\
+Thm.~\ref{thm:gauss} & independent outputs, lengthscale ratio $r=2$, $g=y_1+y_2$ & $\times$ & $0.318$ & $0.089$ \\
+Thm.~\ref{thm:gauss} & LMC outputs, lengthscale ratio $r=2$, $g=y_1+y_2$ & $\times$ & $0.408$ & $0.102$ \\
+Thm.~\ref{thm:gauss} & independent outputs, lengthscale ratio $r=3$, $g=y_1+y_2$ & $\times$ & $0.451$ & $0.106$ \\
+Thm.~\ref{thm:gauss} & LMC outputs, lengthscale ratio $r=3$, $g=y_1+y_2$ & $\times$ & $0.591$ & $0.127$ \\
+Thm.~\ref{thm:gauss} & independent outputs, lengthscale ratio $r=4$, $g=y_1+y_2$ & $\times$ & $0.437$ & $0.103$ \\
+Thm.~\ref{thm:gauss} & LMC outputs, lengthscale ratio $r=4$, $g=y_1+y_2$ & $\times$ & $0.578$ & $0.125$ \\
+\midrule
+Cor.~\ref{cor:noise} & noisy $\tilde H$, $\Sigma_\varepsilon=\sigma^2B$, $\sigma=0.01$ & \checkmark & $1.4\times10^{-15}$ & $1.5\times10^{-10}$ \\
+Cor.~\ref{cor:noise} & noisy $\tilde H$, $\Sigma_\varepsilon=\sigma^2I$, $\sigma=0.01$ & $\times$ & $9.8\times10^{-6}$ & $1.4\times10^{-4}$ \\
+Cor.~\ref{cor:noise} & noisy $\tilde H$, $\Sigma_\varepsilon=\sigma^2B$, $\sigma=0.1$ & \checkmark & $4.5\times10^{-15}$ & $7.5\times10^{-11}$ \\
+Cor.~\ref{cor:noise} & noisy $\tilde H$, $\Sigma_\varepsilon=\sigma^2I$, $\sigma=0.1$ & $\times$ & $0.004$ & $0.007$ \\
+Cor.~\ref{cor:noise} & noisy $\tilde H$, $\Sigma_\varepsilon=\sigma^2B$, $\sigma=0.3$ & \checkmark & $6.2\times10^{-15}$ & $2.3\times10^{-11}$ \\
+Cor.~\ref{cor:noise} & noisy $\tilde H$, $\Sigma_\varepsilon=\sigma^2I$, $\sigma=0.3$ & $\times$ & $0.018$ & $0.017$ \\
+\midrule
+Thm.~\ref{thm:suff} & $\varphi=(z-0.5)^2$ after $\mathbf a^\top\mathbf y$, $n=1$ & $\times$ & --- & $0.026$ \\
+Thm.~\ref{thm:suff} & $\varphi=(z-0.5)^2$ after $\mathbf a^\top\mathbf y$, $n=2$ & $\times$ & --- & $0.064$ \\
+Thm.~\ref{thm:suff} & $\varphi=(z-0.5)^2$ after $\mathbf a^\top\mathbf y$, $n=4$ & $\times$ & --- & $0.126$ \\
+Thm.~\ref{thm:suff} & $\varphi=(z-0.5)^2$ after $\mathbf a^\top\mathbf y$, $n=6$ & $\times$ & --- & $0.151$ \\
+Thm.~\ref{thm:suff} & $\varphi=(z-0.5)^2$ after $\mathbf a^\top\mathbf y$, $n=8$ & $\times$ & --- & $0.130$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0$, $n=1$ & \checkmark & --- & $1.0\times10^{-16}$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0$, $n=2$ & $\times$ & --- & $0.038$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0$, $n=4$ & $\times$ & --- & $0.107$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0$, $n=8$ & $\times$ & --- & $0.161$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0.5$, $n=1$ & $\times$ & --- & $0.029$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0.5$, $n=2$ & $\times$ & --- & $0.056$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0.5$, $n=4$ & $\times$ & --- & $0.099$ \\
+Prop.~\ref{prop:sym} & $\varphi=|z|$, prior mean $0.5$, $n=8$ & $\times$ & --- & $0.177$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]\centering\small
+\caption{$I=1$ soft constraint with 1\% relative noise on $h$ and on $y$ (Proposition~\ref{prop:noisy}). Variance ratio: predictive variance of $h$ at test points under BlackBox-Induced (ESS, 2 chains $\times$ 1500) over Composite (exact), so 1 means no information lost. Fisher ratio: median over training points of $\varphi'(h_i)^2\sigma_h^2/\sigma_y^2$, the information $y_i$ carries about $h_i$ relative to $\tilde h_i$. 20 designs, $n=10$, $d=2$.}
+\label{tab:noisy}
+\begin{tabular}{rrr}
+\toprule
+$\tau$ & variance ratio & Fisher ratio (median) \\
+\midrule
+$3$ & $1.07\pm0.05$ & $1.05$ \\
+$1$ & $1.28\pm0.13$ & $0.653$ \\
+$0.3$ & $24.01\pm8.85$ & $0.160$ \\
+$0.1$ & $170.60\pm37.02$ & $4.8\times10^{-9}$ \\
+$0.03$ & $150.91\pm36.49$ & $8.1\times10^{-27}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
