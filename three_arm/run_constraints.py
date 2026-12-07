@@ -40,7 +40,7 @@ if __package__ in (None, ""):
 
 from three_arm.arms import ARMS  # noqa: E402
 from three_arm.baselines import GPCArm  # noqa: E402
-from three_arm.constraints import ConstraintProblem  # noqa: E402
+from three_arm.constraints import make_constraint_problem  # noqa: E402
 from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
 from three_arm.test_functions import DTYPE  # noqa: E402
 
@@ -81,7 +81,7 @@ def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
     torch.set_num_threads(1)
     torch.set_default_dtype(DTYPE)
     warnings.filterwarnings("ignore")
-    problem = ConstraintProblem(name, d=cfg.d, lengthscale=cfg.lengthscale,
+    problem = make_constraint_problem(name, d=cfg.d, lengthscale=cfg.lengthscale,
                                 draw_seed=draw, kernel=cfg.kernel)
     results = {a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)] for a in arms}
     out.mkdir(parents=True, exist_ok=True)
