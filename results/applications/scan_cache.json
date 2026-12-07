@@ -1,0 +1,102 @@
+{
+ "shampoo": {
+  "median": 0.0,
+  "max": 88.43752874314904,
+  "pass": 0.205322265625
+ },
+ "shampoo/loose": {
+  "median": 0.0,
+  "max": 89.48805879637291,
+  "pass": 0.381591796875
+ },
+ "shampoo/tight": {
+  "median": 0.0,
+  "max": 87.5985888312316,
+  "pass": 0.085205078125
+ },
+ "shampoo/feasible-start": {
+  "median": 0.0,
+  "max": 88.43752874314904,
+  "pass": 0.205322265625
+ },
+ "shampoo/all-rejected-start": {
+  "median": 0.0,
+  "max": 88.43752874314904,
+  "pass": 0.205322265625
+ },
+ "injection_molding": {
+  "median": 0.0,
+  "max": 280.07126728844094,
+  "pass": 0.38623046875
+ },
+ "injection_molding/yield": {
+  "median": 4.336290450750781,
+  "max": 224.63227526654123,
+  "pass": 1.0
+ },
+ "barrier_coating": {
+  "median": 0.0,
+  "max": 224.02181269727646,
+  "pass": 0.350341796875
+ },
+ "barrier_coating/target": {
+  "median": -186.22764228152442,
+  "max": -0.0002455866403431039,
+  "pass": 0.0
+ },
+ "heat_treatment": {
+  "median": 0.0,
+  "max": 1.604993805557812,
+  "pass": 0.348388671875
+ },
+ "dryer_energy": {
+  "median": -1.278701682184701,
+  "max": -0.862736404843283,
+  "pass": 0.0
+ },
+ "dryer_energy/nonseparable": {
+  "median": -1.278701682184701,
+  "max": -0.862736404843283,
+  "pass": 0.0
+ },
+ "dryer_energy/separable-exponential": {
+  "median": 0.2783985159695001,
+  "max": 0.4220057224021975,
+  "pass": 1.0
+ },
+ "wastewater": {
+  "median": 0.0,
+  "max": 6921.019040979445,
+  "pass": 0.2392578125
+ },
+ "electronics_cooling": {
+  "median": 0.0,
+  "max": 393.6258253455162,
+  "pass": 0.380126953125
+ },
+ "electronics_cooling/ungated": {
+  "median": -82.72778383137359,
+  "max": -70.22961390675303,
+  "pass": 0.0
+ },
+ "warehouse_dispatch": {
+  "median": 65.16908904134846,
+  "max": 77.88568241700565,
+  "pass": 0.703125
+ },
+ "microgrid_dispatch": {
+  "median": 0.0,
+  "max": 153.260498595115,
+  "pass": 0.07470703125
+ },
+ "irrigation": {
+  "median": 4.157627687072013,
+  "max": 4.2,
+  "pass": 0.696533203125
+ },
+ "irrigation/water-cost": {
+  "median": 0.0,
+  "max": 3.87602300783964,
+  "pass": 0.460693359375
+ }
+}
