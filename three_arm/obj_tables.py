@@ -24,8 +24,8 @@ for p in sorted(out.glob("*.json")):
     b = json.loads(p.read_text())
     m = re.search(r"Spearman\(-h0, binding slack\)=([+-][0-9.]+)", b["describe"])
     acc = pooled.setdefault(b["map"], {"rho": float(m.group(1)) if m else float("nan"), "runs": {}})
-    from three_arm.constraints import make_constraint_problem
-    M = make_constraint_problem(b["map"], draw_seed=b["draw"]).M
+    # an infeasible design scores exactly M, so any run that starts infeasible reveals it
+    M = max(r["best"][0] for rs in b["results"].values() for r in rs if not r["feasible_at_start"])
     for a, runs in b["results"].items():
         acc["runs"].setdefault(a, []).extend(dict(r, f_min=b["f_min"], M=M, B=b["config"]["budget"]) for r in runs)
 
