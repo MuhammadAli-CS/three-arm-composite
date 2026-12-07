@@ -1,0 +1,37 @@
+[
+ {
+  "case": "soft constraint I=1",
+  "tau": 3.0,
+  "var_ratio": 1.0703124295012445,
+  "var_ratio_se": 0.04922691085695308,
+  "fisher_ratio_median": 1.0465267592854868
+ },
+ {
+  "case": "soft constraint I=1",
+  "tau": 1.0,
+  "var_ratio": 1.282118557895997,
+  "var_ratio_se": 0.1286044462393309,
+  "fisher_ratio_median": 0.6525177952495177
+ },
+ {
+  "case": "soft constraint I=1",
+  "tau": 0.3,
+  "var_ratio": 24.01265212748764,
+  "var_ratio_se": 8.851713410462487,
+  "fisher_ratio_median": 0.16012353705888965
+ },
+ {
+  "case": "soft constraint I=1",
+  "tau": 0.1,
+  "var_ratio": 170.60357595463125,
+  "var_ratio_se": 37.01569924312413,
+  "fisher_ratio_median": 4.829826329566473e-09
+ },
+ {
+  "case": "soft constraint I=1",
+  "tau": 0.03,
+  "var_ratio": 150.9129440105285,
+  "var_ratio_se": 36.49367973310306,
+  "fisher_ratio_median": 8.082673458681446e-27
+ }
+]

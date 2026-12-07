@@ -1,0 +1,398 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\vecop}{\operatorname{vec}}
+\newcommand{\h}{\mathbf h}
+\newcommand{\cF}{\mathcal F}
+
+\title{\bfseries Generalising Proposition 1: when observing $\h$ cannot help\\[2pt]
+\large statements, proofs and synthetic checks}
+\date{}
+\author{}
+
+\begin{document}
+\maketitle
+\vspace{-3em}
+
+\section*{Summary}
+
+Proposition~1 of the workshop paper says that Composite and BlackBox-Induced
+give the same posterior if $g$ is a bijection, or if $g$ is affine and the GP
+prior on $\h$ has separable covariance. This note replaces the two cases with
+one condition and proves when it holds.
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{One condition covers both cases} (Theorem~\ref{thm:suff}).
+  Write $g=\varphi\circ T$ with $\varphi$ injective. Observing $\h$ cannot help
+  whenever the statistic $T(H)$ is \emph{sufficient} for the future of
+  $T\circ\h$, that is, $T(\h(\cdot))$ is conditionally independent of $H$ given
+  $T(H)$. The equality holds for the joint posterior process, so every
+  acquisition function agrees, and the two BO runs pick identical points
+  (Corollary~\ref{cor:bo}).
+\item \textbf{The Gaussian case is characterised exactly}
+  (Theorem~\ref{thm:gauss}). For $T(\mathbf y)=A\mathbf y+b$ the condition
+  holds if and only if $\Cov(A\h(x),H\mid AH)=0$ for every $x$. Separable
+  covariance is one sufficient case, and it holds for \emph{every} $A$, every
+  mean function and every injective $\varphi$, including vector-valued
+  (multi-objective) $\varphi$. This covers $g=\text{bijection}(A\mathbf y+b)$.
+  It is not necessary: a nonseparable prior whose extra components lie in
+  $\ker A$ also satisfies it (Corollary~\ref{cor:aligned}). Noisy
+  intermediates are covered when the noise covariance is proportional to $B$
+  (Corollary~\ref{cor:noise}).
+\item \textbf{Bijectivity is not necessary either} (Proposition~\ref{prop:sym}).
+  If every plausible history is a global symmetry of the prior applied to the
+  true one, the posteriors agree for a non-injective $g$. Example: $|z|$
+  under a zero-mean prior at $n=1$. Information appears only from ambiguities
+  that act point by point.
+\item \textbf{Noise turns a bijection into censoring}
+  (Section~\ref{sec:noise}). With noisy $y$, a point carries Fisher
+  information $\varphi'(h)^2/\sigma_y^2$ about $h$. For a saturating
+  $\varphi$, such as the $I=1$ soft constraint, this falls exponentially away from
+  the threshold. In the limit the point says only which side of the threshold
+  $h$ is on, which is the hard constraint. This explains why the $I=1$
+  logistic case can show an information gain although $g$ is bijective.
+\end{enumerate}
+
+\noindent Every statement is checked numerically. Where a condition holds,
+the two posteriors agree to $10^{-14}$ (KL), the BO runs evaluate the same
+points to $3\times10^{-7}$, and the posteriors along those runs agree to
+$10^{-8}$. Where a condition fails, the gap appears, and it grows with the
+size of the violation (Tables~\ref{tab:exact}--\ref{tab:bo}). Code:
+\texttt{three\_arm/prop\_exact.py}, \texttt{three\_arm/prop\_bo.py}.
+
+\section{Setting}
+
+$f(x)=g(\h(x))$ with $\h:\mathcal X\to\R^m$ drawn from a prior (a GP where
+stated), $g:\R^m\to\R^q$ known and Borel. For fixed distinct
+$x_1,\dots,x_n$, write $H=(\h(x_1),\dots,\h(x_n))$ and
+$F=(g(\h(x_1)),\dots,g(\h(x_n)))$. For any finite set of query points
+$x'_1,\dots,x'_r$ write $f'=(f(x'_1),\dots,f(x'_r))$. The three models are
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Model & Prior & Conditions on & Repo arm \\
+\midrule
+BlackBox-GP & GP on $f$, fitted & $F$ & \texttt{direct} \\
+BlackBox-Induced & GP on $\h$ pushed through $g$ & $F$ & \texttt{latent} / \texttt{induced} \\
+Composite & GP on $\h$ & $H$ & \texttt{composite} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The question is when $\Prob(f'\in E\mid H)=\Prob(f'\in E\mid F)$
+almost surely for all Borel $E$. The paper's statement is the case $r=1$.
+Everything below holds for any $r$, which is what batch acquisitions and
+knowledge gradient need.
+
+\begin{lemma}[Tower property]\label{lem:tower}
+Since $F$ is a measurable function of $H$,
+$\Prob(f'\in E\mid F)=\E[\Prob(f'\in E\mid H)\mid F]$. Hence the two posteriors
+agree a.s.\ if and only if $\Prob(f'\in E\mid H)$ has a $\sigma(F)$-measurable
+version for every $E$.
+\end{lemma}
+\begin{proof}
+The first identity is the tower property, since $\sigma(F)\subseteq\sigma(H)$.
+If $Z:=\Prob(f'\in E\mid H)$ is $\sigma(F)$-measurable, then
+$\E[Z\mid F]=Z$. Conversely, if $Z=\E[Z\mid F]$ a.s., then $Z$ has a
+$\sigma(F)$-measurable version.
+\end{proof}
+
+\section{A sufficiency condition that covers both cases}
+
+\begin{theorem}[Sufficient statistic]\label{thm:suff}
+Suppose $g=\varphi\circ T$ with $T:\R^m\to\R^p$ Borel and $\varphi:\R^p\to\R^q$
+Borel and injective on a Borel set $S$ with $\Prob(T(\h(x))\in S\ \forall x\in
+\{x_i\}\cup\{x'_k\})=1$. Write $T(H)=(T(\h(x_1)),\dots,T(\h(x_n)))$, and assume
+\[
+\textbf{(C)}\qquad \bigl(T(\h(x'_1)),\dots,T(\h(x'_r))\bigr)\ \perp\!\!\!\perp\ H\ \bigm|\ T(H)
+\quad\text{for every finite } x'_1,\dots,x'_r.
+\]
+Then $\Prob(f'\in E\mid H)=\Prob(f'\in E\mid F)$ a.s.\ for every $r$ and
+every Borel $E$.
+\end{theorem}
+\begin{proof}
+A Borel injection on a Borel set has a Borel inverse on its image
+(Lusin--Souslin; Kechris, \emph{Classical Descriptive Set Theory}, 15.2).
+So $T(H)=\varphi^{-1}(F)$ a.s., and $\sigma(F)=\sigma(T(H))$ up to null sets.
+By (C), $\Prob(f'\in E\mid H)=\Prob\bigl((\varphi\circ T)(\h(x'_k))_k\in E\mid
+H\bigr)=\Prob\bigl(\cdots\mid T(H)\bigr)=\psi(T(H))$ for a Borel $\psi$
+(Doob--Dynkin). This is $\sigma(F)$-measurable, and Lemma~\ref{lem:tower}
+gives the result.
+\end{proof}
+
+\noindent With $T=\mathrm{id}$, (C) is trivial and Theorem~\ref{thm:suff} is
+case (1) of Proposition~1. Its content is that $\varphi$ only has to be
+injective \emph{after} a statistic that is sufficient for the future. The rest
+of the note says when (C) holds.
+
+\begin{corollary}[Identical BO runs]\label{cor:bo}
+Let both models run BO with the same acquisition, the same initial design and
+the same tie-breaking (and the same random numbers, for MC acquisitions). If
+(C) holds for every design, then the two models evaluate the same points at
+every iteration.
+\end{corollary}
+\begin{proof}
+Induction on $t$. If both models have evaluated the same $x_1,\dots,x_t$, the
+next point is a fixed function of the posterior given the data. By
+Theorem~\ref{thm:suff} applied at the realised design, those posteriors
+coincide. The posterior given adaptively chosen points equals the posterior
+for that fixed design, because the design is a function of past observations
+only. So the next points coincide.
+\end{proof}
+
+\section{The Gaussian case, exactly}
+
+Let $\h$ be a GP on $\R^m$ with any mean $\mu$ and any multi-output covariance
+$C((x,i),(x',j))$, and let $T(\mathbf y)=A\mathbf y+b$ with
+$A\in\R^{p\times m}$. Write $z(x)=A\h(x)$.
+
+\begin{theorem}[Necessary and sufficient condition]\label{thm:gauss}
+(C) holds if and only if, for every $x$,
+\[
+\Cov\bigl(z(x),\,\vecop H\ \big|\ AH\bigr)=0,
+\]
+that is, $\Cov(z(x),\vecop H)=\Cov(z(x),AH)\,\Cov(AH)^{+}\,\Cov(AH,\vecop H)$.
+\end{theorem}
+\begin{proof}
+Let $R=\vecop H-\E[\vecop H\mid AH]$ be the residual. $R$ is Gaussian and
+uncorrelated with $AH$, so it is independent of $AH$, and
+$\sigma(H)=\sigma(AH,R)$. Gaussian conditioning on independent blocks adds:
+\begin{align*}
+\E[z'\mid H]&=\E[z'\mid AH]+\Cov(z',R)\Cov(R)^{+}R,\\
+\Var(z'\mid H)&=\Var(z'\mid AH)-\Cov(z',R)\Cov(R)^{+}\Cov(R,z'),
+\end{align*}
+for $z'=(z(x'_1),\dots,z(x'_r))$. Both conditional laws are Gaussian with
+deterministic covariance. They agree iff the means agree a.s. Since $R$ lies
+in the range of $\Cov(R)$ a.s., this holds iff $\Cov(z',R)=0$. Finally
+$\Cov(z',R)=\Cov(z',\vecop H\mid AH)$, and $\Cov(z',R)=0$ for all finite sets
+iff it holds for every single $x$.
+\end{proof}
+
+\begin{corollary}[Separable covariance]\label{cor:sep}
+If $C=k(x,x')\,B$ with $B\succeq0$ and $K=k(X,X)$ invertible, then (C) holds
+for \emph{every} $A$ and every mean function. Hence, for every $\varphi$
+injective on the range of $A\h+b$, including vector-valued $\varphi$:
+\[
+g(\mathbf y)=\varphi(A\mathbf y+b)\quad\Longrightarrow\quad
+\Prob(f'\in E\mid H)=\Prob(f'\in E\mid F)\ \text{a.s.}
+\]
+\end{corollary}
+\begin{proof}
+Let $w(x)=K^{-1}k(X,x)$ and
+$e(x)=\h(x)-\mu(x)-\sum_i w_i(x)(\h(x_i)-\mu(x_i))$. Then
+$\Cov(e(x),\h(x_j))=B\bigl(k(x,x_j)-\sum_i w_i(x)k(x_i,x_j)\bigr)=0$. So $e$ is
+independent of $H$, and
+$z(x)=A\mu(x)+\sum_i w_i(x)\bigl(z(x_i)-A\mu(x_i)\bigr)+Ae(x)$
+depends on $H$ only through $AH$. Apply Theorem~\ref{thm:suff}.
+\end{proof}
+
+\noindent This contains case (2) of Proposition~1 ($p=1$,
+$\varphi=\mathrm{id}$) and the bijection-after-affine generalisation
+$g=\varphi(A\mathbf y+b)$. The paper's proof needs $c=\mathbf a^\top
+B\mathbf a$ and a pseudo-inverse. The kriging-residual argument needs neither,
+and it allows any $p$, unequal mean functions and singular $B$. Two-objective
+maps $g=(\varphi_1(\mathbf a_1^\top\mathbf y),\varphi_2(\mathbf a_2^\top
+\mathbf y))$ with each $\varphi_i$ injective are covered with $p=2$.
+
+\begin{corollary}[Separability is not necessary]\label{cor:aligned}
+Let $\h=\sum_{q=1}^Q \mathbf b_q u_q$ with independent scalar GPs $u_q$ (any
+kernels, any means) and linearly independent $\mathbf b_q\in\R^m$. Split the
+terms into $Q_1\cup Q_2$ with $A\mathbf b_q=0$ for $q\in Q_2$, and suppose
+$\{A\mathbf b_q\}_{q\in Q_1}$ is linearly independent. Then (C) holds, whatever
+the kernels.
+\end{corollary}
+\begin{proof}
+$H$ determines every $u_q(X)$ because the $\mathbf b_q$ are independent.
+$z=\sum_{q\in Q_1}A\mathbf b_q u_q$ is independent of $(u_q)_{q\in Q_2}$, so
+$\mathcal L(z'\mid H)=\mathcal L(z'\mid(u_q(X))_{q\in Q_1})$. And
+$AH=\sum_{q\in Q_1}A\mathbf b_q u_q(X)$ determines $(u_q(X))_{q\in Q_1}$
+because the $A\mathbf b_q$ are independent.
+\end{proof}
+
+\noindent A special case: for $m=2$, unit-diagonal $B$ and $\mathbf
+a=(1,1)$, $\mathbf a$ is an eigenvector of $B$. Isotropic noise then leaves
+the prior aligned, which is why the noise check below uses $\mathbf
+a=(1,0.3)$.
+
+\begin{corollary}[Noisy intermediates]\label{cor:noise}
+Suppose the experiment returns $\tilde H=H+\mathcal E$ with rows of
+$\mathcal E$ i.i.d.\ $N(0,\Sigma_\varepsilon)$, and the black-box model sees
+$\tilde F=g(\tilde H)$ (the objective computed from the measured
+intermediates). If $C=k\,B$ and $\Sigma_\varepsilon=\sigma^2B$, the
+conclusion of Corollary~\ref{cor:sep} holds with $\tilde H,\tilde F$. If
+$m=1$, this always holds.
+\end{corollary}
+\begin{proof}
+$\Cov(\vecop\tilde H)=B\otimes(K+\sigma^2I)$ and $\Cov(\h(x),\tilde
+H)=B\otimes k(x,X)$. Repeat the proof of Corollary~\ref{cor:sep} with
+$w(x)=(K+\sigma^2I)^{-1}k(X,x)$.
+\end{proof}
+
+\noindent What breaks (C) in practice is coupling between the directions
+that $A$ keeps and the directions it discards. That is exactly what fitting
+\emph{one GP per intermediate with its own lengthscale} does, even when
+$g$ is a plain sum. This is the configuration of the paper's affine benchmarks
+(truss, power flow), and the paper names it as the likely reason for their
+gains. Table~\ref{tab:exact} measures the effect for the first time. The
+violation grows with the lengthscale ratio $r$ and is already visible at
+$r=1.25$.
+
+\section{Beyond injectivity: global symmetries}
+
+\begin{proposition}[Symmetry]\label{prop:sym}
+Let $G$ be a finite group of bijections of $\R^m$, acting on paths point by
+point, such that (i) $g\circ\gamma=g$; (ii) the prior is invariant:
+$(\gamma\h(x))_x\overset{d}{=}(\h(x))_x$; and (iii) the fibers of the data
+are orbits: a.s.\ $\{H':g(H')=g(H)\}=\{\gamma H:\gamma\in G\}$. Then
+$\Prob(f'\in E\mid H)=\Prob(f'\in E\mid F)$ a.s.
+\end{proposition}
+\begin{proof}
+By (ii), $(\gamma H,\gamma\h(X'))\overset{d}{=}(H,\h(X'))$, and by (i)
+$g(\gamma\h(X'))=f'$. So $\psi(H):=\Prob(f'\in E\mid H)$ satisfies
+$\psi(\gamma H)=\psi(H)$ a.s.\ for each $\gamma$. Replace it by the everywhere
+invariant version $\bar\psi=|G|^{-1}\sum_\gamma\psi\circ\gamma$. Fibers are
+finite, so by Lusin--Novikov there is a Borel selector $s$ with $g(s(F))=F$.
+By (iii), $s(F)=\gamma H$ for some $\gamma$, so $\bar\psi(H)=\bar\psi(s(F))$,
+which is $\sigma(F)$-measurable. Apply Lemma~\ref{lem:tower}.
+\end{proof}
+
+\noindent Example: $g=|z|$, $m=1$, zero prior mean, $G=\{\pm1\}$. At
+$n=1$ the fiber $\{z_1,-z_1\}$ is the orbit, so observing $h$ adds nothing
+although $g$ is two-to-one. At $n\ge2$ the fiber has $2^n$ elements but the
+orbit has only $2$. The $n-1$ \emph{relative} signs are information that only
+$H$ carries. A nonzero mean breaks (ii), and a gap appears already at $n=1$.
+Table~\ref{tab:exact} shows all three cases. So the information channel is
+not decided by whether $g$ is bijective. It is decided by how many ambiguities
+remain after the prior's global symmetries are factored out. With
+Theorem~\ref{thm:suff}, the same applies to $\varphi$ after a sufficient
+statistic.
+
+\section{Noise: how a bijection destroys information}
+\label{sec:noise}
+
+Now let the measurements be noisy:
+$\tilde H=H+\mathcal E$ with $\mathcal E_i\sim N(0,\sigma_h^2)$, and
+$\tilde F=\varphi(H)+e$ with $e_i\sim N(0,\sigma_y^2)$ ($m=1$, $\varphi$
+strictly monotone and $C^1$). $\tilde F$ is no longer a function of $\tilde
+H$, so Lemma~\ref{lem:tower} does not apply.
+
+\begin{proposition}[Noisy affine and local Fisher information]\label{prop:noisy}
+(a) If $\varphi(z)=\alpha z+\beta$, BlackBox-Induced given $\tilde F$ is
+Composite with noise $\sigma_y/|\alpha|$. If $\sigma_y/|\alpha|\ge\sigma_h$,
+$\tilde F$ is a garbling of $\tilde H$ (add independent noise), so Composite
+is Blackwell-more-informative, with equality iff $\sigma_y=|\alpha|\sigma_h$.
+(b) In general, $\tilde y_i$ carries Fisher information
+$\varphi'(h_i)^2/\sigma_y^2$ about $h_i$, against $1/\sigma_h^2$ for
+$\tilde h_i$. To first order (Laplace), BlackBox-Induced is Composite with
+heteroscedastic noise $\sigma_y/|\varphi'(h_i)|$ at point $i$.
+\end{proposition}
+\begin{proof}
+(a) $(\tilde F-\beta)/\alpha=H+e/\alpha$. If $\sigma_y/|\alpha|\ge\sigma_h$,
+then $H+e/\alpha\overset{d}{=}\tilde H+e'$ with $e'$ independent
+$N(0,\sigma_y^2/\alpha^2-\sigma_h^2)$. (b) The score of
+$N(\tilde y;\varphi(h),\sigma_y^2)$ in $h$ is
+$\varphi'(h)(\tilde y-\varphi(h))/\sigma_y^2$, with variance
+$\varphi'(h)^2/\sigma_y^2$. Linearise $\varphi$ at $h_i$ for the second
+claim.
+\end{proof}
+
+\noindent For the $I=1$ soft constraint $\varphi(z)=\sigma((a-z)/\tau)$, we
+have $\varphi'(z)\le e^{-|a-z|/\tau}/\tau$. The effective noise
+$\sigma_y/|\varphi'|$ therefore grows exponentially with the distance from the
+threshold, measured in units of $\tau$. A point farther than about
+$\tau\log(1/(\tau\sigma_y))$ from $a$ says only which side of $a$ it is on.
+As $\tau\to0$ the observation becomes $\mathbf 1\{h\le a\}$, the hard
+constraint, which is non-injective. Floating point already does this without
+noise: in double precision $\sigma(u)=1$ exactly for $u>36.7$, so noiseless
+evaluations are censored beyond $\approx37\tau$ from the threshold.
+Section~\ref{sec:exp} measures the loss as a function of $\tau$, with both
+quantities measured to the same 1\% relative precision.
+
+\section{Synthetic checks}
+\label{sec:exp}
+
+\paragraph{Exact posteriors} (\texttt{prop\_exact.py}, no sampling except the
+noisy row block). Each row is an average over 40 random designs ($n=8$
+training and 12 test points in $[0,1]^3$, RBF lengthscale $0.4$), with $\h$
+drawn from the prior. \emph{KL} is the divergence between the two
+\emph{joint} Gaussian posteriors of $z(X')$, so zero means equal as processes.
+\emph{KS} is the Kolmogorov distance $\sup_t|P(f\le t\mid H)-P(f\le t\mid
+F)|$, averaged over test points. It is the ``information'' column of
+\texttt{channels.tex}, and it is the same for every strictly monotone
+$\varphi$. The finite-fiber rows enumerate all $2^n$ plausible histories.
+
+\input{prop_exact_table.tex}
+
+\paragraph{BO runs} (\texttt{prop\_bo.py}). $d=4$, 5 Sobol initial points and
+30 LogEI iterations, 10 paired seeds, each seed a fresh draw of $\h$ from the
+prior that both Bayesian arms use. So Composite and BlackBox-Induced are exact
+and correctly specified, and the gap between them is information only.
+\emph{observe $h$} is the paired difference in final $\log_{10}$ regret,
+Induced minus Composite (positive means observing $h$ helped). \emph{prior}
+is Direct minus Induced. \emph{same path} counts seeds where the two Bayesian
+arms evaluated identical points (Corollary~\ref{cor:bo}). The value in
+brackets is the largest coordinate difference over all seeds.
+
+\input{prop_bo_table.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/prop_bo_curves.pdf}
+\caption{Median $\log_{10}$ simple regret with interquartile bands. Top row:
+the conditions of Theorem~\ref{thm:suff} hold, and Induced (orange) lies
+exactly under Composite (blue). Middle: independent intermediates with
+lengthscale ratio $r$ and $g=y_1+y_2$. Bottom: the $I=1$ soft constraint
+with 1\% relative noise on $h$ and on $y$, as $\tau$ shrinks.}
+\label{fig:bo}
+\end{figure}
+
+\input{prop_bo_text.tex}
+
+\section{What this changes in the paper}
+
+\begin{itemize}\itemsep2pt
+\item State Proposition~1 as Theorem~\ref{thm:suff} plus
+  Corollary~\ref{cor:sep}. The ``no help'' region is \emph{conditional
+  sufficiency of $T(H)$}, not bijectivity. Both original cases, and $g=\text{bijection}(A\mathbf
+  y+b)$, are instances. Theorem~\ref{thm:gauss} gives an if-and-only-if
+  condition that anyone can check for a given kernel.
+\item There are three ways to leave the region. Each is shown with a controlled
+  experiment:
+  (i) a $\varphi$ that folds after the statistic, beyond the prior's global
+  symmetries (Proposition~\ref{prop:sym});
+  (ii) a covariance that couples the kept and discarded directions, which
+  includes fitting one GP per intermediate and explains the affine
+  benchmarks;
+  (iii) noise combined with saturation (Proposition~\ref{prop:noisy}), which
+  links the bijective logistic to the hard-constraint mechanism (M2/M3 in the
+  plan).
+\item All of this concerns Composite versus BlackBox-Induced. Gains of
+  Composite over BlackBox-GP inside the ``no help'' region come from the
+  prior channel, and the BO tables show they can be large (\emph{prior}
+  column).
+\item Overlap with Poompol's part: Theorem~\ref{thm:suff} is stated for a single
+  layer. For function networks, the natural analogue is (C) applied at each
+  internal node. This note does not attempt it.
+\end{itemize}
+
+\end{document}

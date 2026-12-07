@@ -1,0 +1,39 @@
+\paragraph{What the BO runs show.}
+
+\emph{Where the theory says no gain, there is none, to rounding.} In every
+seed of the top block, and at $r=1$ in the middle block, BlackBox-Induced and
+Composite evaluate the same 30 points, agreeing to within $3\times10^{-7}$ in
+every coordinate. Replaying Composite's path and comparing the two posteriors
+at 512 Sobol points after every iteration gives
+$\max|\Delta\text{mean}|\le6\times10^{-9}$ and
+$\max|\Delta\text{sd}|\le10^{-9}$ (in units of the prior sd of $z$). That is
+Corollary~\ref{cor:bo} in practice. It needs one implementation detail: the
+numerical jitter must itself be separable ($10^{-8}B\otimes I$). A plain
+$10^{-9}I$ on each arm's own Gram matrix is two different noise models, and
+once BO clusters its points the two runs drift apart after about 10
+iterations. That is Corollary~\ref{cor:noise} showing up as a numerical
+artefact.
+
+\emph{Composite still beats BlackBox-GP in that block}, by $1.1$--$2.6$
+orders of magnitude. All of this gain comes from the prior (knowing $g$ and
+the kernel), none from observing $h$. Proposition~1 rules out only the second.
+
+\emph{Breaking separability opens the information gap.} With independent
+intermediates and lengthscale ratio $r=2$, the gap is $+0.59\pm0.22$, whereas $g$
+is a plain sum. At $r=4$ it is smaller and not significant ($+0.17\pm0.31$).
+The exact KS gap in Table~\ref{tab:exact} also stops growing beyond $r\approx3$.
+A plausible reason is that a very long lengthscale makes that intermediate
+nearly constant over the domain, so there is little left to separate. So the
+violation matters most when the intermediates vary on \emph{comparable but
+different} scales. That is the typical outcome of fitting one GP per output.
+
+\emph{Noise plus saturation creates an information gain for a bijective
+$g$.} For the $I=1$ soft constraint the gap grows monotonically as $\tau$
+shrinks: $+0.08\pm0.33$ at $\tau=3$ (nearly affine, no loss), then $+0.93$,
+$+1.07$ and $+2.02\pm0.47$ at $\tau=0.1$. Table~\ref{tab:noisy} shows the
+same ordering for posterior variance (a ratio of $1.07$ at $\tau=3$, against
+$150$--$170$ for $\tau\le0.1$). At $\tau=0.1$ the Composite gain over
+BlackBox-GP is $3.1$ orders of magnitude, and about two thirds of it is
+information. This is the effect behind the plan's observation that composite
+beat direct on the $I=1$ logistic case despite a bijective $g$. Noiselessly, all
+of it would have to be prior. With realistic noise, most of it is censoring.
