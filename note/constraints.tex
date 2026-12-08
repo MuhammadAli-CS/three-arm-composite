@@ -72,7 +72,14 @@ benchmarks suggested that the gain grows as the objective and the checks compete
 At $\rho=1\%$ (Table~\ref{tab:obj1}) the gain is large at every $c$, including $c=0$, where
 the objective and the constraints are independent: finding the feasible set is most of the
 work, and competition makes the problem harder for every method without changing the gap.
-OBJ20_PARAGRAPH
+At $\rho=20\%$ (Table~\ref{tab:obj20}), where every method finds a feasible point within a few
+evaluations, the gain is smaller ($+0.07$ to $+0.13$ nAUC, 14--18 wins of 20) and again shows no
+trend in $c$. Competition, as measured by $\rho_s$, is therefore not what sets the gain. What
+matters is whether the optimum lies on a constraint. With 80--99\% of the box infeasible, the
+unconstrained minimiser of $h_0$ is usually infeasible at every $c$, so the constraints bind
+and Composite, which sees how far each one is from its limit, places points along the boundary.
+The engineering benchmarks agree: the three where Composite gains little are exactly those
+where 66--100\% of the top-performing 1\% of designs already pass.
 
 \begin{table}[h]\centering\small
 \caption{Constrained optimisation with a competing objective, $\rho=1\%$, budget 60. $\rho_s$
@@ -81,12 +88,17 @@ $(\text{best}-f^\star)/(\max h_0-f^\star)$; nAUC is one minus the mean gap over 
 \resizebox{\linewidth}{!}{\input{constraints_tables_obj.tex}}
 \end{table}
 
-OBJ20_TABLE
+\begin{table}[h]\centering\small
+\caption{As Table~\ref{tab:obj1} at $\rho=20\%$, budget 40, 20 paired runs. Most runs start
+feasible, so hit rates are 1 and are omitted from the discussion.}\label{tab:obj20}
+\resizebox{\linewidth}{!}{\input{constraints_tables_obj20.tex}}
+\end{table}
 
 \paragraph{Takeaway for the paper.} Constrained BO practitioners already model each constraint
 with its own GP. These results say why that works and when it matters most: a gate destroys
 the direction toward the feasible set (M2), which no model of $y$ recovers, and a saturated
 soft gate does the same despite being bijective. Once feasibility is easy, the remaining gain
-depends on whether the best designs sit against the constraints.
+depends on whether the optimum sits on a constraint, not on how strongly performance and the
+constraints are correlated.
 
 \end{document}

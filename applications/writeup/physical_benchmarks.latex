@@ -127,7 +127,11 @@ is binding, as in a maximum or a grade rule. A gate hides most when the
 best-performing designs are the ones most likely to fail, so we also
 measure, on a scan of the design box, the Spearman correlation
 \(\rho\) between the score a design would earn if it passed and whether
-it passes. Negative \(\rho\) means performance and the checks compete.
+it passes. Negative \(\rho\) means performance and the checks compete. A sharper
+test asks whether the checks \emph{bind at the optimum}: among the 1\% of
+scanned designs with the highest performance, what fraction pass? If
+most pass, the unconstrained optimum is already acceptable, and the gate
+only filters designs that would not have been chosen anyway.
 
 \section{Background}
 
@@ -361,8 +365,11 @@ three where they do not compete (Table~\ref{tab:main-results}).
 
 On the six competing problems (\(\rho<0\) with a clear trade-off)
 the normalized gain ranged from \(+0.053\) (shampoo) to \(+0.204\)
-(electronics cooling), with 28--30 wins out of 30. The three
-non-competing gated problems behave as controls. In heat treatment the
+(electronics cooling), with 28--30 wins out of 30. The three non-competing gated problems behave as controls, and they are
+exactly the three where the checks do not bind at the optimum: 66\%
+(heat treatment), 100\% (warehouse) and 95\% (irrigation) of the
+top-performing 1\% of designs pass, against 0--10\% on every other gated
+problem. In heat treatment the
 energy term barely varies with the grade checks (\(\rho=0.00\)), and both methods reach an nAUC of 0.96.
 In warehouse dispatch throughput is arrival-limited, so designs that
 meet the delay limit are also the high-throughput ones
@@ -607,7 +614,20 @@ the gain, so most of the gain comes from the measurements. Constrained
 expected improvement, which also uses each measurement's distance from
 its limit, is the special case of Composite for a single threshold gate. The dryer
 prediction check isolates the value of observing the components at
-fixed designs. In practice, the gain can depend on availability, noise,
+fixed designs. \textbf{Binding constraints, not correlation, set the gain.} A synthetic
+check separates the two (companion note, \texttt{note/constraints.tex}).
+Minimizing a GP draw \(h_0\) subject to constraints whose correlation
+with \(h_0\) is set by a knob \(c\), Composite gains \(+0.07\) to
+\(+0.13\) normalized AUC at 20\% feasible and \(+0.28\) to \(+0.44\) at
+1\% feasible, with no trend in \(c\) at either level. Making performance
+and the checks compete makes the problem harder for every method but
+does not change the gap. What matters is whether the optimum sits on a
+constraint, which it does at either level of \(c\) because most of the
+box is infeasible. Spearman \(\rho\) is therefore a useful screen for
+benchmark design, since \(\rho>0\) flags a gate that never binds, but the
+binding test above is the quantity to report.
+
+In practice, the gain can depend on availability, noise,
 and cost of measurements and on how the GP models relationships
 between them.
 
