@@ -41,24 +41,46 @@ def rbf(X1: torch.Tensor, X2: torch.Tensor, lengthscale: float) -> torch.Tensor:
 class KnownPrior:
     """Independent priors h_j ~ GP(m_j, v_j k_RBF(ell)), shared by arms 2 and 3."""
 
-    def __init__(self, means, variances, lengthscale: float, jitter: float = 1e-6):
+    def __init__(self, means, variances, lengthscale: float, jitter: float = 1e-6, proj=None):
         self.m = torch.as_tensor(means, dtype=DTYPE)
         self.v = torch.as_tensor(variances, dtype=DTYPE)
         self.ls, self.jitter = float(lengthscale), jitter
         self.k = self.m.numel()
+        # proj: None (every h_j on all of x, one shared kernel) or a list of
+        # (d, b_j) matrices, h_j being a GP in z_j = X @ P_j (blocks, subspaces)
+        self.P = proj
 
     @classmethod
     def from_problem(cls, problem) -> "KnownPrior":
-        return cls(problem.prior_means, problem.prior_vars, problem.lengthscale)
+        return cls(problem.prior_means, problem.prior_vars, problem.lengthscale,
+                   proj=getattr(problem, "prior_proj", None))
 
     def unit_chol(self, X: torch.Tensor) -> torch.Tensor:
-        K = rbf(X, X, self.ls) + self.jitter * torch.eye(len(X), dtype=DTYPE)
-        return torch.linalg.cholesky(K)
+        """(n, n) Cholesky factor, or (k, n, n) when the channels have their own kernels."""
+        eye = self.jitter * torch.eye(len(X), dtype=DTYPE)
+        if self.P is None:
+            return torch.linalg.cholesky(rbf(X, X, self.ls) + eye)
+        return torch.stack([torch.linalg.cholesky(rbf(X @ P, X @ P, self.ls) + eye) for P in self.P])
+
+    def draw(self, L, n: int, gen) -> torch.Tensor:
+        """A draw of h(X) - m from the prior, (n, k)."""
+        z = torch.randn(n, self.k, generator=gen, dtype=DTYPE)
+        if self.P is None:
+            return (L @ z) * self.v.sqrt()
+        return torch.stack([L[j] @ z[:, j] for j in range(self.k)], -1) * self.v.sqrt()
 
     def conditional(self, X, F, Xc, L=None):
         """Condition each h_j on its values F (S, n, k) at X.
         Returns mean (S, m, k) and sd (m, k) at Xc (the sd does not depend on F)."""
         L = self.unit_chol(X) if L is None else L
+        if self.P is not None:
+            means, sds = [], []
+            for j, P in enumerate(self.P):
+                Ks = rbf(X @ P, Xc @ P, self.ls)
+                A = torch.cholesky_solve(Ks, L[j])
+                means.append(self.m[j] + torch.einsum("nm,sn->sm", A, F[..., j] - self.m[j]))
+                sds.append(((1.0 - (Ks * A).sum(0)).clamp_min(1e-12) * self.v[j]).sqrt())
+            return torch.stack(means, -1), torch.stack(sds, -1)
         Ks = rbf(X, Xc, self.ls)                       # (n, m)
         A = torch.cholesky_solve(Ks, L)                # K^{-1} Ks
         mean = self.m + torch.einsum("nm,snk->smk", A, F - self.m)
@@ -217,7 +239,7 @@ class LatentArm:
 
     def _ess_step(self, H, y, sigma, ll):
         n, k = H.shape
-        nu = (self.L @ torch.randn(n, k, generator=self.gen, dtype=DTYPE)) * self.prior.v.sqrt()
+        nu = self.prior.draw(self.L, n, self.gen)
         R = H - self.prior.m
         u = float(torch.rand((), generator=self.gen, dtype=DTYPE))
         log_t = ll + math.log(max(u, 1e-300))
@@ -293,8 +315,7 @@ class LatentArm:
 
     def _mcmc(self, X, y):
         n, k = len(X), self.prior.k
-        Q = torch.cholesky_inverse(self.L)
-        sd = self.prior.v.sqrt()
+        Q = torch.cholesky_inverse(self.L) if self.outer.moves else None
 
         warm = self.states is not None and self.states[0].shape[0] < n and \
             torch.equal(self._X_prev, X[: self.states[0].shape[0]])
@@ -312,9 +333,8 @@ class LatentArm:
             # BO iterations.
             burn, sigma0 = self.burn, self.noise
         else:
-            states = [self._project(
-                self.prior.m + (self.L @ torch.randn(n, k, generator=self.gen, dtype=DTYPE)) * sd, y)
-                for _ in range(self.n_chains)]
+            states = [self._project(self.prior.m + self.prior.draw(self.L, n, self.gen), y)
+                      for _ in range(self.n_chains)]
             burn, sigma0 = self.burn_first, max(0.3, self.noise)
 
         anneal_len = max(1, burn // 2)

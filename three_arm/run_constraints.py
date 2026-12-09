@@ -40,7 +40,7 @@ if __package__ in (None, ""):
 
 from three_arm.arms import ARMS  # noqa: E402
 from three_arm.baselines import GPCArm  # noqa: E402
-from three_arm.constraints import make_constraint_problem  # noqa: E402
+from three_arm.constraints import ConstraintProblem, ObjectiveProblem, make_constraint_problem  # noqa: E402
 from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
 from three_arm.test_functions import DTYPE  # noqa: E402
 
@@ -49,11 +49,22 @@ ARMS = dict(ARMS, gpc=GPCArm)
 ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
 
 
+def best_pad(v: float, budget: int) -> list:
+    return [v] * (budget + 1)
+
+
 def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) -> dict:
     X = SobolEngine(problem.d, scramble=True, seed=seed).draw(cfg.n0).to(DTYPE)
     H = problem.h(X)
     y = problem.g(H)
     feas0 = bool(problem.feasible(H).any())
+    # On the pure feasibility problems f is 0/1, so once a feasible point is in
+    # hand the run is solved: stop there and pad the traces (lossless for hits,
+    # T and regret, and it cuts the cost of the runs that succeed early).
+    stop_when_found = problem.tau == 0 and not isinstance(problem, ObjectiveProblem)
+    if stop_when_found and feas0:
+        return {"best": best_pad(y.min().item(), cfg.budget), "found": [True] * (cfg.budget + 1),
+                "t_first": 0, "feasible_at_start": True, "seconds": 0.0}
     arm = None if arm_name == "random" else ARMS[arm_name](problem)
     rand = SobolEngine(problem.d, scramble=True, seed=10_000 + seed)
     best, found, t_first, secs = [y.min().item()], [feas0], (0 if feas0 else None), 0.0
@@ -73,6 +84,10 @@ def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) ->
         found.append(found[-1] or hit)
         if hit and t_first is None:
             t_first = t + 1
+        if stop_when_found and found[-1]:
+            pad = cfg.budget + 1 - len(best)
+            best, found = best + [best[-1]] * pad, found + [True] * pad
+            break
     return {"best": best, "found": found, "t_first": t_first, "feasible_at_start": feas0,
             "seconds": secs}
 
