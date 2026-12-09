@@ -112,4 +112,5 @@ def switch_stats(problem, n: int = 1 << 15, top: float = 0.01) -> dict:
     counts = torch.bincount(arg, minlength=k).double() / n
     return {"lead_share": float(counts[0]), "n_binding": int((counts >= 0.005).sum()),
             "switch_nn": float((arg != argn).double().mean()),
-            "top_active": float((gapZ < 0.05).double().sum(-1).mean())}
+            "top_active": float((gapZ < 0.05).double().sum(-1).mean()),
+            "top_lead": float((arg[best] == 0).double().mean())}
