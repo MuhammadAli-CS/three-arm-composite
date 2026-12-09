@@ -46,7 +46,7 @@ from three_arm.test_functions import DTYPE  # noqa: E402
 
 warnings.filterwarnings("ignore")
 ARMS = dict(ARMS, gpc=GPCArm)
-ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
+ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle", "composite_mle_crn"]
 
 
 def best_pad(v: float, budget: int) -> list:
@@ -101,9 +101,11 @@ def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
                                           draw_seed=draw, kernel=cfg.kernel)
     except RuntimeError as err:   # e.g. a draw with no feasible reference point
         return f"skipped {name}@d{draw}: {err}"
-    results = {a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)] for a in arms}
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{name}@d{draw}.json"
+    old = json.loads(path.read_text())["results"] if path.exists() else {}
+    results = dict(old, **{a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)]
+                           for a in arms if a not in old})
     path.write_text(json.dumps({
         "map": name, "draw": draw, "config": asdict(replace(cfg, draw_seed=draw)),
         "f_min": problem.f_min, "rho_ref": problem.rho_ref, "thresholds": problem.a.tolist(),
@@ -186,7 +188,12 @@ def main():
     cfg = Config(d=args.d, n0=args.n0, budget=args.budget, seeds=args.seeds, kernel=args.kernel)
     jobs = list(itertools.product(args.maps, args.draws))
     if args.skip_existing:
-        jobs = [(m, d) for m, d in jobs if not (out / f"{m}@d{d}.json").exists()]
+        # a saved pair is skipped only if it already has every requested arm,
+        # so adding an arm to a finished grid runs just that arm
+        def done(m, d):
+            p = out / f"{m}@d{d}.json"
+            return p.exists() and set(args.arms) <= set(json.loads(p.read_text())["results"])
+        jobs = [(m, d) for m, d in jobs if not done(m, d)]
     with cf.ProcessPoolExecutor(max_workers=args.jobs) as ex:
         futs = {ex.submit(run_condition, m, d, args.arms, cfg, out): (m, d) for m, d in jobs}
         for i, fut in enumerate(cf.as_completed(futs), 1):

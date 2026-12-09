@@ -35,8 +35,10 @@ ROOT = Path(__file__).resolve().parent.parent
 COUNT, SUBSET = ROOT / "results/constraints_count", ROOT / "results/constraints_subset"
 MATERN = ROOT / "results/constraints_subset_matern"
 FIG = ROOT / "figures"
-ARMS = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
-PAIRS = [("fitted", "direct", "composite_mle"), ("knowing g", "direct", "latent"),
+ARMS = ["random", "direct", "gpc", "latent", "composite", "composite_mle", "composite_mle_crn"]
+# "fitted" uses composite_mle_crn: the same Monte Carlo normals at every candidate,
+# as BlackBox-GP does (PR 6 fix).  The old composite_mle sampler is kept for reference.
+PAIRS = [("fitted", "direct", "composite_mle_crn"), ("fitted, old", "direct", "composite_mle"), ("knowing g", "direct", "latent"),
          ("observing h", "latent", "composite"), ("known prior", "direct", "composite")]
 NAME = re.compile(r"^feas_I(\d+)_p([0-9.]+)_(full|sub|rot)$")
 
@@ -133,6 +135,15 @@ def count_grid(data, lines):
         lines.append(f"  {lab:12s}  per extra constraint {beta[1]:+6.2f}±{se[1]:4.2f}   "
                      f"per decade rarer {-beta[2]:+6.2f}±{se[2]:4.2f}   (n={len(y)}, clusters={len(set(grp))})")
     # also: gain vs I alone at fixed p, the naive reading
+    for lab, a in (("T direct (neg)", "direct"), ("T composite_mle_crn (neg)", "composite_mle_crn"),
+                   ("T random (neg)", "random")):
+        y, X, grp = [], [], []
+        for p in probs:
+            I = int(NAME.match(p).group(1))
+            for r in data[p]:
+                y.append(-r[a]); X.append([1.0, I, math.log10(r["rho"])]); grp.append((p, r["draw"]))
+        beta, se = cluster_ols(y, X, grp)
+        lines.append(f"  {lab:26s}  per extra constraint {beta[1]:+6.2f}±{se[1]:4.2f}   per decade rarer {-beta[2]:+6.2f}±{se[2]:4.2f}")
     lines.append("Naive slope on I alone (fixed p, so rarity grows with I):")
     for lab, a, b in PAIRS[:1]:
         y, X, grp = [], [], []
@@ -204,7 +215,7 @@ def subset_grid(data, lines):
                  " (full is the baseline), SE clustered by (problem, draw)")
     probs = [p for I_pp in keys.values() for p in I_pp.values()]
     metrics = [(lab, (lambda r, a=a, b=b: r[a] - r[b])) for lab, a, b in PAIRS] + \
-              [(f"T {a} (neg)", (lambda r, a=a: -r[a])) for a in ("direct", "composite_mle", "random")]
+              [(f"T {a} (neg)", (lambda r, a=a: -r[a])) for a in ("direct", "composite_mle_crn", "random")]
     reg = {}
     for lab, fn in metrics:
         y, X, grp = [], [], []
@@ -236,16 +247,17 @@ def matern_check(lines):
     if not keys:
         return
     lines.append("(c) Kernel check: matched sub vs full with Matern-5/2 draws")
-    lines.append(f"{'I':>2s} {'p':>5s} {'dep':4s} {'n':>3s} {'rho':>7s} {'T random':>9s} {'T direct':>9s} {'T cmp_mle':>9s}   {'fitted':>13s}")
+    lines.append(f"{'I':>2s} {'p':>5s} {'dep':4s} {'n':>3s} {'rho':>7s} {'T random':>9s} {'T direct':>9s} {'T cmp_crn':>9s}   {'fitted':>13s}")
     for (I, pp) in sorted(keys):
         for dep in ("sub", "full"):
             if dep in keys[(I, pp)]:
                 c = cell(data[keys[(I, pp)][dep]])
                 lines.append(f"{I:2d} {pp:5g} {dep:4s} {c['n']:3d} {c['rho']:7.4f} {c['T_random']:9.1f} "
-                             f"{c['T_direct']:9.1f} {c['T_composite_mle']:9.1f}   {fmt(c['fitted']):>13s}")
-    for lab, fn in (("fitted", lambda r: r["direct"] - r["composite_mle"]),
+                             f"{c['T_direct']:9.1f} {c['T_composite_mle_crn']:9.1f}   {fmt(c['fitted']):>13s}")
+    for lab, fn in (("fitted", lambda r: r["direct"] - r["composite_mle_crn"]),
+                    ("fitted, old", lambda r: r["direct"] - r["composite_mle"]),
                     ("T direct (neg)", lambda r: -r["direct"]),
-                    ("T composite_mle (neg)", lambda r: -r["composite_mle"])):
+                    ("T composite_mle_crn (neg)", lambda r: -r["composite_mle_crn"])):
         y, X, grp = [], [], []
         for p, rows in data.items():
             m = NAME.match(p)

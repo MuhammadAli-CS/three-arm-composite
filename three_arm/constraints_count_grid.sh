@@ -19,6 +19,7 @@ GRID_A="feas_I1_p40_full feas_I1_p20_full feas_I1_p10_full
 GRID_B="feas_I2_p10_sub feas_I2_p10_rot feas_I2_p4.5_sub feas_I2_p4.5_rot feas_I2_p4.5_full
         feas_I3_p20_sub feas_I3_p20_rot feas_I3_p10_sub feas_I3_p10_rot"
 case "${1:-all}" in
+  c|crn) ;;
   a)   python three_arm/run_constraints.py --maps $GRID_A $COMMON --out results/constraints_count ;;
   b)   python three_arm/run_constraints.py --maps $GRID_B $COMMON --out results/constraints_subset ;;
   all) python three_arm/run_constraints.py --maps $GRID_A $COMMON --out results/constraints_count
@@ -33,4 +34,16 @@ if [ "${1:-}" = "c" ]; then
       feas_I3_p20_sub feas_I3_p20_full feas_I3_p10_sub feas_I3_p10_full \
       --arms random direct composite_mle --draws 0 1 2 3 --seeds 5 --budget 60 --kernel matern \
       --jobs $JOBS --skip-existing --out results/constraints_subset_matern
+fi
+
+# (crn) add the fitted Composite with common random numbers (the PR 6 fix) to every
+#       saved pair of grids a, b, c; only the new arm runs.
+if [ "${1:-}" = "crn" ]; then
+  A="--arms composite_mle_crn --seeds 5 --budget 60 --jobs $JOBS --skip-existing"
+  python three_arm/run_constraints.py --maps $GRID_A --draws 0 1 2 3 --kernel rbf $A --out results/constraints_count
+  python three_arm/run_constraints.py --maps $GRID_B --draws 0 1 2 3 --kernel rbf $A --out results/constraints_subset
+  python three_arm/run_constraints.py --maps feas_I3_p20_rot feas_I3_p10_rot --draws 4 5 --kernel rbf $A --out results/constraints_subset
+  python three_arm/run_constraints.py --maps feas_I2_p10_sub feas_I2_p10_full feas_I2_p4.5_sub feas_I2_p4.5_full \
+      feas_I3_p20_sub feas_I3_p20_full feas_I3_p10_sub feas_I3_p10_full \
+      --draws 0 1 2 3 --kernel matern $A --out results/constraints_subset_matern
 fi
