@@ -1,0 +1,280 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\EI}{\operatorname{EI}}
+\newcommand{\h}{\mathbf h}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cX}{\mathcal X}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\pending}[1]{\textcolor{blue}{[#1]}}
+
+\title{\bfseries Gated objectives: rare feasibility and binding constraints\\[2pt]
+\large statements, proofs and a controlled binding experiment}
+\date{}
+\author{}
+
+\begin{document}
+\maketitle
+\vspace{-3em}
+
+\section*{Summary}
+
+The synthetic grids (S5--S8) and the ten engineering benchmarks say that the
+gain of Composite on gated objectives comes from two effects: few designs pass,
+and the constraints bind at the optimum. This note states both as propositions,
+in the notation of \texttt{prop\_general.tex}, and tests the second with a
+controlled experiment.
+
+\begin{enumerate}\itemsep2pt
+\item \textbf{Before the first pass, every model of $y$ runs blind}
+  (Proposition~\ref{prop:rare}). Any method whose decisions depend on the data
+  only through $F$ (BlackBox-GP, a GP classifier, BlackBox-Induced, random
+  search) evaluates a \emph{fixed} sequence of points until its first feasible
+  one, because every observation so far is the same reject value. If no point
+  passes with prior probability above $p$, its expected time to the first
+  feasible point is at least $(1+\lfloor 1/p\rfloor)/2\approx 1/(2p)$. Composite
+  is not bound by this: on a spherical-cap example it needs at most $d+1$
+  evaluations whatever $p$ is (Example~\ref{ex:cap}).
+\item \textbf{After the first pass, the information channel lives on the
+  boundary} (Proposition~\ref{prop:bind}). With independent priors on the
+  objective and the constraint and a history that passes everywhere, Composite
+  and BlackBox-Induced differ only in the probability $q(x')$ that $x'$ fails,
+  and their expected improvements differ by exactly
+  $|q_H(x')-q_F(x')|\,\EI_0(x')$. The difference vanishes where the constraint
+  is surely slack or surely violated and is largest near the boundary. So it
+  matters to the search when the optimum sits on the boundary (the constraint
+  binds) and not when the optimum is interior (Corollary~\ref{cor:slack}).
+\item \textbf{The controlled experiment agrees} (Section~\ref{sec:exp}).
+  Holding the objective draw and the pass rate fixed and moving only the
+  constraint so that the unconstrained optimum is inside or outside the
+  feasible set, \pending{one-line result}.
+\end{enumerate}
+
+\section{Setting}
+
+As in \texttt{prop\_general.tex}: $f(x)=g(\h(x))$, $\h:\cX\to\R^m$ random,
+$H=(\h(x_1),\dots,\h(x_n))$, $F=(f(x_1),\dots,f(x_n))$. A \emph{gate} is a
+Borel set $\cP\subset\R^m$ of passing outcomes and a score
+\[
+g(\mathbf y)=\begin{cases}\varphi(\mathbf y) & \mathbf y\in\cP,\\ \kappa & \mathbf y\notin\cP,\end{cases}
+\qquad \kappa\notin\varphi(\cP),
+\]
+so a rejected design returns one value $\kappa$ that no passing design
+returns. The hard feasibility problem is $\varphi\equiv 0$, $\kappa=1$, the
+constrained problem is $\varphi(\mathbf y)=y_0$ with $\kappa=M>\sup y_0$
+(minimisation), and the benchmarks' $Q\cdot\1\{\text{pass}\}$ is
+$\varphi=Q>0$, $\kappa=0$ (maximisation). Write
+$p(x)=\Prob(\h(x)\in\cP)$ for the prior probability that $x$ passes. For a
+stationary prior $p(x)\equiv p$, and by Fubini $p$ is also the expected
+feasible fraction of the domain, which is the calibrated pass rate $\rho$ of
+the synthetic families.
+
+A \emph{$y$-only method} chooses $x_{t+1}$ as a measurable function of
+$(x_1,f(x_1),\dots,x_t,f(x_t))$ and of random numbers $U$ independent of $\h$.
+BlackBox-GP, the GP classifier on the pass label, BlackBox-Induced and random
+search are $y$-only; Composite is not, because it sees $H$.
+
+\section{Rare feasibility}
+
+\begin{proposition}[Blind search before the first pass]\label{prop:rare}
+Let $T$ be the number of evaluations a $y$-only method makes up to and
+including its first feasible one ($T=\infty$ if none), initial design
+included.
+\begin{enumerate}\itemsep1pt
+\item[(i)] There are points $\xi_1,\xi_2,\dots$, functions of $U$ only, such
+  that on $\{T>t\}$ the method has evaluated exactly $\xi_1,\dots,\xi_t$, and
+  $\{T>t\}=\{\h(\xi_s)\notin\cP,\ s\le t\}$.
+\item[(ii)] If $p(x)\le\bar p$ for all $x$, then
+  $\Prob(T\le t)\le t\,\bar p$ for every $t$, and
+  \[
+  \E[T]\ \ge\ \tfrac12\bigl(1+\lfloor 1/\bar p\rfloor\bigr)\ \ge\ \frac{1}{2\bar p}.
+  \]
+\item[(iii)] On $\{T>t\}$, the BlackBox-Induced posterior is the prior
+  conditioned on the event $\{\h(\xi_s)\notin\cP,\ s\le t\}$, whatever the
+  values of $\h(\xi_s)$; the Composite posterior conditions on those values.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) Define $\xi_{t+1}$ recursively as the method's choice when the first $t$
+evaluations were $\xi_1,\dots,\xi_t$ and all returned $\kappa$. This uses only
+$U$. On $\{T>t\}$ every evaluation so far returned $\kappa$, since
+$\kappa\notin\varphi(\cP)$ means the score reveals a pass. By induction on $t$
+the method's points are $\xi_1,\dots,\xi_t$, and $T>t$ exactly when none of
+them passed.
+
+(ii) By (i) and a union bound, conditioning on $U$, which is independent of
+$\h$,
+\[
+\Prob(T\le t\mid U)=\Prob\Bigl(\textstyle\bigcup_{s\le t}\{\h(\xi_s)\in\cP\}\Bigm| U\Bigr)
+\le\sum_{s\le t}p(\xi_s)\le t\bar p .
+\]
+Then $\E[T]=\sum_{t\ge0}\Prob(T>t)\ge\sum_{t=0}^{N}(1-t\bar p)$ with
+$N=\lfloor1/\bar p\rfloor$, which equals
+$(N+1)(1-\bar pN/2)\ge(N+1)/2$.
+
+(iii) On $\{T>t\}$, $F=(\kappa,\dots,\kappa)$ and
+$\{F=\kappa\mathbf 1\}=\{\h(\xi_s)\notin\cP\ \forall s\le t\}$ given $U$.
+\end{proof}
+
+\noindent The bound uses nothing about the model of $y$, so it applies to the
+GP classifier as much as to the GP on $y$, and to BlackBox-Induced, which
+knows $g$ and the prior exactly. A $y$-only method does learn from misses, as
+(iii) says, but it cannot use what it learns to steer: the sequence is fixed in
+advance. Knowing $g$ (the prior channel) cannot help before the first pass, so
+on a rare gate all of Composite's early advantage is the information channel.
+The bound is tight for random search on a stationary prior with independent
+points, and loose for clustered feasible sets, where misses are informative.
+
+\begin{example}[Spherical cap: $O(1/p)$ against $d+1$]\label{ex:cap}
+Let $\cX=S^{d-1}$, $u$ uniform on $S^{d-1}$, $m=1$, $h(x)=\langle u,x\rangle$,
+and $\cP=[t_p,1]$ with $t_p$ chosen so that the cap
+$\{x:\langle u,x\rangle\ge t_p\}$ has normalised area $p$. By rotation
+invariance $p(x)=p$ for every $x$, so every $y$-only method has
+$\E[T]\ge 1/(2p)$. Composite evaluating $d$ linearly independent points
+recovers $u$ exactly from $H$ and evaluates $u$ next, which passes: $T\le d+1$
+for every $p$.
+\end{example}
+
+\noindent The example is extreme (a noiseless linear slack), but the
+mechanism is the one in the hard-gate table of \texttt{constraints.tex}: the slack says how far and
+in which direction the constraint was missed. In the hard-gate grid Composite
+needs 7--40 fewer evaluations to the first feasible point, the gap grows from
+$\rho=1\%$ to $\rho=0.2\%$, and the GP classifier is no better than the GP on
+$y$, as (ii) predicts for every $y$-only method.
+
+\section{Binding constraints}
+
+Now take the constrained problem with one constraint: minimise $h_0$ subject
+to $h_1\le a$, reported as $f=h_0$ if $h_1\le a$ and $f=M$ otherwise, with
+$M\ge\sup h_0$. Let $(h_0,h_1)$ have independent priors. This is the $c=0$
+case of the competing-objective family and the setting of the experiment
+below. Write $H_0,H_1$ for the two rows of $H$, $D=\{i:h_1(x_i)\le a\}$ for the
+passing points, and
+\[
+q_H(x')=\Prob(h_1(x')>a\mid H),\qquad q_F(x')=\Prob(h_1(x')>a\mid F)
+\]
+for the failure probabilities under Composite and BlackBox-Induced. Let
+$f^\star_n=\min_{i\in D}h_0(x_i)$ be the incumbent, which both models know.
+
+\begin{proposition}[Where the information channel acts on a gate]\label{prop:bind}
+Suppose every history point passes ($D=\{1,\dots,n\}$). Then for every $x'$:
+\begin{enumerate}\itemsep1pt
+\item[(i)] Both posteriors of $f(x')$ are mixtures of the same two
+  components,
+  \[
+  \mathcal L(f(x')\mid\cdot)=(1-q_\cdot(x'))\,\mathcal L(h_0(x')\mid H_0)+q_\cdot(x')\,\delta_M ,
+  \]
+  so their total-variation distance is $|q_H(x')-q_F(x')|$ and
+  \[
+  \EI_H(x')-\EI_F(x')=\bigl(q_F(x')-q_H(x')\bigr)\,\EI_0(x'),\qquad
+  \EI_0(x')=\E\bigl[(f^\star_n-h_0(x'))^+\bigm| H_0\bigr].
+  \]
+\item[(ii)] $q_F(x')=\E[q_H(x')\mid F]$, so
+  $|q_H(x')-q_F(x')|\le\max\{q_H(x'),q_F(x')\}$ and
+  $|q_H(x')-q_F(x')|\le\max\{1-q_H(x'),1-q_F(x')\}$: the channel closes where
+  the constraint is surely slack or surely violated under both models.
+\item[(iii)] If $h_1$ is a GP and $\Cov(h_1(x'),H_1)\ne0$, then
+  $\Prob(q_H(x')\ne q_F(x'))>0$: on a GP the channel is open at every point
+  correlated with the data.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) When every point passes, $F=H_0$. Independence of $h_0$ and $h_1$ gives
+$h_0(x')\perp(H_1,h_1(x'))\mid H_0$, so under both models
+$h_0(x')$ has law $\mathcal L(h_0(x')\mid H_0)$, independent of the event
+$\{h_1(x')>a\}$, whose probability is $q_H$ or $q_F$. On that event
+$f(x')=M$, otherwise $f(x')=h_0(x')$, which has no atom at $M$ almost surely.
+Two mixtures $(1-q)L+q\delta_M$ and $(1-q')L+q'\delta_M$ with $L(\{M\})=0$
+are at total variation $|q-q'|$. Since $M\ge f^\star_n$ contributes no
+improvement, $\EI_\cdot(x')=(1-q_\cdot(x'))\EI_0(x')$.
+
+(ii) $\sigma(F)\subseteq\sigma(H)$ and the tower property. Then $q_F$ is an
+average of $q_H$, so both lie in $[0,\max\{q_H,q_F\}]$, and likewise for
+$1-q$.
+
+(iii) Under a GP, $q_H(x')=1-\Phi\bigl((a-\mu(x'))/s(x')\bigr)$ with
+$\mu(x')=m(x')+w^\top(H_1-m(X))$, $w=K^{-1}\Cov(H_1,h_1(x'))\ne0$, and $s$
+deterministic. So $q_H$ is a strictly monotone function of $w^\top H_1$.
+Given $F$ on the all-pass event, $H_1$ is the prior law truncated to the
+orthant $\{H_1\le a\}$ (independently of $H_0$), on which $w^\top H_1$ is not
+almost surely constant. Hence $q_H$ is not $\sigma(F)$-measurable there, and
+$q_H\ne\E[q_H\mid F]$ with positive probability.
+\end{proof}
+
+\noindent With failures in the history there is a second, separate channel:
+Composite also sees $h_0$ at the rejected points, which BlackBox-Induced does
+not. (With independent GPs, Composite's EI is $(1-q_H)\EI_0$, that is,
+constrained EI, as noted in the benchmark section.)
+
+\begin{corollary}[Slack versus binding]\label{cor:slack}
+Let $x^\star$ minimise $h_0$ and $x^\star_c$ minimise $h_0$ on
+$\{h_1\le a\}$.
+\begin{enumerate}\itemsep1pt
+\item[(a)] \emph{Slack.} If $a-h_1\ge\delta>0$ on a neighbourhood $U$ of
+  $x^\star=x^\star_c$, then on $U$ the score is $f=h_0$, and for Gaussian
+  $h_1$ with Composite posterior mean $\mu_n$ and sd $s_n$,
+  $|\EI_H-\EI_F|\le\max\{q_H,q_F\}\,\EI_0$ with
+  $q_H(x')=\Phi\bigl((\mu_n(x')-a)/s_n(x')\bigr)\to0$ as the slack at $x'$
+  is resolved. Where EI is large, the two models agree.
+\item[(b)] \emph{Binding.} Say the constraint binds if $h_1(x^\star_c)=a$.
+  This happens whenever $h_1(x^\star)>a$ and $h_0$ has no local minimiser in
+  the interior of $\{h_1\le a\}$. If it binds, $h_1$ is $C^1$ and
+  $\nabla h_1(x^\star_c)\ne0$, then every neighbourhood of $x^\star_c$
+  contains failing points, so $q_H$ and $q_F$ stay away from $0$ near
+  $x^\star_c$ under both models, and $\EI_0$ is largest on the infeasible
+  side. The search has to trade $\EI_0$ against $q$ along the boundary, which
+  is where Proposition~\ref{prop:bind}(ii) leaves the channel open.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+(a) is Proposition~\ref{prop:bind}(i)--(ii) with $q_H$ written out. (b) If
+$h_1(x^\star)>a$, then $x^\star_c\ne x^\star$, and if also
+$h_1(x^\star_c)<a$, $x^\star_c$ would be an interior local minimiser of $h_0$;
+so $h_1(x^\star_c)=a$. With $\nabla h_1(x^\star_c)\neq0$, the points
+$x^\star_c+\epsilon\nabla h_1(x^\star_c)$ fail for small $\epsilon>0$. The
+claim about $q$ is then a statement about posteriors that have not resolved
+the boundary to below the distance between evaluated points and $x^\star_c$.
+\end{proof}
+
+\begin{remark}[What the benchmarks' binding test measures]
+The share of the best-performing 1\% of designs (by score if passed) that pass
+is an empirical version of Corollary~\ref{cor:slack}: near 1 means the top of
+$\varphi$ is inside $\cP$ (case a), near 0 means it is outside (case b). The
+benchmark values are 0\% for five of the six problems where Composite gains,
+12.5\% for barrier coating, and 72.5\%, 97.5\% and 100\% for heat treatment,
+irrigation and warehouse, where it gains little.
+\end{remark}
+
+\begin{remark}[BlackBox-GP]
+The propositions compare Composite with BlackBox-Induced, the information
+channel. Against BlackBox-GP there is also the prior channel: a GP on $f$ must
+model the jump from $h_0$ to $M$ across the boundary. In case (a) this jump is
+away from the optimum and costs little once the incumbent is in $U$; in case
+(b) it sits at the optimum. The experiment reports both comparisons.
+\end{remark}
+
+\section{Controlled binding experiment}\label{sec:exp}
+
+\pending{experiment section}
+
+\end{document}

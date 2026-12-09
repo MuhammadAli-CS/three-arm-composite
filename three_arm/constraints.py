@@ -61,6 +61,7 @@ from three_arm.test_functions import DTYPE, RFFDraw, _CHUNK
 
 _NAME = re.compile(r"^(feas|soft)_I(\d+)_r([0-9.]+)_(full|sub)(?:_t([0-9.]+))?$")
 _OBJ = re.compile(r"^obj_I(\d+)_r([0-9.]+)_full_c([0-9.]+)$")
+_BIND = re.compile(r"^bind_I1_r([0-9.]+)_(in|out)$")
 
 
 @dataclass
@@ -94,7 +95,7 @@ def parse(name: str):
 
 
 def is_constraint_problem(name: str) -> bool:
-    return bool(_NAME.match(name) or _OBJ.match(name))
+    return bool(_NAME.match(name) or _OBJ.match(name) or _BIND.match(name))
 
 
 class ConstraintProblem:
@@ -265,5 +266,81 @@ class ObjectiveProblem(ConstraintProblem):
                 f"Spearman(-h0, binding slack)={self.spearman_slack():+.2f}")
 
 
+class BindingProblem(ObjectiveProblem):
+    """Binding knob at a fixed pass rate: min h_0 s.t. h_1 <= a, one constraint.
+
+    ``bind_I1_r{rho%}_{in|out}``.  h_0 is the same draw as obj_* for this draw
+    seed, and h_1 is an independent draw (c = 0, so the known prior is exact for
+    the RBF kernel).  The threshold a is the rho-quantile of h_1, so the pass
+    rate is rho in both conditions.  The constraint draw is chosen by rejection
+    over seeds, using the binding test of the benchmarks on the reference set
+    (share of the best 1% of designs by h_0 that are feasible):
+
+        in    the reference minimiser of h_0 and >= 50% of the best 0.1% are
+              feasible:
+              the unconstrained optimum is interior, the constraint is slack
+        out   share == 0: the unconstrained optimum, and every design near it,
+              is infeasible, so the constrained optimum lies on the boundary
+
+    Only the constraint draw differs between ``in`` and ``out``; h_0, the pass
+    rate, the initial designs and the budget are shared.
+    """
+
+    MAX_TRIES = 1000
+
+    def __init__(self, name: str, d: int = 6, lengthscale: float = 0.5,
+                 draw_seed: int = 0, n_ref: int = 1 << 17, kernel: str = "matern"):
+        m = _BIND.match(name)
+        if not m:
+            raise ValueError(f"not a binding problem name: {name}")
+        rho, mode = float(m.group(1)) / 100.0, m.group(2)
+        self.name, self.d, self.lengthscale, self.kernel = name, d, lengthscale, kernel
+        self.I, self.rho, self.dep, self.tau, self.c, self.mode = 1, rho, "full", 0.0, 0.0, mode
+        self.outer = _Outer(k=2)
+        self.blocks = [list(range(d))] * 2
+        ref = SobolEngine(d, scramble=True, seed=4242).draw(n_ref).to(DTYPE)
+        d0 = _BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 700, kernel=kernel)
+        h0 = torch.cat([d0(ref[i:i + _CHUNK]) for i in range(0, n_ref, _CHUNK)])
+        order = h0.argsort()
+        top1, top01 = order[:max(1, n_ref // 100)], order[:max(1, n_ref // 1000)]
+        sub = torch.arange(min(n_ref, 1 << 14))           # a Sobol prefix (not a stride) sets the quantile
+        idx = torch.cat([sub, top1])
+        for j in range(self.MAX_TRIES):
+            d1 = _BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 800 + j, kernel=kernel)
+            v = d1(ref[idx])
+            a = torch.quantile(v[:len(sub)], rho)
+            ok1 = v[len(sub):] <= a                      # feasibility of the top-1% designs
+            share = ok1.double().mean().item()
+            share01 = ok1[:len(top01)].double().mean().item()
+            ok = (share01 >= 0.5 and bool(ok1[0])) if mode == "in" else share == 0.0
+            if ok:
+                break
+        else:
+            raise RuntimeError(f"{name}@d{draw_seed}: no constraint draw in {self.MAX_TRIES} tries")
+        h1 = torch.cat([d1(ref[i:i + _CHUNK]) for i in range(0, n_ref, _CHUNK)])
+        self.constraint_seed = j
+        self.draws = [d0, d1]
+        self.a = a.reshape(1)
+        Href = torch.stack([h0, h1], dim=-1)
+        feas = Href[:, 1] <= self.a
+        self.rho_ref = feas.double().mean().item()
+        self.top1_pass = share
+        self.M = h0.max().item()
+        self.f_min = h0[feas].min().item()
+        self.f_unc = h0.min().item()
+        self._ref_H = Href
+
+    def h(self, X):
+        return torch.stack([dr(X) for dr in self.draws], dim=-1)
+
+    def describe(self):
+        return (f"{self.name}: min h0 s.t. h1 <= a, feasible fraction {self.rho_ref:.4f}, "
+                f"constraint seed {self.constraint_seed}, top-1% pass share {self.top1_pass:.3f}, "
+                f"constrained min {self.f_min:.3f} vs unconstrained {self.f_unc:.3f}, "
+                f"Spearman(-h0, binding slack)={self.spearman_slack():+.2f}")
+
+
 def make_constraint_problem(name, **kw):
+    if _BIND.match(name):
+        return BindingProblem(name, **kw)
     return ObjectiveProblem(name, **kw) if _OBJ.match(name) else ConstraintProblem(name, **kw)
