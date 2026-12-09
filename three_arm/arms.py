@@ -415,6 +415,29 @@ class FittedCompositeArm:
         return {"u_lost": 0.0}
 
 
-ARMS = {"direct": DirectArm, "composite": CompositeArm,
+class FittedCompositeCRNArm(FittedCompositeArm):
+    """FittedCompositeArm with common random numbers across candidates.
+
+    FittedCompositeArm draws fresh normals for every candidate, while DirectArm
+    and CompositeArm reuse one draw across candidates.  That changes the
+    acquisition surface, not the model, and on its own was worth about +0.08
+    nAUC on a control where the two models are identical (aggregation thread,
+    PR 6).  This arm removes the difference; use it for Composite-vs-BlackBox-GP.
+    """
+
+    name = "composite_mle_crn"
+
+    def sample_f(self, Xc):
+        draws = []
+        for j, m in enumerate(self.models):
+            post = m.posterior(Xc)
+            gen = torch.Generator().manual_seed(self.seed * 131 + j)
+            eps = torch.randn(self.n, 1, generator=gen, dtype=DTYPE)
+            draws.append(post.mean.squeeze(-1).unsqueeze(0)
+                         + post.variance.clamp_min(1e-12).sqrt().squeeze(-1).unsqueeze(0) * eps)
+        return self.problem.g(torch.stack(draws, dim=-1))
+
+
+ARMS = {"direct": DirectArm, "composite": CompositeArm, "composite_mle_crn": FittedCompositeCRNArm,
         "composite_mle": FittedCompositeArm, "latent": LatentArm,
 }

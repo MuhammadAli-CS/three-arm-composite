@@ -283,7 +283,9 @@ class BindingProblem(ObjectiveProblem):
               those where the minimiser is feasible: as slack as one
               constraint at this pass rate allows (about 0.85 at 20%)
         out   share == 0: the unconstrained optimum, and every design near it,
-              is infeasible, so the constrained optimum lies on the boundary
+              is infeasible, so the constrained optimum lies on the boundary.
+              If no try reaches 0 (high pass rates), the try with the lowest
+              share among those whose minimiser is infeasible.
 
     Only the constraint draw differs between ``in`` and ``out``; h_0, the pass
     rate, the initial designs and the budget are shared.
@@ -320,6 +322,8 @@ class BindingProblem(ObjectiveProblem):
                 if bool(ok1[0]) and (best is None or share > best[0]):
                     best = (share, j, d1, a)
                 continue
+            if mode == "out" and not bool(ok1[0]) and (best is None or share < best[0]):
+                best = (share, j, d1, a)                 # fallback: the least slack draw
             ok = (share01 >= 0.5 and bool(ok1[0])) if mode == "in" else share == 0.0
             if ok:
                 break

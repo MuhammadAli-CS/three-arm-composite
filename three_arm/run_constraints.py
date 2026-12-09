@@ -46,7 +46,7 @@ from three_arm.test_functions import DTYPE  # noqa: E402
 
 warnings.filterwarnings("ignore")
 ARMS = dict(ARMS, gpc=GPCArm)
-ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
+ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle", "composite_mle_crn"]
 
 
 def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) -> dict:
