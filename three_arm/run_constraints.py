@@ -40,13 +40,17 @@ if __package__ in (None, ""):
 
 from three_arm.arms import ARMS  # noqa: E402
 from three_arm.baselines import GPCArm  # noqa: E402
-from three_arm.constraints import make_constraint_problem  # noqa: E402
+from three_arm.constraints import ConstraintProblem, ObjectiveProblem, make_constraint_problem  # noqa: E402
 from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
 from three_arm.test_functions import DTYPE  # noqa: E402
 
 warnings.filterwarnings("ignore")
 ARMS = dict(ARMS, gpc=GPCArm)
-ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
+ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle", "composite_mle_crn"]
+
+
+def best_pad(v: float, budget: int) -> list:
+    return [v] * (budget + 1)
 
 
 def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) -> dict:
@@ -54,6 +58,13 @@ def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) ->
     H = problem.h(X)
     y = problem.g(H)
     feas0 = bool(problem.feasible(H).any())
+    # On the pure feasibility problems f is 0/1, so once a feasible point is in
+    # hand the run is solved: stop there and pad the traces (lossless for hits,
+    # T and regret, and it cuts the cost of the runs that succeed early).
+    stop_when_found = problem.tau == 0 and not isinstance(problem, ObjectiveProblem)
+    if stop_when_found and feas0:
+        return {"best": best_pad(y.min().item(), cfg.budget), "found": [True] * (cfg.budget + 1),
+                "t_first": 0, "feasible_at_start": True, "seconds": 0.0}
     arm = None if arm_name == "random" else ARMS[arm_name](problem)
     rand = SobolEngine(problem.d, scramble=True, seed=10_000 + seed)
     best, found, t_first, secs = [y.min().item()], [feas0], (0 if feas0 else None), 0.0
@@ -73,6 +84,10 @@ def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) ->
         found.append(found[-1] or hit)
         if hit and t_first is None:
             t_first = t + 1
+        if stop_when_found and found[-1]:
+            pad = cfg.budget + 1 - len(best)
+            best, found = best + [best[-1]] * pad, found + [True] * pad
+            break
     return {"best": best, "found": found, "t_first": t_first, "feasible_at_start": feas0,
             "seconds": secs}
 
@@ -81,11 +96,16 @@ def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
     torch.set_num_threads(1)
     torch.set_default_dtype(DTYPE)
     warnings.filterwarnings("ignore")
-    problem = make_constraint_problem(name, d=cfg.d, lengthscale=cfg.lengthscale,
-                                draw_seed=draw, kernel=cfg.kernel)
-    results = {a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)] for a in arms}
+    try:
+        problem = make_constraint_problem(name, d=cfg.d, lengthscale=cfg.lengthscale,
+                                          draw_seed=draw, kernel=cfg.kernel)
+    except RuntimeError as err:   # e.g. a draw with no feasible reference point
+        return f"skipped {name}@d{draw}: {err}"
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{name}@d{draw}.json"
+    old = json.loads(path.read_text())["results"] if path.exists() else {}
+    results = dict(old, **{a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)]
+                           for a in arms if a not in old})
     path.write_text(json.dumps({
         "map": name, "draw": draw, "config": asdict(replace(cfg, draw_seed=draw)),
         "f_min": problem.f_min, "rho_ref": problem.rho_ref, "thresholds": problem.a.tolist(),
@@ -168,7 +188,12 @@ def main():
     cfg = Config(d=args.d, n0=args.n0, budget=args.budget, seeds=args.seeds, kernel=args.kernel)
     jobs = list(itertools.product(args.maps, args.draws))
     if args.skip_existing:
-        jobs = [(m, d) for m, d in jobs if not (out / f"{m}@d{d}.json").exists()]
+        # a saved pair is skipped only if it already has every requested arm,
+        # so adding an arm to a finished grid runs just that arm
+        def done(m, d):
+            p = out / f"{m}@d{d}.json"
+            return p.exists() and set(args.arms) <= set(json.loads(p.read_text())["results"])
+        jobs = [(m, d) for m, d in jobs if not done(m, d)]
     with cf.ProcessPoolExecutor(max_workers=args.jobs) as ex:
         futs = {ex.submit(run_condition, m, d, args.arms, cfg, out): (m, d) for m, d in jobs}
         for i, fut in enumerate(cf.as_completed(futs), 1):
