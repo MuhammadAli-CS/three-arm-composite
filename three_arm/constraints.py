@@ -49,8 +49,10 @@ is the non-competing control; Spearman rho(-h_0, feasible) < 0 for c > 0.
 
 from __future__ import annotations
 
+import json
 import math
 import re
+from pathlib import Path
 from dataclasses import dataclass
 from typing import List
 
@@ -61,6 +63,7 @@ from three_arm.test_functions import DTYPE, RFFDraw, _CHUNK
 
 _NAME = re.compile(r"^(feas|soft)_I(\d+)_r([0-9.]+)_(full|sub)(?:_t([0-9.]+))?$")
 _OBJ = re.compile(r"^obj_I(\d+)_r([0-9.]+)_full_c([0-9.]+)$")
+_SEEDS = Path(__file__).with_name("bind_seeds.json")
 _BIND = re.compile(r"^bind_I1_r([0-9.]+)_(in|out|slack)$")
 
 
@@ -311,13 +314,18 @@ class BindingProblem(ObjectiveProblem):
         sub = torch.arange(min(n_ref, 1 << 14))           # a Sobol prefix (not a stride) sets the quantile
         idx = torch.cat([sub, top1])
         best = None
-        for j in range(self.MAX_TRIES):
+        # constraint seeds found by earlier searches (same rule), to skip the search
+        known = json.loads(_SEEDS.read_text()).get(f"{name}@d{draw_seed}") if _SEEDS.exists() else None
+        tries = [known] if (known is not None and kernel == "rbf" and n_ref == 1 << 17) else range(self.MAX_TRIES)
+        for j in tries:
             d1 = _BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 800 + j, kernel=kernel)
             v = d1(ref[idx])
             a = torch.quantile(v[:len(sub)], rho)
             ok1 = v[len(sub):] <= a                      # feasibility of the top-1% designs
             share = ok1.double().mean().item()
             share01 = ok1[:len(top01)].double().mean().item()
+            if len(tries) == 1:                          # cached seed: take it as found
+                break
             if mode == "slack":                          # the most slack draw of all tries
                 if bool(ok1[0]) and (best is None or share > best[0]):
                     best = (share, j, d1, a)

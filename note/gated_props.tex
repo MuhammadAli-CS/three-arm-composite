@@ -61,13 +61,17 @@ controlled experiment.
   and BlackBox-Induced differ only in the probability $q(x')$ that $x'$ fails,
   and their expected improvements differ by exactly
   $|q_H(x')-q_F(x')|\,\EI_0(x')$. The difference vanishes where the constraint
-  is surely slack or surely violated and is largest near the boundary. So it
-  matters to the search when the optimum sits on the boundary (the constraint
-  binds) and not when the optimum is interior (Corollary~\ref{cor:slack}).
-\item \textbf{The controlled experiment agrees} (Section~\ref{sec:exp}).
-  Holding the objective draw and the pass rate fixed and moving only the
-  constraint so that the unconstrained optimum is inside or outside the
-  feasible set, \pending{one-line result}.
+  is surely slack or surely violated and is largest near the boundary, so the
+  information channel should be larger when the constraint binds at the
+  optimum (Corollary~\ref{cor:slack}).
+\item \textbf{The controlled experiment confirms the channel claim and
+  refines the practical one} (Section~\ref{sec:exp}). Holding the objective
+  draw and the pass rate fixed and moving only the constraint, the information
+  channel falls from $+0.121$ to $+0.065$ nAUC at 20\% feasible and from
+  $+0.084$ to $+0.024$ at 50\% as the optimum moves from outside to deep inside
+  the feasible set. The total gain over BlackBox-GP stays near $+0.09$
+  whenever feasibility is rare or the constraint binds, and drops to $+0.054$
+  only when passing is common \emph{and} the constraint is slack.
 \end{enumerate}
 
 \section{Setting}
@@ -275,6 +279,86 @@ away from the optimum and costs little once the incumbent is in $U$; in case
 
 \section{Controlled binding experiment}\label{sec:exp}
 
-\pending{experiment section}
+\paragraph{Design.} \texttt{bind\_I1\_r\{rho\}\_\{mode\}} in
+\texttt{three\_arm/constraints.py}. Minimise $h_0$ subject to $h_1\le a$ on
+$[0,1]^6$, $f=h_0$ if feasible and $f=M=\max h_0$ otherwise. $h_0$ and $h_1$ are
+independent RBF random-feature draws (lengthscale $0.5$), so Composite and
+BlackBox-Induced can be given the exact prior. For each objective draw, $a$
+is the $\rho$-quantile of $h_1$, so the pass rate is $\rho$ in every condition,
+and only the constraint draw changes. It is chosen by searching over
+constraint seeds with the benchmarks' binding test on $2^{17}$ Sobol points:
+\begin{itemize}\itemsep1pt
+\item \emph{outside}: none of the best 1\% of designs by $h_0$ passes (at
+  $\rho=50\%$, where no draw reaches 0, the lowest share among draws whose
+  minimiser fails: 2\% on average);
+\item \emph{inside, near boundary} ($\rho=20\%$ only): the minimiser of $h_0$
+  passes and at least half of the best 0.1\% do (50\% of the top 1\% on
+  average);
+\item \emph{inside, most slack}: the draw with the highest top-1\% share
+  among 1,000 whose minimiser passes (84\% at $\rho=20\%$, 98\% at $50\%$).
+\end{itemize}
+Eight objective draws, four initial designs each (32 paired runs per cell),
+five initial points, budget 40, the shared MC log-EI acquisition and candidate
+pools of the rest of the repository. Arms: BlackBox-GP (\texttt{direct}),
+BlackBox-Induced (\texttt{latent}, exact prior), Composite with the exact prior
+(\texttt{composite}), Composite with fitted hyperparameters and common random
+numbers across candidates (\texttt{composite\_mle\_crn}), and random search.
+Pairs share the objective draw and the initial design across conditions, so
+the condition contrasts are paired too.
+
+\begin{table}[h]\centering\small
+\caption{Controlled binding experiment. nAUC is one minus the mean normalised
+gap $(\text{best}-f^\star_c)/(M-f^\star_c)$ over the 40 adaptive evaluations,
+with $f^\star_c$ the constrained optimum. Differences are paired nAUC $\pm$ one
+SE over 32 pairs, wins in parentheses. ``Total'' is fitted Composite minus
+BlackBox-GP; ``information'' is Composite minus BlackBox-Induced with the same
+exact prior; ``prior'' is BlackBox-Induced minus BlackBox-GP.}\label{tab:bind}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrr@{}}\toprule
+ & & Top 1\% & \multicolumn{4}{c}{nAUC} & \multicolumn{3}{c}{$\Delta$nAUC} \\ \cmidrule(lr){4-7}\cmidrule(lr){8-10}
+$\rho$ & Optimum & pass & BB-GP & BB-Ind. & Comp.\ (fit) & Comp.\ (prior) & Total & Information & Prior \\ \midrule
+50\% & inside, most slack & 98\% & 0.864 & 0.913 & 0.918 & 0.937 & $+0.054\pm0.021$ (22/32) & $+0.024\pm0.010$ (20/32) & $+0.049\pm0.021$ (22/32) \\
+50\% & outside & 2\% & 0.794 & 0.795 & 0.889 & 0.879 & $+0.095\pm0.015$ (27/32) & $+0.084\pm0.017$ (27/32) & $+0.002\pm0.017$ (14/32) \\
+20\% & inside, most slack & 84\% & 0.793 & 0.829 & 0.882 & 0.894 & $+0.089\pm0.025$ (27/32) & $+0.065\pm0.014$ (26/32) & $+0.036\pm0.028$ (20/32) \\
+20\% & inside, near boundary & 50\% & 0.767 & 0.783 & 0.862 & 0.884 & $+0.095\pm0.026$ (25/32) & $+0.101\pm0.024$ (28/32) & $+0.016\pm0.024$ (17/32) \\
+20\% & outside & 0\% & 0.771 & 0.767 & 0.864 & 0.888 & $+0.093\pm0.019$ (27/32) & $+0.121\pm0.018$ (29/32) & $-0.004\pm0.021$ (17/32) \\
+\bottomrule\end{tabular}}
+\end{table}
+
+\paragraph{Results.}
+\begin{enumerate}\itemsep2pt
+\item \emph{The information channel follows binding, as
+  Proposition~\ref{prop:bind} predicts.} Composite's advantage over
+  BlackBox-Induced, which share the exact prior, is largest when the
+  constraint binds and smallest when it is slack: $+0.121$, $+0.101$ and
+  $+0.065$ at $\rho=20\%$ (outside minus most slack $+0.056\pm0.023$), and
+  $+0.084$ against $+0.024$ at $\rho=50\%$ ($+0.060\pm0.019$).
+\item \emph{When the constraint is slack, knowing $g$ makes up part of the
+  difference.} BlackBox-Induced gains over BlackBox-GP when the constraint is
+  slack ($+0.036$ at 20\%, $+0.049$ at 50\%) but not when it binds ($-0.004$,
+  $+0.002$). A slack gate is a flat reject region away from the optimum, which
+  a model that knows $g$ represents and a GP on $f$ does not.
+\item \emph{So the total gain over BlackBox-GP is large if feasibility is
+  rare or the constraint binds, and smaller only if neither holds.} At
+  $\rho=20\%$ it is the same in all three conditions ($+0.089$ to $+0.095$;
+  outside minus most slack $+0.004\pm0.025$). At $\rho=50\%$ it is $+0.095$
+  when the constraint binds and $+0.054$ when it is slack
+  ($+0.042\pm0.027$, 1.6 SE). When the constraint binds, the gain does not
+  fall from 20\% to 50\% feasible ($+0.093$, $+0.095$); when it is slack, it
+  does ($+0.089$, $+0.054$).
+\end{enumerate}
+
+\paragraph{Consequences for the paper.} Rare feasibility and binding act as
+substitutes, not as two additive causes: a rare gate gives a gain whether or
+not it binds, and a binding gate gives one whether or not it is rare. This
+matches the benchmarks, where the three problems with little gain have both
+common passing (35--70\%) and checks that are slack at the optimum (72.5--100\%
+of top designs pass). The binding effect on the total gain is only suggestive
+in the controlled runs (1.6 SE at 50\%) and absent at 20\%, so the paper should
+present the binding test as a diagnostic of the information channel and of the
+common-passing regime, not as a predictor on its own. Code:
+\texttt{three\_arm/binding\_grid.sh}, \texttt{three\_arm/crn\_rerun.sh},
+\texttt{three\_arm/bind\_tables.py}; results in
+\texttt{results/constraints\_bind} and \texttt{results/constraints\_bind\_crn}.
 
 \end{document}
