@@ -96,8 +96,11 @@ def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
     torch.set_num_threads(1)
     torch.set_default_dtype(DTYPE)
     warnings.filterwarnings("ignore")
-    problem = make_constraint_problem(name, d=cfg.d, lengthscale=cfg.lengthscale,
-                                draw_seed=draw, kernel=cfg.kernel)
+    try:
+        problem = make_constraint_problem(name, d=cfg.d, lengthscale=cfg.lengthscale,
+                                          draw_seed=draw, kernel=cfg.kernel)
+    except RuntimeError as err:   # e.g. a draw with no feasible reference point
+        return f"skipped {name}@d{draw}: {err}"
     results = {a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)] for a in arms}
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{name}@d{draw}.json"

@@ -24,3 +24,13 @@ case "${1:-all}" in
   all) python three_arm/run_constraints.py --maps $GRID_A $COMMON --out results/constraints_count
        python three_arm/run_constraints.py --maps $GRID_B $COMMON --out results/constraints_subset ;;
 esac
+
+# (c) kernel check for (b): the earlier, mixed sub-vs-full grid used Matern draws.
+#     Same matched cells with Matern draws and the arms that need no known prior.
+#     (Rot draws with no feasible reference point are skipped; extra draws 4, 5 fill in.)
+if [ "${1:-}" = "c" ]; then
+  python three_arm/run_constraints.py --maps feas_I2_p10_sub feas_I2_p10_full feas_I2_p4.5_sub feas_I2_p4.5_full \
+      feas_I3_p20_sub feas_I3_p20_full feas_I3_p10_sub feas_I3_p10_full \
+      --arms random direct composite_mle --draws 0 1 2 3 --seeds 5 --budget 60 --kernel matern \
+      --jobs $JOBS --skip-existing --out results/constraints_subset_matern
+fi

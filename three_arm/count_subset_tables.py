@@ -33,6 +33,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 COUNT, SUBSET = ROOT / "results/constraints_count", ROOT / "results/constraints_subset"
+MATERN = ROOT / "results/constraints_subset_matern"
 FIG = ROOT / "figures"
 ARMS = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
 PAIRS = [("fitted", "direct", "composite_mle"), ("knowing g", "direct", "latent"),
@@ -93,6 +94,7 @@ def cluster_ols(y, X, groups):
         meat += np.outer(s, s)
     n, k, m = len(y), X.shape[1], len(G)
     V = XtX_inv @ meat @ XtX_inv * (m / (m - 1)) * ((n - 1) / (n - k))
+    cluster_ols.V = V
     return beta, np.sqrt(np.diag(V))
 
 
@@ -194,8 +196,66 @@ def subset_grid(data, lines):
             parts.append(f"{lab} {m:+6.1f}±{s:4.1f}")
         if parts:
             lines.append(f"  {x}-{y}:  " + "   ".join(parts))
+    # The per-constraint pass rate is matched, but the joint rate is not: in "rot"
+    # the overlapping low-dimensional constraints are strongly dependent, so the
+    # joint feasible fraction swings over orders of magnitude between draws.
+    # Rarity drives the gain (grid a), so compare structures at fixed rarity.
+    lines.append("Regression on all (b) cells: per-pair outcome ~ 1 + I + log10(joint rate) + [sub] + [rot]"
+                 " (full is the baseline), SE clustered by (problem, draw)")
+    probs = [p for I_pp in keys.values() for p in I_pp.values()]
+    metrics = [(lab, (lambda r, a=a, b=b: r[a] - r[b])) for lab, a, b in PAIRS] + \
+              [(f"T {a} (neg)", (lambda r, a=a: -r[a])) for a in ("direct", "composite_mle", "random")]
+    reg = {}
+    for lab, fn in metrics:
+        y, X, grp = [], [], []
+        for p in probs:
+            m = NAME.match(p)
+            for r in data[p]:
+                y.append(fn(r))
+                X.append([1.0, int(m.group(1)), math.log10(r["rho"]),
+                          float(m.group(3) == "sub"), float(m.group(3) == "rot")])
+                grp.append((p, r["draw"]))
+        beta, se = cluster_ols(y, X, grp)
+        V = cluster_ols.V
+        sr = math.sqrt(V[3, 3] + V[4, 4] - 2 * V[3, 4])
+        reg[lab] = (beta, se)
+        lines.append(f"  {lab:20s} sub-full {beta[3]:+6.2f}±{se[3]:4.2f}   rot-full {beta[4]:+6.2f}±{se[4]:4.2f}   "
+                     f"sub-rot {beta[3] - beta[4]:+6.2f}±{sr:4.2f}   per decade rarer {-beta[2]:+6.2f}±{se[2]:4.2f}   (n={len(y)})")
     lines.append("")
+    out["_reg"] = reg
     return out
+
+
+def matern_check(lines):
+    """Kernel check: matched sub vs full with Matern draws (random, direct, composite_mle only)."""
+    data = load([MATERN])
+    keys = {}
+    for p in data:
+        m = NAME.match(p)
+        keys.setdefault((int(m.group(1)), float(m.group(2))), {})[m.group(3)] = p
+    if not keys:
+        return
+    lines.append("(c) Kernel check: matched sub vs full with Matern-5/2 draws")
+    lines.append(f"{'I':>2s} {'p':>5s} {'dep':4s} {'n':>3s} {'rho':>7s} {'T random':>9s} {'T direct':>9s} {'T cmp_mle':>9s}   {'fitted':>13s}")
+    for (I, pp) in sorted(keys):
+        for dep in ("sub", "full"):
+            if dep in keys[(I, pp)]:
+                c = cell(data[keys[(I, pp)][dep]])
+                lines.append(f"{I:2d} {pp:5g} {dep:4s} {c['n']:3d} {c['rho']:7.4f} {c['T_random']:9.1f} "
+                             f"{c['T_direct']:9.1f} {c['T_composite_mle']:9.1f}   {fmt(c['fitted']):>13s}")
+    for lab, fn in (("fitted", lambda r: r["direct"] - r["composite_mle"]),
+                    ("T direct (neg)", lambda r: -r["direct"]),
+                    ("T composite_mle (neg)", lambda r: -r["composite_mle"])):
+        y, X, grp = [], [], []
+        for p, rows in data.items():
+            m = NAME.match(p)
+            for r in rows:
+                y.append(fn(r))
+                X.append([1.0, int(m.group(1)), math.log10(r["rho"]), float(m.group(3) == "sub")])
+                grp.append((p, r["draw"]))
+        beta, se = cluster_ols(y, X, grp)
+        lines.append(f"  {lab:22s} sub-full {beta[3]:+6.2f}±{se[3]:4.2f}   (n={len(y)})")
+    lines.append("")
 
 
 def figures(cells, reg, sub):
@@ -232,7 +292,7 @@ def figures(cells, reg, sub):
                 f"per decade rarer at fixed I: {-b[2]:+.1f}±{s[2]:.1f}", transform=ax.transAxes, fontsize=8)
     if sub:
         ax = axes[2]
-        cellkeys = sorted({(I, pp) for I, pp, _ in sub})
+        cellkeys = sorted({k[:2] for k in sub if k != "_reg"})
         w = 0.27
         for j, (dep, col) in enumerate((("sub", "#4C72B0"), ("rot", "#DD8452"), ("full", "#937860"))):
             xs = [i + (j - 1) * w for i, k in enumerate(cellkeys) if (*k, dep) in sub]
@@ -251,6 +311,7 @@ def main():
     both = load([COUNT, SUBSET])
     res = count_grid(count, lines)
     sub = subset_grid(both, lines)
+    matern_check(lines)
     text = "\n".join(lines)
     print(text)
     (ROOT / "results/constraints_subset").mkdir(parents=True, exist_ok=True)

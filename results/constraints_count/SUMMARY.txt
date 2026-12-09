@@ -24,15 +24,55 @@ Naive slope on I alone (fixed p, so rarity grows with I):
 
 (b) Sub vs full with per-constraint difficulty matched (same p, sub and rot both b = d/I dims)
  I     p dep    n     rho  T random  T direct     T gpc  T latent  T compos  T compos          fitted      knowing g    observing h    known prior
- 2    10 sub    8  0.0100      51.9      28.4      19.5      37.5       2.8       9.8      +18.6±10.0      -9.1±11.0     +34.8± 7.7     +25.6± 8.4
- 2    10 rot    5  0.0055      53.6       6.4       6.8       9.0       1.8      11.6       -5.2± 2.5      -2.6± 2.9      +7.2± 3.3      +4.6± 2.0
+ 2   4.5 sub   20  0.0020      58.5      56.9      61.0      48.5       3.9      12.0      +44.9± 4.0      +8.3± 3.9     +44.7± 4.7     +53.0± 2.8
+ 2   4.5 rot   20  0.0025      56.4      43.7      45.5      58.6       4.1      17.1      +26.6± 6.0     -14.9± 5.2     +54.5± 1.7     +39.6± 5.1
+ 2   4.5 full  19  0.0018      59.5      49.0      53.8      55.7      24.2      28.5      +20.5± 6.3      -6.7± 6.0     +31.5± 4.7     +24.8± 7.2
+ 2    10 sub   18  0.0101      41.3      41.3      42.6      39.6       2.2       8.7      +32.6± 5.9      +1.7± 7.0     +37.4± 4.9     +39.2± 5.5
+ 2    10 rot   19  0.0121      49.6      31.3      33.7      36.7       2.1       8.8      +22.5± 5.9      -5.5± 4.6     +34.6± 5.5     +29.2± 5.6
  2    10 full  17  0.0100      47.6      31.4      29.7      38.7      10.0      10.9      +20.5± 5.8      -7.3± 7.5     +28.7± 5.6     +21.4± 6.0
+ 3    10 sub   20  0.0010      59.5      56.4      61.0      58.4       2.9      12.6      +43.8± 3.5      -2.0± 4.1     +55.5± 2.4     +53.5± 3.2
+ 3    10 rot   15  0.0014      55.7      53.9      49.7      56.9       4.9      18.9      +35.1± 4.0      -3.0± 5.4     +52.1± 3.3     +49.1± 3.7
+ 3    10 full  20  0.0008      61.0      53.1      50.1      55.5      14.5      20.1      +33.0± 5.3      -2.4± 5.2     +41.0± 3.6     +38.6± 4.5
+ 3    20 sub   19  0.0080      42.3      41.6      51.8      50.3       1.3       6.7      +34.8± 5.0      -8.7± 7.7     +49.0± 4.1     +40.3± 5.0
+ 3    20 rot   24  0.0061      50.6      36.8      39.2      46.9       2.8      18.7      +18.1± 5.4     -10.1± 5.0     +44.0± 3.8     +34.0± 4.4
+ 3    20 full  19  0.0108      46.7      38.9      31.2      33.7       6.3       7.7      +31.2± 4.5      +5.2± 3.6     +27.4± 4.9     +32.6± 4.3
 
 Differences in gain (independent problems, SEs added in quadrature); >0 means the first structure helps composite more
-  I=2 p=10 sub-rot:  fitted  +23.8±10.3   knowing g   -6.5±11.4   observing h  +27.6± 8.4   known prior  +21.0± 8.6   (direct's own T changes by +22.0)
-  I=2 p=10 rot-full:  fitted  -25.7± 6.3   knowing g   +4.7± 8.1   observing h  -21.5± 6.5   known prior  -16.8± 6.3   (direct's own T changes by -25.0)
-  I=2 p=10 sub-full:  fitted   -1.8±11.5   knowing g   -1.8±13.3   observing h   +6.0± 9.5   known prior   +4.2±10.3   (direct's own T changes by -3.0)
+  I=2 p=4.5 sub-rot:  fitted  +18.2± 7.2   knowing g  +23.3± 6.5   observing h   -9.8± 5.0   known prior  +13.4± 5.8   (direct's own T changes by +13.2)
+  I=2 p=4.5 rot-full:  fitted   +6.1± 8.6   knowing g   -8.3± 7.9   observing h  +23.1± 5.0   known prior  +14.8± 8.8   (direct's own T changes by -5.3)
+  I=2 p=4.5 sub-full:  fitted  +24.4± 7.4   knowing g  +15.0± 7.1   observing h  +13.2± 6.7   known prior  +28.3± 7.7   (direct's own T changes by +7.9)
+  I=2 p=10 sub-rot:  fitted  +10.1± 8.3   knowing g   +7.2± 8.4   observing h   +2.8± 7.4   known prior  +10.0± 7.8   (direct's own T changes by +10.1)
+  I=2 p=10 rot-full:  fitted   +2.0± 8.2   knowing g   +1.8± 8.8   observing h   +5.9± 7.8   known prior   +7.7± 8.2   (direct's own T changes by -0.1)
+  I=2 p=10 sub-full:  fitted  +12.1± 8.3   knowing g   +9.0±10.3   observing h   +8.7± 7.5   known prior  +17.8± 8.1   (direct's own T changes by +9.9)
+  I=3 p=10 sub-rot:  fitted   +8.7± 5.4   knowing g   +1.0± 6.7   observing h   +3.4± 4.1   known prior   +4.4± 4.9   (direct's own T changes by +2.4)
+  I=3 p=10 rot-full:  fitted   +2.1± 6.6   knowing g   -0.6± 7.5   observing h  +11.1± 4.9   known prior  +10.4± 5.9   (direct's own T changes by +0.8)
+  I=3 p=10 sub-full:  fitted  +10.8± 6.4   knowing g   +0.4± 6.6   observing h  +14.5± 4.3   known prior  +14.9± 5.5   (direct's own T changes by +3.2)
+  I=3 p=20 sub-rot:  fitted  +16.8± 7.4   knowing g   +1.3± 9.2   observing h   +5.0± 5.5   known prior   +6.3± 6.6   (direct's own T changes by +4.8)
+  I=3 p=20 rot-full:  fitted  -13.1± 7.0   knowing g  -15.2± 6.1   observing h  +16.6± 6.2   known prior   +1.4± 6.1   (direct's own T changes by -2.1)
+  I=3 p=20 sub-full:  fitted   +3.6± 6.7   knowing g  -13.9± 8.5   observing h  +21.6± 6.4   known prior   +7.7± 6.6   (direct's own T changes by +2.7)
 Pooled over the four (I, p) cells:
-  sub-rot:  fitted  +23.8±10.3   knowing g   -6.5±11.4   observing h  +27.6± 8.4   known prior  +21.0± 8.6
-  rot-full:  fitted  -25.7± 6.3   knowing g   +4.7± 8.1   observing h  -21.5± 6.5   known prior  -16.8± 6.3
-  sub-full:  fitted   -1.8±11.5   knowing g   -1.8±13.3   observing h   +6.0± 9.5   known prior   +4.2±10.3
+  sub-rot:  fitted  +13.5± 3.6   knowing g   +8.2± 3.9   observing h   +0.3± 2.8   known prior   +8.5± 3.2
+  rot-full:  fitted   -0.7± 3.8   knowing g   -5.6± 3.8   observing h  +14.2± 3.0   known prior   +8.6± 3.7
+  sub-full:  fitted  +12.7± 3.6   knowing g   +2.6± 4.1   observing h  +14.5± 3.2   known prior  +17.1± 3.5
+Regression on all (b) cells: per-pair outcome ~ 1 + I + log10(joint rate) + [sub] + [rot] (full is the baseline), SE clustered by (problem, draw)
+  fitted               sub-full +12.85±5.19   rot-full  -1.91±6.54   sub-rot +14.76±5.91   per decade rarer  +0.70±3.82   (n=230)
+  knowing g            sub-full  +2.26±5.06   rot-full  -6.01±4.85   sub-rot  +8.27±4.66   per decade rarer  -2.14±3.04   (n=230)
+  observing h          sub-full +15.77±3.37   rot-full +13.11±4.10   sub-rot  +2.66±3.79   per decade rarer  +8.24±2.32   (n=230)
+  known prior          sub-full +18.03±5.09   rot-full  +7.10±6.22   sub-rot +10.93±5.36   per decade rarer  +6.10±3.32   (n=230)
+  T direct (neg)       sub-full  -7.54±4.50   rot-full  +3.89±5.79   sub-rot -11.43±5.30   per decade rarer -11.94±3.16   (n=230)
+  T composite_mle (neg) sub-full  +5.32±1.51   rot-full  +1.98±1.71   sub-rot  +3.33±1.34   per decade rarer -11.24±1.31   (n=230)
+  T random (neg)       sub-full  +1.52±2.82   rot-full  +2.05±2.43   sub-rot  -0.53±2.49   per decade rarer -11.79±1.89   (n=230)
+
+(c) Kernel check: matched sub vs full with Matern-5/2 draws
+ I     p dep    n     rho  T random  T direct T cmp_mle          fitted
+ 2   4.5 sub   20  0.0021      56.9      53.5      15.1      +38.4± 4.6
+ 2   4.5 full  20  0.0020      61.0      61.0      33.7      +27.3± 4.6
+ 2    10 sub   20  0.0100      46.6      51.8       8.7      +43.0± 4.4
+ 2    10 full  19  0.0101      45.4      59.2      16.5      +42.7± 3.2
+ 3    10 sub   20  0.0010      60.4      45.5      13.0      +32.5± 6.3
+ 3    10 full  20  0.0003      61.0      61.0      48.8      +12.2± 3.3
+ 3    20 sub   19  0.0079      46.9      23.7       9.2      +14.5± 4.9
+ 3    20 full  19  0.0045      50.5      53.0      18.3      +34.7± 4.3
+  fitted                 sub-full  +0.06±5.79   (n=157)
+  T direct (neg)         sub-full +12.00±5.00   (n=157)
+  T composite_mle (neg)  sub-full +12.06±2.38   (n=157)
