@@ -120,3 +120,45 @@ def coating_target(variant, seed):
         input_bounds=base.input_bounds, input_units=base.input_units,
         response_units=base.response_units,
     )
+
+
+# --------------------------------------------------- multi-branch cooling (M4)
+# Ungated minimax: k chips share one fan through a damper per branch, and the
+# score is the negative peak junction temperature, g(h) = -max_i T_i.  The
+# 3-branch ungated electronics_cooling has a fixed third branch and one split,
+# so one junction binds over most of the box; here every branch has its own
+# damper, so the minimiser equalises temperatures and the binding junction
+# switches often across the design space (aggregation, M4, as in the
+# aggmax_k*_s* synthetic family).  d = k + 2: k dampers, duct gap, recirculation.
+# Variant 'k3-dominant' triples chip 1's heat and halves the others, so chip 1
+# binds almost everywhere: the benchmark analogue of a large lead s.
+_CHIP_W = (62.0, 55.0, 48.0, 42.0, 36.0, 30.0)
+
+
+def _cooling_k_responses(x, k, dominant=False):
+    x = np.asarray(x)
+    damper = 0.25 + 0.75 * (x[:, :k] + 1) / 2                   # opening in [0.25, 1]
+    gap, recirc = physical_inputs(x[:, k:], ((0.010, 0.026), (0.02, 0.22)))
+    power = np.asarray(_CHIP_W[:k]) * 4.5 / k                    # comparable total heat across k
+    if dominant:                                                 # control: chip 1 binds almost everywhere
+        power = power * np.r_[3.0, np.full(k - 1, 0.5)]
+    air = 0.052 * 0.8 / (1 + 0.45 * (0.014 / gap - 1) ** 2)
+    share = damper / damper.sum(1, keepdims=True)
+    flow = ((1 - recirc) * air)[:, None] * share
+    inlet = 25 + recirc * power.sum() / (1200 * air)
+    resist = 0.48 * (0.017 * 3 / k / flow) ** 0.66
+    return inlet[:, None] + power * (0.14 + resist)
+
+
+def cooling_branches(variant, seed):
+    k, dominant = int(variant[1:].split("-")[0]), variant.endswith("-dominant")
+    return Benchmark(
+        f"Electronics cooling, {k} dampered branches" + (", one dominant chip" if dominant else ""),
+        "electronics_cooling",
+        (*[f"damper_{i + 1}" for i in range(k)], "duct_gap", "recirculation"),
+        tuple(f"branch_{i + 1}_junction" for i in range(k)),
+        lambda x: _cooling_k_responses(x, k, dominant), lambda h: -h.max(axis=-1),
+        "Negative peak temperature (deg C)",
+        input_bounds=((-1, 1),) * k + ((0.010, 0.026), (0.02, 0.22)),
+        input_units=("fraction",) * k + ("m", "fraction"), response_units=("deg C",) * k,
+    )
