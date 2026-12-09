@@ -110,18 +110,21 @@ for folder in ("constraints_obj", "constraints_obj20"):
     print(r"\begin{tabular}{@{}lrrrrrrr@{}}\toprule")
     print(r" & & \multicolumn{2}{c}{Hit rate} & \multicolumn{2}{c}{Final gap} & & \\ \cmidrule(lr){3-4}\cmidrule(lr){5-6}")
     print(r"Problem & $\rho_s$ & GP on $y$ & Composite & GP on $y$ & Composite & $\Delta$nAUC & Wins \\ \midrule")
-    for name, acc in sorted(pool(R / folder).items(), key=lambda kv: (kv[0].split("_c")[0], float(kv[0].split("_c")[1]))):
-        keep, T, hit, B = first(acc, ["direct", "composite_mle"])
+    crn = R / (folder + "_crn")       # fitted Composite with common random numbers, if rerun
+    for name, acc in sorted(pool(R / folder, crn if crn.exists() else None).items(),
+                            key=lambda kv: (kv[0].split("_c")[0], float(kv[0].split("_c")[1]))):
+        cmp = "composite_mle_crn" if "composite_mle_crn" in acc["runs"] else "composite_mle"
+        keep, T, hit, B = first(acc, ["direct", cmp])
         runs = acc["runs"]
         gap, nauc = {}, {}
-        for a in ("direct", "composite_mle"):
+        for a in ("direct", cmp):
             gs = [[(v - r["f_min"]) / (r["M"] - r["f_min"]) for v in r["best"][1:]] for r in runs[a]]
             gap[a] = sum(g[-1] for g in gs) / len(gs)
             nauc[a] = [1 - sum(g) / len(g) for g in gs]
-        d = paired(nauc["composite_mle"], nauc["direct"])
-        wins = sum(x > y for x, y in zip(nauc["composite_mle"], nauc["direct"]))
+        d = paired(nauc[cmp], nauc["direct"])
+        wins = sum(x > y for x, y in zip(nauc[cmp], nauc["direct"]))
         rho = float(re.search(r"binding slack\)=([+-][0-9.]+)", acc["desc"]).group(1))
-        print(f"{label(name)} & ${rho:+.2f}$ & {f2(hit['direct'])} & {f2(hit['composite_mle'])} & {gap['direct']:.3f} & {gap['composite_mle']:.3f}"
+        print(f"{label(name)} & ${rho:+.2f}$ & {f2(hit['direct'])} & {f2(hit[cmp])} & {gap['direct']:.3f} & {gap[cmp]:.3f}"
               f" & {pm(d, 3)} & {wins}/{len(runs['direct'])} \\\\")
     print(r"\bottomrule\end{tabular}")
     print()
