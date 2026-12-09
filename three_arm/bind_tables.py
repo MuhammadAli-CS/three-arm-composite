@@ -34,7 +34,7 @@ NAMES = {"random": "Random", "direct": "BB-GP", "latent": "BB-Induced",
 pooled = {}
 for p in sorted(out.glob("*.json")):
     b = json.loads(p.read_text())
-    rho, mode = re.match(r"bind_I1_r([0-9.]+)_(in|out)", b["map"]).groups()
+    rho, mode = re.match(r"bind_I1_r([0-9.]+)_(in|out|slack)", b["map"]).groups()
     desc = b["describe"]
     M = None
     acc = pooled.setdefault((float(rho), mode), {"runs": {}, "top1": [], "keys": []})
@@ -68,7 +68,7 @@ def _fill_M():
 _fill_M()
 arms = ["random", "direct", "latent", "composite_mle", "composite"]
 summary = {}
-for key in sorted(pooled):
+for key in sorted(pooled, key=lambda k: (-k[0], {'slack': 0, 'in': 1, 'out': 2}[k[1]])):
     acc = pooled[key]
     runs = {a: sorted(acc["runs"][a], key=lambda r: (r["draw"], r["seed"])) for a in arms if a in acc["runs"]}
     A = {a: [nauc(r) for r in rs] for a, rs in runs.items()}
@@ -96,17 +96,19 @@ if not tex:
         print(s)
     print("cells: nAUC/final gap; differences are paired nAUC, positive favours the first arm")
     for rho in sorted({k[0] for k in summary}):
-        if (rho, "in") in summary and (rho, "out") in summary:
-            i, o = summary[(rho, "in")], summary[(rho, "out")]
+        for hi, lo in (("out", "in"), ("out", "slack"), ("in", "slack")):
+            if (rho, hi) not in summary or (rho, lo) not in summary:
+                continue
+            i, o = summary[(rho, lo)], summary[(rho, hi)]
             common = [k for k in o["ids"] if k in i["ids"]]
             for k in ("cmp_dir", "cmp_lat"):
                 di = dict(zip(i["ids"], i[k + "_raw"]))
                 do = dict(zip(o["ids"], o[k + "_raw"]))
                 m, se = paired([do[c] for c in common], [di[c] for c in common])
-                print(f"rho={rho:g}%: out - in of {k}: {m:+.3f}+/-{se:.3f} over {len(common)} pairs")
+                print(f"rho={rho:g}%: {hi} - {lo} of {k}: {m:+.3f}+/-{se:.3f} over {len(common)} pairs")
 else:
     for (rho, mode), r in summary.items():
-        label = "outside (binds)" if mode == "out" else "inside (slack)"
+        label = {"out": "outside", "in": "inside, near boundary", "slack": "inside, most slack"}[mode]
         cells = [f"{rho:g}\\%", label, f"{100 * r['top1']:.0f}\\%"]
         cells += [f"{r['nauc'][a]:.3f}" for a in ("direct", "latent", "composite_mle", "composite")]
         cells += [f"${r[k][0]:+.3f}\\pm{r[k][1]:.3f}$ ({r[k][2]}/{r['n']})" for k in ("cmp_dir", "cmp_lat")]

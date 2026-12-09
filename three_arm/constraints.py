@@ -61,7 +61,7 @@ from three_arm.test_functions import DTYPE, RFFDraw, _CHUNK
 
 _NAME = re.compile(r"^(feas|soft)_I(\d+)_r([0-9.]+)_(full|sub)(?:_t([0-9.]+))?$")
 _OBJ = re.compile(r"^obj_I(\d+)_r([0-9.]+)_full_c([0-9.]+)$")
-_BIND = re.compile(r"^bind_I1_r([0-9.]+)_(in|out)$")
+_BIND = re.compile(r"^bind_I1_r([0-9.]+)_(in|out|slack)$")
 
 
 @dataclass
@@ -279,6 +279,9 @@ class BindingProblem(ObjectiveProblem):
         in    the reference minimiser of h_0 and >= 50% of the best 0.1% are
               feasible:
               the unconstrained optimum is interior, the constraint is slack
+        slack the draw (of MAX_TRIES) with the largest top-1% share, among
+              those where the minimiser is feasible: as slack as one
+              constraint at this pass rate allows (about 0.85 at 20%)
         out   share == 0: the unconstrained optimum, and every design near it,
               is infeasible, so the constrained optimum lies on the boundary
 
@@ -305,6 +308,7 @@ class BindingProblem(ObjectiveProblem):
         top1, top01 = order[:max(1, n_ref // 100)], order[:max(1, n_ref // 1000)]
         sub = torch.arange(min(n_ref, 1 << 14))           # a Sobol prefix (not a stride) sets the quantile
         idx = torch.cat([sub, top1])
+        best = None
         for j in range(self.MAX_TRIES):
             d1 = _BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 800 + j, kernel=kernel)
             v = d1(ref[idx])
@@ -312,11 +316,17 @@ class BindingProblem(ObjectiveProblem):
             ok1 = v[len(sub):] <= a                      # feasibility of the top-1% designs
             share = ok1.double().mean().item()
             share01 = ok1[:len(top01)].double().mean().item()
+            if mode == "slack":                          # the most slack draw of all tries
+                if bool(ok1[0]) and (best is None or share > best[0]):
+                    best = (share, j, d1, a)
+                continue
             ok = (share01 >= 0.5 and bool(ok1[0])) if mode == "in" else share == 0.0
             if ok:
                 break
         else:
-            raise RuntimeError(f"{name}@d{draw_seed}: no constraint draw in {self.MAX_TRIES} tries")
+            if best is None:
+                raise RuntimeError(f"{name}@d{draw_seed}: no constraint draw in {self.MAX_TRIES} tries")
+            share, j, d1, a = best
         h1 = torch.cat([d1(ref[i:i + _CHUNK]) for i in range(0, n_ref, _CHUNK)])
         self.constraint_seed = j
         self.draws = [d0, d1]
