@@ -1,0 +1,104 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+
+\title{\bfseries Multiple constraints: when observing the intermediates pays\\[2pt]
+\large Drop-in section for the ICML draft (mechanism M2)}
+\date{}\author{}
+
+\begin{document}
+\maketitle
+\vspace{-3em}
+
+\section{Multiple constraints}
+
+\paragraph{Problem family.} Each problem asks for a design meeting $I$ specifications at once.
+Each $h_i$ is a Mat\'ern-$5/2$ random-feature draw on $[0,1]^6$, the same generator as the rest of
+the paper. Thresholds $a_i$ are calibrated on $2^{17}$ Sobol points so that a fraction $\rho$ of the
+domain is feasible, which fixes the difficulty for random search. The hard version reports
+$f(x)=1-\prod_i\mathbf 1\{h_i(x)\le a_i\}$, the soft version
+$f(x)=1-\prod_i\sigma((a_i-h_i(x))/\tau)$, and the constrained-optimisation version
+reports $h_0(x)$ if every constraint holds and $\max h_0$ otherwise. In that version
+$h_i=-c\,h_0+\sqrt{1-c^2}\,z_i$, so $c$ controls how strongly the objective and the
+constraints compete. ``full'' means every $h_i$ depends on all six inputs; ``sub'' gives each
+$h_i$ its own block of inputs (mechanism M5).
+
+\paragraph{Methods.} The GP on $y$ (BlackBox-GP) and Composite both fit their own
+hyperparameters by marginal likelihood and share the acquisition (Monte Carlo log-EI), the
+candidate pools and the initial designs. Three further comparators answer the obvious
+objections. A \emph{GP classifier} on the pass/fail label (Laplace approximation, logistic
+link) is the right likelihood for a 0/1 response; its acquisition is the probability of
+passing, which is what EI on $y$ reduces to before a feasible point is seen.
+\emph{BlackBox-Induced} uses Composite's prior on $h$, pushed through $g$, but conditions only
+on $y$ (elliptical slice sampling with a $10^{-2}$ Gaussian likelihood). Against BlackBox-GP
+it isolates \emph{knowing $g$}; against Composite with the same prior it isolates
+\emph{observing $h$}. \emph{Random search} is a Sobol sequence.
+
+\paragraph{1. The GP on $y$ is not a straw man.} On the hard gate (Table~\ref{tab:hard}) the GP
+classifier finds a feasible point no more often than the GP on $y$ (0--74\% of runs for both),
+and both are often no better than random search. Composite finds one in 84--100\% of runs and
+needs 7--40 fewer evaluations. No model of $y$ can do better: before its first hit every
+observation is the same label, so it has learned only where it has already been. Each $h_i$
+says how far, and in which direction, its constraint was missed.
+
+\begin{table}[h]\centering\small
+\caption{Hard feasibility, 19--20 paired runs per row, budget 40 ($\rho=1\%$) or 60
+($\rho=0.2\%$). $\Delta T$ is evaluations to first feasible point, GP on $y$ minus Composite
+(misses count as budget $+1$; runs starting feasible are dropped).}\label{tab:hard}
+\resizebox{\linewidth}{!}{\input{constraints_tables_hard.tex}}
+\end{table}
+
+\paragraph{2. On a saturated gate the gain comes from observing $h$, not from knowing $g$.}
+With $I=1$ the soft gate is a bijection, so noiseless Proposition~1 says Composite and
+BlackBox-Induced have the same posterior. Table~\ref{tab:induced} shows what happens with a
+little observation noise. For the hard gate and $\tau=0.1$, knowing $g$ buys nothing
+(BlackBox-Induced is no faster than the GP on $y$), while observing $h$ cuts the evaluations to
+first feasible by 19--22. A saturated logistic is invertible on paper but destroys the
+information in practice. From $\tau=0.3$ on, knowing $g$ is enough to find the feasible set,
+and observing $h$ still lowers the final regret by about one order of magnitude. Part of that
+last gap may be approximation error in the sampler rather than lost information.
+
+\begin{table}[h]\centering\small
+\caption{Splitting the gain, $I=1$, $\rho=1\%$, RBF draws with the generator's prior given
+to BlackBox-Induced and Composite; 18--30 paired runs, budget 40. Positive differences
+favour the second method of each pair.}\label{tab:induced}
+\resizebox{\linewidth}{!}{\input{constraints_tables_induced.tex}}
+\end{table}
+
+\paragraph{3. Rare feasibility and competition are separate effects.} The engineering
+benchmarks suggested that the gain grows as the objective and the checks compete
+(Spearman $\rho_s<0$). The constrained-optimisation family varies that directly.
+At $\rho=1\%$ (Table~\ref{tab:obj1}) the gain is large at every $c$, including $c=0$, where
+the objective and the constraints are independent: finding the feasible set is most of the
+work, and competition makes the problem harder for every method without changing the gap.
+At $\rho=20\%$ (Table~\ref{tab:obj20}), where every method finds a feasible point within a few
+evaluations, the gain is smaller ($+0.07$ to $+0.13$ nAUC, 14--18 wins of 20) and again shows no
+trend in $c$. Competition, as measured by $\rho_s$, is therefore not what sets the gain. What
+matters is whether the optimum lies on a constraint. With 80--99\% of the box infeasible, the
+unconstrained minimiser of $h_0$ is usually infeasible at every $c$, so the constraints bind
+and Composite, which sees how far each one is from its limit, places points along the boundary.
+The engineering benchmarks agree: the three where Composite gains little are exactly those
+where 66--100\% of the top-performing 1\% of designs already pass.
+
+\begin{table}[h]\centering\small
+\caption{Constrained optimisation with a competing objective, $\rho=1\%$, budget 60. $\rho_s$
+is the Spearman correlation between $-h_0$ and the binding slack (draw 0). Final gap is
+$(\text{best}-f^\star)/(\max h_0-f^\star)$; nAUC is one minus the mean gap over the run.}\label{tab:obj1}
+\resizebox{\linewidth}{!}{\input{constraints_tables_obj.tex}}
+\end{table}
+
+\begin{table}[h]\centering\small
+\caption{As Table~\ref{tab:obj1} at $\rho=20\%$, budget 40, 20 paired runs. Most runs start
+feasible, so hit rates are 1 and are omitted from the discussion.}\label{tab:obj20}
+\resizebox{\linewidth}{!}{\input{constraints_tables_obj20.tex}}
+\end{table}
+
+\paragraph{Takeaway for the paper.} Constrained BO practitioners already model each constraint
+with its own GP. These results say why that works and when it matters most: a gate destroys
+the direction toward the feasible set (M2), which no model of $y$ recovers, and a saturated
+soft gate does the same despite being bijective. Once feasibility is easy, the remaining gain
+depends on whether the optimum sits on a constraint, not on how strongly performance and the
+constraints are correlated.
+
+\end{document}

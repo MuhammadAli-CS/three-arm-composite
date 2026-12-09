@@ -39,12 +39,14 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from three_arm.arms import ARMS  # noqa: E402
-from three_arm.constraints import ConstraintProblem  # noqa: E402
+from three_arm.baselines import GPCArm  # noqa: E402
+from three_arm.constraints import make_constraint_problem  # noqa: E402
 from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
 from three_arm.test_functions import DTYPE  # noqa: E402
 
 warnings.filterwarnings("ignore")
-ARM_CHOICES = ["random", "direct", "composite_mle"]
+ARMS = dict(ARMS, gpc=GPCArm)
+ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle"]
 
 
 def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) -> dict:
@@ -79,7 +81,7 @@ def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
     torch.set_num_threads(1)
     torch.set_default_dtype(DTYPE)
     warnings.filterwarnings("ignore")
-    problem = ConstraintProblem(name, d=cfg.d, lengthscale=cfg.lengthscale,
+    problem = make_constraint_problem(name, d=cfg.d, lengthscale=cfg.lengthscale,
                                 draw_seed=draw, kernel=cfg.kernel)
     results = {a: [run_bo(problem, a, s, cfg) for s in range(cfg.seeds)] for a in arms}
     out.mkdir(parents=True, exist_ok=True)
@@ -149,6 +151,8 @@ def main():
     ap.add_argument("--budget", type=int, default=40)
     ap.add_argument("--n0", type=int, default=5)
     ap.add_argument("--d", type=int, default=6)
+    ap.add_argument("--kernel", default="matern", choices=["rbf", "matern"],
+                    help="kernel h is drawn from; use rbf with the known-prior arms (composite, latent)")
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--collect", action="store_true")
     ap.add_argument("--skip-existing", action="store_true",
@@ -161,7 +165,7 @@ def main():
         return
     if not args.maps:
         ap.error("give --maps or --collect")
-    cfg = Config(d=args.d, n0=args.n0, budget=args.budget, seeds=args.seeds)
+    cfg = Config(d=args.d, n0=args.n0, budget=args.budget, seeds=args.seeds, kernel=args.kernel)
     jobs = list(itertools.product(args.maps, args.draws))
     if args.skip_existing:
         jobs = [(m, d) for m, d in jobs if not (out / f"{m}@d{d}.json").exists()]

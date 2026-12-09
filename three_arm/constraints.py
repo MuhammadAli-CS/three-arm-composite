@@ -34,10 +34,22 @@ of the repo uses, so the inner function is never a confound.
 
 Problem names:  feas_I{I}_r{rho%}_{dep}            e.g. feas_I2_r1_sub
                 soft_I{I}_r{rho%}_{dep}_t{tau}     e.g. soft_I2_r1_sub_t0.3
+                obj_I{I}_r{rho%}_full_c{c}         e.g. obj_I2_r1_full_c0.8
+
+Constrained optimisation with a competing objective (obj_*).  Minimise h_0
+subject to h_i <= a_i, reported as the gated score
+    f(x) = h_0(x)  if every constraint holds,   M  otherwise,
+with M the largest h_0 on the reference set (a rejected design is worse than
+any accepted one and carries no margin).  The constraints are
+    h_i = -c h_0 + sqrt(1 - c^2) z_i,
+with z_i independent draws, so each h_i is still a unit-variance GP draw and c
+sets how strongly a lower (better) h_0 pushes h_i up toward violation.  c = 0
+is the non-competing control; Spearman rho(-h_0, feasible) < 0 for c > 0.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import List
@@ -48,6 +60,7 @@ from torch.quasirandom import SobolEngine
 from three_arm.test_functions import DTYPE, RFFDraw, _CHUNK
 
 _NAME = re.compile(r"^(feas|soft)_I(\d+)_r([0-9.]+)_(full|sub)(?:_t([0-9.]+))?$")
+_OBJ = re.compile(r"^obj_I(\d+)_r([0-9.]+)_full_c([0-9.]+)$")
 
 
 @dataclass
@@ -55,6 +68,7 @@ class _Outer:
     """Just enough of test_functions.OuterMap for the run harness."""
     k: int
     kind: str = "lossy"
+    moves: tuple = ()     # no level-set moves; the latent arm relies on ESS alone
 
 
 class _BlockDraw:
@@ -80,7 +94,7 @@ def parse(name: str):
 
 
 def is_constraint_problem(name: str) -> bool:
-    return bool(_NAME.match(name))
+    return bool(_NAME.match(name) or _OBJ.match(name))
 
 
 class ConstraintProblem:
@@ -166,8 +180,90 @@ class ConstraintProblem:
     def feasible(self, H: torch.Tensor) -> torch.Tensor:
         return (H <= self.a).all(-1)
 
+    # known prior (only exact for dep="full" with an RBF draw) ----------------
+    @property
+    def prior_means(self) -> List[float]:
+        return [dr.draw.prior_mean for dr in self.draws]
+
+    @property
+    def prior_vars(self) -> List[float]:
+        return [dr.draw.prior_var for dr in self.draws]
+
     def describe(self) -> str:
         blocks = "all of x" if self.dep == "full" else f"blocks {[len(b) for b in self.blocks]}"
         soft = "indicator" if self.tau == 0 else f"sigmoid, tau={self.tau:g}"
         return (f"{self.name}: I={self.I} constraints ({soft}), each on {blocks}, "
                 f"feasible fraction {self.rho_ref:.4f} (target {self.rho:g})")
+
+
+class ObjectiveProblem(ConstraintProblem):
+    """min h_0 s.t. h_i <= a_i, with h_i negatively tied to h_0 (see module doc).
+
+    Channels: H[..., 0] = h_0, H[..., i] = h_i.  ``feasible`` and the
+    thresholds refer to channels 1..I only.
+    """
+
+    def __init__(self, name: str, d: int = 6, lengthscale: float = 0.5,
+                 draw_seed: int = 0, n_ref: int = 1 << 17, kernel: str = "matern"):
+        m = _OBJ.match(name)
+        if not m:
+            raise ValueError(f"not an objective problem name: {name}")
+        I, rho, c = int(m.group(1)), float(m.group(2)) / 100.0, float(m.group(3))
+        self.name, self.d, self.lengthscale, self.kernel = name, d, lengthscale, kernel
+        self.I, self.rho, self.dep, self.tau, self.c = I, rho, "full", 0.0, c
+        self.outer = _Outer(k=I + 1)
+        self.blocks = [list(range(d))] * (I + 1)
+        self.draws = [_BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 700 + j, kernel=kernel)
+                      for j in range(I + 1)]
+        ref = SobolEngine(d, scramble=True, seed=4242).draw(n_ref).to(DTYPE)
+        Href = self._h_chunked(ref)
+        self.a = self._calibrate(Href[:, 1:], rho)
+        feas = (Href[:, 1:] <= self.a).all(-1)
+        self.rho_ref = feas.double().mean().item()
+        if feas.sum() == 0:
+            raise RuntimeError(f"{name}: no feasible reference point")
+        self.M = Href[:, 0].max().item()
+        self.f_min = Href[feas, 0].min().item()   # reference optimum (Sobol, not polished)
+        self._ref_H = Href
+
+    def _calibrate(self, Hc, rho):
+        I = Hc.shape[1]
+        thr = lambda p: torch.stack([torch.quantile(Hc[:, j], p) for j in range(I)])
+        lo, hi = rho, 1.0
+        for _ in range(40):
+            p = 0.5 * (lo + hi)
+            lo, hi = (p, hi) if (Hc <= thr(p)).all(-1).double().mean().item() < rho else (lo, p)
+        return thr(hi)
+
+    def h(self, X):
+        Z = torch.stack([dr(X) for dr in self.draws], dim=-1)
+        h0 = Z[..., :1]
+        return torch.cat([h0, -self.c * h0 + math.sqrt(1 - self.c ** 2) * Z[..., 1:]], dim=-1)
+
+    def feasible(self, H):
+        return (H[..., 1:] <= self.a).all(-1)
+
+    def g(self, H):
+        ok = self.feasible(H).to(H.dtype)
+        return ok * H[..., 0] + (1 - ok) * self.M
+
+    def spearman(self, n: int = 1 << 14) -> float:
+        """Spearman correlation between performance (-h_0) and feasibility."""
+        from scipy.stats import spearmanr
+        H = self._ref_H[:n]
+        return float(spearmanr((-H[:, 0]).numpy(), self.feasible(H).double().numpy()).statistic)
+
+    def spearman_slack(self, n: int = 1 << 14) -> float:
+        """Spearman correlation between performance (-h_0) and the binding slack min_i(a_i - h_i)."""
+        from scipy.stats import spearmanr
+        H = self._ref_H[:n]
+        return float(spearmanr((-H[:, 0]).numpy(), (self.a - H[:, 1:]).min(-1).values.numpy()).statistic)
+
+    def describe(self):
+        return (f"{self.name}: min h0 s.t. {self.I} constraints, c={self.c:g}, "
+                f"feasible fraction {self.rho_ref:.4f}, Spearman(-h0, feasible)={self.spearman():+.2f}, "
+                f"Spearman(-h0, binding slack)={self.spearman_slack():+.2f}")
+
+
+def make_constraint_problem(name, **kw):
+    return ObjectiveProblem(name, **kw) if _OBJ.match(name) else ConstraintProblem(name, **kw)

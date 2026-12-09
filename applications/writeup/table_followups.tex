@@ -1,0 +1,18 @@
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{nAUC} & \multicolumn{2}{c}{vs BlackBox-GP} & \multicolumn{2}{c}{vs PassValue} & \multicolumn{2}{c}{vs Random} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Benchmark & Mech. & Pass & \(\rho\) & BB & Comp. & \(\Delta\)nAUC & Wins & \(\Delta\)nAUC & Wins & \(\Delta\)nAUC & Wins \\
+\midrule
+Shampoo, loose & M2 & 38.2\% & \(-0.15\) & 0.937 & 0.965 & \(+0.028\pm0.005\) & 30/30 & \(+0.019\pm0.003\) & 28/30 & \(+0.019\pm0.003\) & 29/30 \\
+Shampoo, tight & M2 & 8.5\% & \(-0.26\) & 0.632 & 0.864 & \(+0.232\pm0.045\) & 29/30 & \(+0.177\pm0.032\) & 30/30 & \(+0.161\pm0.031\) & 29/30 \\
+Shampoo, feasible start & M2 & 20.5\% & -- & 0.894 & 0.941 & \(+0.047\pm0.006\) & 30/30 & \(+0.037\pm0.006\) & 28/30 & \(+0.041\pm0.005\) & 29/30 \\
+Shampoo, all-rejected start & M2 & 20.5\% & -- & 0.764 & 0.860 & \(+0.097\pm0.014\) & 28/30 & \(+0.130\pm0.026\) & 26/30 & \(+0.113\pm0.018\) & 26/30 \\
+Molding, expected yield & M3 & -- & -- & 0.885 & 0.938 & \(+0.053\pm0.007\) & 27/30 & -- & -- & \(+0.088\pm0.008\) & 30/30 \\
+Coating, film target & M1 & -- & -- & 0.860 & 0.930 & \(+0.070\pm0.009\) & 30/30 & -- & -- & \(+0.078\pm0.014\) & 28/30 \\
+Irrigation, water cost & M2 & 46.1\% & \(+0.43\) & 0.947 & 0.960 & \(+0.013\pm0.002\) & 28/30 & \(+0.007\pm0.003\) & 23/30 & \(+0.021\pm0.003\) & 29/30 \\
+Cooling, ungated & M4 & -- & -- & 0.899 & 0.912 & \(+0.013\pm0.002\) & 24/30 & -- & -- & \(+0.211\pm0.015\) & 30/30 \\
+Dryer, nonseparable & control & -- & -- & 0.778 & 0.787 & \(+0.008\pm0.004\) & 16/30 & -- & -- & \(+0.199\pm0.016\) & 30/30 \\
+Dryer, separable exponential & control & -- & -- & 0.749 & 0.747 & \(-0.002\pm0.004\) & 11/30 & -- & -- & \(+0.214\pm0.018\) & 30/30 \\
+\bottomrule
+\end{tabular}

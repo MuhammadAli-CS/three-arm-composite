@@ -1,0 +1,67 @@
+
+feas_I1_r1_full   pairs=29 (dropped 1 feasible starts)
+  arm            hit    mean T   final log10 regret
+  random         0.28     34.5      -4.20
+  direct         0.52     28.7      -7.47
+  gpc            0.59     30.0      -8.40
+  latent         0.48     30.9      -7.00
+  composite      1.00      8.5     -14.00
+  composite_mle  1.00      8.0     -14.00
+  knowing g            direct->latent:  dT  -2.24+/-3.73   dlogreg -0.47+/-1.84
+  observing h          latent->composite:  dT +22.45+/-3.08   dlogreg +7.00+/-1.30
+  fitted               direct->composite_mle:  dT +20.72+/-3.10   dlogreg +6.53+/-1.30
+  GPC vs fitted comp.  gpc->composite_mle:  dT +22.03+/-2.81   dlogreg +5.60+/-1.27
+
+soft_I1_r1_full_t0.1   pairs=29 (dropped 1 feasible starts)
+  arm            hit    mean T   final log10 regret
+  random         0.28     34.5      -0.49
+  direct         0.86     18.3      -3.00
+  gpc            0.55     30.1      -1.80
+  latent         0.69     24.4      -2.90
+  composite      1.00      5.6      -6.15
+  composite_mle  1.00      5.8      -6.35
+  knowing g            direct->latent:  dT  -6.10+/-2.99   dlogreg -0.10+/-0.51
+  observing h          latent->composite:  dT +18.90+/-2.52   dlogreg +3.26+/-0.50
+  fitted               direct->composite_mle:  dT +12.55+/-2.09   dlogreg +3.35+/-0.53
+  GPC vs fitted comp.  gpc->composite_mle:  dT +24.28+/-2.51   dlogreg +4.55+/-0.49
+
+soft_I1_r1_full_t0.3   pairs=18 (dropped 0 feasible starts)
+  arm            hit    mean T   final log10 regret
+  random         0.22     35.3      -0.26
+  direct         1.00      9.9      -2.01
+  gpc            0.39     35.1      -0.26
+  latent         1.00      5.4      -2.09
+  composite      1.00      5.1      -3.31
+  composite_mle  0.94      8.1      -2.98
+  knowing g            direct->latent:  dT  +4.56+/-1.51   dlogreg +0.08+/-0.14
+  observing h          latent->composite:  dT  +0.28+/-1.03   dlogreg +1.22+/-0.28
+  fitted               direct->composite_mle:  dT  +1.89+/-1.49   dlogreg +0.97+/-0.25
+  GPC vs fitted comp.  gpc->composite_mle:  dT +27.00+/-3.60   dlogreg +2.72+/-0.32
+
+soft_I1_r1_full_t1   pairs=18 (dropped 0 feasible starts)
+  arm            hit    mean T   final log10 regret
+  random         0.22     35.3      -0.49
+  direct         1.00      7.3      -2.28
+  gpc            0.39     35.0      -0.48
+  latent         1.00      4.9      -2.02
+  composite      1.00      5.1      -3.00
+  composite_mle  1.00      6.8      -2.50
+  knowing g            direct->latent:  dT  +2.39+/-1.23   dlogreg -0.26+/-0.19
+  observing h          latent->composite:  dT  -0.22+/-0.26   dlogreg +0.99+/-0.21
+  fitted               direct->composite_mle:  dT  +0.44+/-1.00   dlogreg +0.22+/-0.27
+  GPC vs fitted comp.  gpc->composite_mle:  dT +28.17+/-2.96   dlogreg +2.02+/-0.22
+
+soft_I1_r1_full_t3   pairs=18 (dropped 0 feasible starts)
+  arm            hit    mean T   final log10 regret
+  random         0.22     35.3      -0.92
+  direct         1.00      5.8      -2.97
+  gpc            0.39     35.0      -0.88
+  latent         1.00      5.3      -2.25
+  composite      1.00      5.9      -3.10
+  composite_mle  1.00      6.8      -2.70
+  knowing g            direct->latent:  dT  +0.56+/-0.81   dlogreg -0.72+/-0.22
+  observing h          latent->composite:  dT  -0.61+/-0.73   dlogreg +0.85+/-0.21
+  fitted               direct->composite_mle:  dT  -1.00+/-0.59   dlogreg -0.27+/-0.24
+  GPC vs fitted comp.  gpc->composite_mle:  dT +28.17+/-2.93   dlogreg +1.82+/-0.27
+
+d > 0 favours the second arm (fewer evaluations, lower regret).
