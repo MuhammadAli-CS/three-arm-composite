@@ -1,0 +1,20 @@
+% Drop-in paragraph for the synthetic section (aggregation, M4).
+% Numbers: results/aggregation_table.txt (three_arm/run_aggregation.py --collect);
+% table: note/aggregation_table.tex; figure: figures/aggregation_channels.pdf.
+
+\paragraph{Aggregation (M4).} A worst-case rule $g(h)=\max_j(h_j+o_j)$ reports only the binding component, so the scores alone cannot say how far the others are from taking over. We draw $k\in\{2,4,8\}$ independent GP components ($d=6$) and give component~1 a lead $s\in\{0,1,2,4\}$ prior standard deviations ($o_1=0$, $o_{j>1}=-s$); $s=0$ is symmetric and $s=4$ makes $f$ almost a single GP draw. We measure, rather than assume, how often the binding component switches, and report the share of the best 1\% of designs at which a non-leading component binds. Each cell pools 4 function draws $\times$ 4 initial designs with a budget of 30 (Table~\ref{tab:aggregation}, Figure~\ref{fig:aggregation}). The information channel (Composite $-$ BlackBox-Induced) is $+0.08$ to $+0.21$ normalized AUC whenever other components bind near the optimum, grows with $k$ at $s=0$ ($+0.09$, $+0.17$, $+0.21$ for $k=2,4,8$), and vanishes where they do not ($+0.011\pm0.023$ and $+0.012\pm0.024$ for $k=2,4$ at $s=4$, where 2\% and 12\% of the best designs have a non-leader binding). The prior channel (BlackBox-Induced $-$ BlackBox-GP) is within $\pm0.045$ in every cell except those two near-single-GP cells ($+0.07$), where it reflects knowing the kernel hyperparameters rather than knowing $g$. With fitted hyperparameters, Composite beats BlackBox-GP by $+0.08$, $+0.09$ and $+0.20$ at $s=0$ and by $+0.005\pm0.020$ at $k=2$, $s=4$. As with constraints, what matters is whether the hidden components bind at the optimum, not how often they bind elsewhere: at $k=8$, $s=4$ component~1 binds on 99\% of the domain but a non-leader binds on 25\% of the best designs, and the information channel is still $+0.075\pm0.019$.
+
+\paragraph{Aggregation benchmark.} The same pattern holds on a thermal model. In the original ungated electronics-cooling problem one junction binds on 78\% of designs and Composite gains $+0.013\pm0.002$. Giving each of $k$ chips its own damper, so that the optimum equalizes junction temperatures, raises the gain to $+0.088\pm0.008$ (30/30 wins) for $k=3$ and $+0.110\pm0.014$ (29/30) for $k=6$. Tripling one chip's heat so that it binds on every design removes it ($-0.001\pm0.001$).
+
+\begin{table}[t]
+\centering\scriptsize
+\input{aggregation_table}
+\caption{Max-of-$k$ aggregation: paired $\Delta$nAUC ($\pm$ s.e., 16 pairs per row). ``Non-leader binds'' is the share of the best 1\% of a Sobol set at which a component other than the leading one is the maximum.}
+\label{tab:aggregation}
+\end{table}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figs/aggregation_channels.pdf}
+\caption{Max-of-$k$ aggregation: total gain with fitted hyperparameters, prior channel and information channel against the share of near-optimal designs at which a non-leading component binds.}
+\label{fig:aggregation}
+\end{figure}
