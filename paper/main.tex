@@ -16,6 +16,9 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
 \theoremstyle{remark}
 \newtheorem*{remark}{Remark}
 
@@ -29,6 +32,17 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Cov}{\operatorname{Cov}}
 \newcommand{\indep}{\perp\!\!\!\perp}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\EI}{\operatorname{EI}}
+\newcommand{\vecop}{\operatorname{vec}}
+\newcommand{\Law}{\mathcal L}
+\newcommand{\h}{\mathbf h}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cX}{\mathcal X}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\1}{\mathbf 1}
 
 \title{When Does Composite Bayesian Optimization Pay?\\
 \large Information, Prior, and Binding Constraints}
@@ -98,69 +112,58 @@ For $g=Q\,\mathbf 1\{C\}$ with independent GPs and incumbent $b\ge 0$, $\E[(Q\ma
 \section{When observing $h$ cannot help}
 \label{sec:theory}
 
-All results compare Composite with BlackBox-Induced, so they concern the information channel only. Proofs are in Appendix~\ref{app:proofs}. Since $F$ is a function of $H$, the tower property gives $P(f'\in E\mid F)=\E[P(f'\in E\mid H)\mid F]$, so the two posteriors agree if and only if $P(f'\in E\mid H)$ has a $\sigma(F)$-measurable version.
+All results in this section compare Composite with BlackBox-Induced, so they concern the information channel only. Proofs are in Appendix~\ref{app:proofs}. Since $F$ is a function of $H$, the tower property gives $P(f'\in E\mid F)=\E[P(f'\in E\mid H)\mid F]$, so the two posteriors agree if and only if $P(f'\in E\mid H)$ has a $\sigma(F)$-measurable version (Lemma~\ref{lem:tower}).
 
 \begin{theorem}[Sufficient statistic]
 \label{thm:suff}
-Let $g=\varphi\circ T$ with $T:\R^m\to\R^p$ Borel and $\varphi$ Borel and injective on a set containing the range of $T\circ h$ almost surely. If
+Let $g=\varphi\circ T$ with $T:\R^m\to\R^p$ Borel and $\varphi$ Borel and injective on a Borel set $S$ that contains $T(h(x))$ almost surely for every $x$. Then $\Law(f'\mid H)=\Law(f'\mid F)$ a.s.\ for every finite set of query points if and only if
 \begin{equation}
-\big(T(h(x'_1)),\dots,T(h(x'_r))\big)\ \indep\ H \ \big|\ T(H)\quad\text{for every finite } x'_1,\dots,x'_r, \tag{C}
+\big(T(h(x'_1)),\dots,T(h(x'_r))\big)\ \indep\ H \ \big|\ T(H)\quad\text{for every finite } x'_1,\dots,x'_r. \tag{C}
 \end{equation}
-then $P(f'\in E\mid H)=P(f'\in E\mid F)$ a.s.\ for every $r$ and every Borel $E$.
 \end{theorem}
 
-The joint posterior over any batch agrees, so every acquisition function agrees, including batch and knowledge-gradient acquisitions. With $T=\mathrm{id}$, (C) is trivial and we recover the bijective case of the earlier proposition.
+The joint posterior over any batch agrees, so every acquisition function agrees, including batch and knowledge-gradient acquisitions. With $T=\mathrm{id}$, (C) is trivial and we recover the bijective case of the earlier proposition. For a fixed factorization, (C) is exactly the no-information condition; a different factorization can still succeed where this one fails (Proposition~\ref{prop:sym}).
 
-\begin{corollary}[Identical BO runs]
-\label{cor:runs}
-If (C) holds for every design, and both models use the same acquisition, initial design, tie-breaking and random numbers, they evaluate the same points at every iteration.
-\end{corollary}
+\begin{remark}[Identical BO runs]
+If (C) holds for every design, the next point is chosen from a countable candidate set (as with a Sobol pool), and both models use the same acquisition, initial design, tie-breaking and random numbers, then with probability one they evaluate the same points at every iteration (Corollary~\ref{cor:runs}). The countable candidate set is what makes the per-design null sets of Theorem~\ref{thm:suff} add up to a null set.
+\end{remark}
 
-\begin{theorem}[Gaussian case, exactly]
+\begin{theorem}[Gaussian case]
 \label{thm:gauss}
-Let $h$ be a GP with any mean and multi-output covariance, and $T(y)=Ay+b$. Then (C) holds if and only if $\Cov\big(Ah(x),\,\mathrm{vec}\,H \mid AH\big)=0$ for every $x$.
+Let $h$ be a GP with known mean and any multi-output covariance, $T(y)=Ay+b$, and $z(x)=Ah(x)$.
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt]
+\item (C) holds for the design $X$ if and only if $\Cov\big(z(x),\,\mathrm{vec}\,H \mid AH\big)=0$ for every $x$.
+\item If the covariance is separable, $C((x,i),(x',j))=k(x,x')B_{ij}$, then (C) holds for every $A$, every mean function and every design. Hence $g(y)=\varphi(Ay+b)$ with $\varphi$ injective, including vector-valued $\varphi$, gives $\Law(f'\mid H)=\Law(f'\mid F)$.
+\end{enumerate}
 \end{theorem}
+\phantomsection\label{cor:sep}
 
-\begin{corollary}[Separable covariance]
-\label{cor:sep}
-If $C((x,i),(x',j))=k(x,x')B_{ij}$ with $k(X,X)$ invertible, (C) holds for every $A$, every mean function and every $\varphi$ injective on the range of $Ah+b$, including vector-valued $\varphi$. This contains both cases of the earlier proposition and adds $g=\text{bijection}(Ay+b)$.
-\end{corollary}
+Part (b) contains both cases of the earlier proposition ($A=I$, and $p=1$ with $\varphi=\mathrm{id}$) and adds $g=\text{bijection}(Ay+b)$; its proof needs neither $a^\top Ba>0$ nor a pseudo-inverse identity. Appendix~\ref{app:proofs} adds that separability is not necessary (Corollary~\ref{cor:aligned}), that noisy intermediates are covered when the noise covariance is proportional to $B$ (Corollary~\ref{cor:noise}), that a non-injective $g$ can still give no information when the remaining ambiguity is a global symmetry of the prior (Proposition~\ref{prop:sym}), and that measurement noise turns a saturating bijection into censoring (Proposition~\ref{prop:noise}).
 
-Two further corollaries go to the appendix: separability is not necessary (a nonseparable prior whose extra components lie in $\ker A$ also satisfies (C)), and noisy intermediates are covered when the noise covariance is proportional to $B$.
-
-\begin{proposition}[Global symmetry]
-\label{prop:sym}
-Let $G$ be a finite group of bijections of $\R^m$ acting pointwise, with $g\circ\gamma=g$, a $G$-invariant prior, and fibers of the data equal to orbits: $\{H':g(H')=g(H)\}=\{\gamma H:\gamma\in G\}$ a.s. Then $P(f'\in E\mid H)=P(f'\in E\mid F)$ a.s.
-\end{proposition}
-
-So a non-injective $g$ can still give no information. For $g=|z|$ with a zero-mean prior, observing $h$ adds nothing at $n=1$; at $n\ge 2$ the $n-1$ relative signs are information that only $H$ carries. What decides the channel is the ambiguity left after the prior's symmetries, not bijectivity.
-
-\begin{proposition}[Noise turns a bijection into censoring]
-\label{prop:noise}
-Let $m=1$, $\tilde H=H+\varepsilon_h$ and $\tilde F=\varphi(H)+\varepsilon_y$ with $\varphi$ strictly monotone and $C^1$. (a) If $\varphi(z)=\alpha z+\beta$ and $\sigma_y/|\alpha|\ge\sigma_h$, $\tilde F$ is a garbling of $\tilde H$. (b) In general, observation $i$ carries Fisher information $\varphi'(h_i)^2/\sigma_y^2$ about $h_i$, against $1/\sigma_h^2$ for $\tilde h_i$.
-\end{proposition}
-
-For a logistic soft constraint $\varphi(z)=\sigma((a-z)/\tau)$, $\varphi'$ decays exponentially away from the threshold, and the hard gate is the limit $\tau\to0$. This explains why a bijective but saturating rule can show an information gain.
-
-\paragraph{Three ways to open the information channel.} (i) $g$ folds after the statistic (gates, maxima, targets); (ii) the covariance couples the directions $A$ keeps with those it discards, which is exactly what fitting one GP per intermediate does, even for an affine $g$; (iii) noise combined with saturation.
+\paragraph{Three ways to open the information channel.} (i) $g$ folds after the statistic (gates, maxima, targets); (ii) the covariance couples the directions $A$ keeps with those it discards, which is exactly what fitting one GP per intermediate does, even for an affine $g$; (iii) noise combined with saturation: for a logistic soft constraint $\varphi(z)=\sigma((a-z)/\tau)$, a noisy score carries Fisher information $\varphi'(h)^2/\sigma_y^2\le e^{-2|a-h|/\tau}/(\tau\sigma_y)^2$ about $h$, so far from the threshold it says only which side $h$ is on.
 
 \paragraph{Gated objectives.} Let $g(y)=\varphi(y)$ if $y\in\mathcal P$ and $g(y)=\kappa$ otherwise, with $\kappa\notin\varphi(\mathcal P)$, so a rejected design returns one value that no passing design returns. Call a method \emph{$y$-only} if each query is a function of past inputs, past scores and random numbers independent of $h$; BlackBox-GP, a GP classifier on the pass label, BlackBox-Induced and random search all are. Write $p(x)=P(h(x)\in\mathcal P)$; under a stationary prior $p(x)\equiv p$ is the expected feasible fraction.
 
 \begin{proposition}[Rare feasibility]
 \label{prop:rare}
-Let $T$ be the number of evaluations a $y$-only method makes up to its first feasible one. (i) Until then the method evaluates a fixed sequence $\xi_1,\xi_2,\dots$ that depends only on its random numbers. (ii) If $p(x)\le\bar p$ for all $x$, then $P(T\le t)\le t\bar p$ and $\E[T]\ge\frac12(1+\lfloor1/\bar p\rfloor)\ge 1/(2\bar p)$. (iii) Before the first pass the BlackBox-Induced posterior is the prior conditioned on $\{h(\xi_s)\notin\mathcal P,\ s\le t\}$, whatever the values $h(\xi_s)$.
+Let $T$ be the index of the first feasible evaluation of a $y$-only method. (i) Until then the method evaluates a fixed sequence $\xi_1,\xi_2,\dots$ that depends only on its random numbers. (ii) If $p(x)\le\bar p$ for all $x$, then $P(T\le t)\le t\bar p$ and $\E[T]\ge\frac12(1+\lfloor1/\bar p\rfloor)\ge 1/(2\bar p)$. (iii) Before the first pass the BlackBox-Induced posterior is the prior conditioned on $\{h(\xi_s)\notin\mathcal P,\ s\le t\}$, whatever the values $h(\xi_s)$.
 \end{proposition}
 
-Knowing $g$ cannot help before the first pass, so on a rare gate all of Composite's early advantage is the information channel. Composite is not bound by (ii): if $h(x)=\langle u,x\rangle$ on the sphere with $u$ uniform and $\mathcal P$ a cap of area $p$, every $y$-only method has $\E[T]\ge1/(2p)$, while Composite recovers $u$ from $d$ evaluations and passes at evaluation $d+1$.
+Knowing $g$ cannot help before the first pass, so on a rare gate all of Composite's early advantage is the information channel. The bound does not hold for methods that observe $h$: if $h(x)=\langle u,x\rangle$ on the sphere with $u$ uniform and $\mathcal P$ a cap of area $p$, every $y$-only method has $\E[T]\ge1/(2p)$, while a method that sees $h$ recovers $u$ from $d$ evaluations and passes at evaluation $d+1$.
 
-For the constrained problem, minimize $h_0$ subject to $h_1\le a$, with $f=h_0$ if feasible and $f=M\ge\sup h_0$ otherwise, and independent priors on $h_0,h_1$. Write $q_H(x')=P(h_1(x')>a\mid H)$ and $q_F(x')=P(h_1(x')>a\mid F)$.
+For the constrained problem, minimize $h_0$ subject to $h_1\le a$, with $f=h_0$ if feasible and $f=M\ge\sup h_0$ otherwise, independent priors on $h_0,h_1$, and $P(h_0(x)=M)=0$. Write $q_H(x')=P(h_1(x')>a\mid H)$ and $q_F(x')=P(h_1(x')>a\mid F)$.
 
 \begin{proposition}[The channel lives on the boundary]
 \label{prop:bind}
-If every history point passes, then for every $x'$ the two posteriors of $f(x')$ are $(1-q)\,\mathcal L(h_0(x')\mid H_0)+q\,\delta_M$ with $q=q_H$ or $q_F$, so they are at total variation $|q_H-q_F|$ and $\mathrm{EI}_H(x')-\mathrm{EI}_F(x')=(q_F-q_H)\,\mathrm{EI}_0(x')$. Moreover $q_F=\E[q_H\mid F]$, so the gap is at most $\min\{\max(q_H,q_F),\max(1-q_H,1-q_F)\}$, and on a GP it is nonzero with positive probability at every $x'$ correlated with the data.
+Suppose every history point passes (an event of positive probability). Then for every $x'$:
+(i) the two posteriors of $f(x')$ are $(1-q)\,\Law(h_0(x')\mid H_0)+q\,\delta_M$ with $q=q_H$ or $q_F$, so they are at total variation $|q_H-q_F|$, and $\mathrm{EI}_H(x')-\mathrm{EI}_F(x')=(q_F-q_H)\,\mathrm{EI}_0(x')$;
+(ii) $q_F=\E[q_H\mid F]$, and $\E\big[|q_H-q_F|\,\big|\,F\big]\le2\min\{q_F,1-q_F\}$;
+(iii) if $h_1$ is a GP, $\Cov(h_1(x'),H_1)\neq0$ and the posterior variance of $h_1(x')$ is positive, then $q_H(x')\ne q_F(x')$ with positive probability.
 \end{proposition}
 
-The information channel is therefore open where the model is unsure whether $x'$ passes and closed where the constraint is surely slack or surely violated. If the optimum is interior and the constraint is slack around it, the channel closes where EI is largest; if the constraint binds, the optimum sits where it stays open. Section~\ref{sec:synthetic} tests this with the pass rate held fixed. Proofs are in Appendix~\ref{app:proofs} and \texttt{note/gated\_props.tex}.
+By (ii), wherever BlackBox-Induced alone is confident that $x'$ passes or fails, the two models agree on average, and by Markov's inequality with high probability. The information channel is therefore open only where the model is unsure whether $x'$ passes. If the optimum is interior and the constraint is slack around it, the channel closes where EI is largest; if the constraint binds, the optimum sits where it stays open. This is a mechanism, not a theorem: how long $q$ stays away from $0$ near a binding optimum depends on how fast the posterior resolves the boundary. Section~\ref{sec:synthetic} tests it with the pass rate held fixed.
+
+\paragraph{Machine-checked proofs.} The steps specific to this paper (the tower argument and the factorization in Theorem~\ref{thm:suff}, the kriging identity behind Theorem~\ref{thm:gauss}(b), Proposition~\ref{prop:rare}(i)--(ii), the EI identity and part (ii) of Proposition~\ref{prop:bind}) are verified in Lean~4 with Mathlib; classical facts such as Gaussian conditioning are cited. \todo{decide whether to mention this; code in \texttt{lean/}.}
 
 \todo{Function networks (Poompol): apply (C) node by node, if in scope.}
 
@@ -176,8 +179,8 @@ Each experiment is tied to one statement in Section~\ref{sec:theory}. Table~\ref
 \toprule
 & Experiment & Supports & Result \\
 \midrule
-S1 & Exact posteriors, 40 designs per row & Thm~\ref{thm:suff}, \ref{thm:gauss}, Cor~\ref{cor:sep}, Prop~\ref{prop:sym} & Predicted zeros hold to KL $10^{-14}$; gaps grow with the violation. \\
-S2 & BO with (C) holding ($\varphi=\mathrm{id},\exp$, soft $\tau=0.3$) & Cor~\ref{cor:runs} & Induced and Composite take the same 30 points in 10/10 seeds (to $3\times10^{-7}$). Composite still beats BlackBox-GP by 1.1--2.6 decades of regret, all from the prior. \\
+S1 & Exact posteriors, 40 designs per row & Thm~\ref{thm:suff}, \ref{thm:gauss}, Prop~\ref{prop:sym} & Predicted zeros hold to KL $10^{-14}$; gaps grow with the violation. \\
+S2 & BO with (C) holding ($\varphi=\mathrm{id},\exp$, soft $\tau=0.3$) & Cor~\ref{cor:runs} & Induced and Composite take the same 30 points in 10/10 seeds (to $3\times10^{-7}$). Composite still beats BlackBox-GP by 1.1--2.6 decades of regret, an upper bound on the prior channel (Induced is given the true kernel). \\
 S3 & Lengthscale ratio $r$, $g=y_1+y_2$ & Thm~\ref{thm:gauss}, mechanism (ii) & Information gap $+0.59\pm0.22$ decades at $r=2$, for an affine $g$. \\
 S4 & Soft constraint, $\tau=3\to0.1$, 1\% noise & Prop~\ref{prop:noise} & Gap rises from $+0.08$ to $+2.02\pm0.47$ decades as $\tau$ shrinks. \\
 S5 & Constraint grid, 1--3 constraints, 1\% and 0.2\% feasible & rare feasibility & Composite finds a feasible point in 84--100\% of runs vs.\ 0--74\% for BlackBox-GP and a GP classifier. \\
@@ -192,7 +195,7 @@ S9 & Optimum outside vs.\ inside the feasible set, pass rate fixed at 20\% and 5
 \end{table}
 
 \subsection{Checks of the theory (S1--S4)}
-Where the condition holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate identical points. One implementation detail matters: the numerical jitter must itself be separable ($\epsilon B\otimes I$); otherwise the runs drift apart after about 10 iterations, which is Corollary~\ref{cor:runs}'s noise condition appearing as a numerical artifact. Composite still beats BlackBox-GP by 1.1--2.6 decades in this regime, so the prior channel alone can be large.
+Where the condition holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate identical points. One implementation detail matters: the numerical jitter must itself be separable ($\epsilon B\otimes I$); otherwise the runs drift apart after about 10 iterations, which is Corollary~\ref{cor:runs}'s noise condition appearing as a numerical artifact. Composite still beats BlackBox-GP by 1.1--2.6 decades in this regime, so the prior channel alone can be large. This figure is an upper bound: Composite and Induced are given the generator's true kernel while BlackBox-GP fits its own by maximum likelihood, and on a separate identity control that asymmetry alone is worth $+0.41\pm0.26$ decades. \pending{rerun S2 with all three arms on fitted hyperparameters.}
 
 Breaking separability with independent intermediates at lengthscale ratio $r=2$ opens a gap of $+0.59\pm0.22$ decades, although $g$ is a plain sum. For the logistic soft constraint, the gap grows monotonically as $\tau$ shrinks, from $+0.08\pm0.33$ at $\tau=3$ to $+2.02\pm0.47$ at $\tau=0.1$, matching the posterior-variance ratio (1.07 at $\tau=3$ against 150--170 for $\tau\le0.1$).
 
@@ -215,7 +218,7 @@ Soft, $\tau=0.1$, noisy & $-3.53$ & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & $+1.08\
 \end{table}
 
 \subsection{Rare feasibility (S5, S6)}
-With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point far sooner than BlackBox-GP or a Laplace GP classifier (Figure~\ref{fig:hard}); the classifier does no better than the GP on $f$. Splitting the gain with BlackBox-Induced ($I=1$, 1\% feasible, 29 pairs) shows that knowing $g$ contributes nothing measurable (time to first feasible $-2.2\pm3.7$ evaluations) while observing $h$ contributes $+22.5\pm3.1$ evaluations and 7.0 decades of final regret. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers final regret by about one decade.
+With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point far sooner than BlackBox-GP or a Laplace GP classifier (Figure~\ref{fig:hard}); the classifier does no better than the GP on $f$. Splitting the gain with BlackBox-Induced ($I=1$, 1\% feasible, 29 pairs) shows that knowing $g$ contributes nothing measurable (time to first feasible $-2.2\pm3.7$ evaluations) while observing $h$ contributes $+22.5\pm3.1$ evaluations and 7.0 decades of final regret. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers final regret by about one decade. \pending{BlackBox-Induced here is the MCMC latent arm (elliptical slice sampling), which showed an additive bias of $+0.41\pm0.13$ decades on a zero-truth identity control (README, open problem 1). Validate it on a never-failing gate, where Composite and Induced must agree, before quoting the split.}
 
 \begin{figure}[t]
 \centering
@@ -253,7 +256,7 @@ $I=3$, $c=0.8$ & $-0.86$ & 20 & 1.00 / 1.00 & -- & $+0.109\pm0.036$ & 17/20 \\
 \label{tab:comp}
 \end{table}
 
-At 1\% feasible the gain is $+0.29$ to $+0.44$ nAUC at every competition level, including the $c=0$ control: finding the feasible set is most of the work. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.07$ to $+0.15$, 12--17 wins of 20) and again shows no trend in $c$. Competition makes the problem harder for every method without changing the gap. \paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. The information channel follows binding as Proposition~\ref{prop:bind} predicts: Composite beats BlackBox-Induced by $+0.121$ (outside) against $+0.065$ (slack) at 20\% feasible, difference $+0.056\pm0.023$, and by $+0.084$ against $+0.024$ at 50\%, difference $+0.060\pm0.019$. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$), and at 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack ($+0.042\pm0.027$). Rare feasibility and binding are substitutes: the gain stays near $+0.09$ if either holds, and drops only when passing is common and the constraint is slack.
+At 1\% feasible the gain is $+0.29$ to $+0.44$ nAUC at every competition level, including the $c=0$ control: finding the feasible set is most of the work. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.07$ to $+0.15$, 12--17 wins of 20) and again shows no trend in $c$. Competition makes the problem harder for every method without changing the gap. \paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. The information channel follows binding as Proposition~\ref{prop:bind} predicts: Composite beats BlackBox-Induced by $+0.121$ (outside) against $+0.065$ (slack) at 20\% feasible, difference $+0.056\pm0.023$, and by $+0.084$ against $+0.024$ at 50\%, difference $+0.060\pm0.019$. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$), and at 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack ($+0.042\pm0.027$). Rare feasibility and binding are substitutes: the gain stays near $+0.09$ if either holds, and drops only when passing is common and the constraint is slack. \pending{The information and prior columns use the same MCMC Induced arm as S6; the total column (fitted Composite vs.\ BlackBox-GP) does not. The binding-minus-slack contrasts are paired and cancel a constant bias, but not one that varies with the design; run the never-failing-gate control.}
 
 \begin{table}[h]
 \centering\small
@@ -357,7 +360,411 @@ Composite Bayesian optimization gains from two sources, knowing the scoring rule
 \appendix
 \section{Proofs}
 \label{app:proofs}
-\todo{Move from \texttt{note/prop\_general.tex} (PR 2): Lemma (tower property), proofs of Theorems~\ref{thm:suff} and \ref{thm:gauss}, Corollaries~\ref{cor:runs}--\ref{cor:sep}, separability-not-necessary and noisy-intermediates corollaries, Propositions~\ref{prop:sym} and \ref{prop:noise}.}
+Throughout, $(\Omega,\mathcal A,\Prob)$ is the underlying probability space, and the notation is that of Section~\ref{sec:setup}.
+
+\subsection{Conventions and two lemmas}
+
+\paragraph{Standing assumptions.} $(\Omega,\mathcal A,\Prob)$ is a probability
+space. $\cX$ is a set; $\h=(\h(x))_{x\in\cX}$ is a stochastic process with
+values in $\R^m$. Where we evaluate $\h$ at a random point, we assume $\cX$ is
+a measurable space and $(x,\omega)\mapsto\h(x,\omega)$ is jointly measurable
+(true for GPs with continuous paths). $g:\R^m\to\R^q$ is Borel and $f=g\circ\h$.
+For a design $X=(x_1,\dots,x_n)$ write $H=(\h(x_1),\dots,\h(x_n))\in\R^{n\times
+m}$ and $F=g(H)=(g(\h(x_1)),\dots,g(\h(x_n)))$; for query points
+$X'=(x'_1,\dots,x'_r)$ write $f'=(f(x'_1),\dots,f(x'_r))$. Composite uses
+$\Law(f'\mid H)$ and BlackBox-Induced uses $\Law(f'\mid F)$, with the
+\emph{same} prior. All spaces $\R^k$ carry their Borel $\sigma$-algebras.
+Since these are standard Borel spaces, regular conditional distributions
+exist, and we write $\Law(f'\mid H)$ for one.
+
+\begin{lemma}[Tower lemma]\label{lem:tower}
+Let $\mathcal G\subseteq\mathcal H\subseteq\mathcal A$ be $\sigma$-algebras and
+$Y$ an integrable random variable. If $\E[Y\mid\mathcal H]$ is a.s.\ equal to a
+$\mathcal G$-measurable random variable $Z$, then $\E[Y\mid\mathcal
+H]=\E[Y\mid\mathcal G]$ a.s. In particular, with $\mathcal G=\sigma(F)$ and
+$\mathcal H=\sigma(H)$: the two posteriors agree on an event $E$ iff
+$\Prob(f'\in E\mid H)$ has a $\sigma(F)$-measurable version.
+\end{lemma}
+\begin{proof}
+$\E[Y\mid\mathcal G]=\E[\E[Y\mid\mathcal H]\mid\mathcal G]=\E[Z\mid\mathcal
+G]=Z=\E[Y\mid\mathcal H]$ a.s., by the tower property and because $Z$ is
+$\mathcal G$-measurable. The converse direction of the ``in particular'' is
+trivial: $\Prob(f'\in E\mid F)$ is itself $\sigma(F)$-measurable.
+\end{proof}
+
+\begin{lemma}[From events to laws]\label{lem:laws}
+Let $V$ be a random vector in $\R^k$ and $\mathcal G\subseteq\mathcal H$. If
+$\Prob(V\in E\mid\mathcal H)=\Prob(V\in E\mid\mathcal G)$ a.s.\ for every Borel
+$E$, then $\Law(V\mid\mathcal H)=\Law(V\mid\mathcal G)$ as measures, outside
+one null set.
+\end{lemma}
+\begin{proof}
+Let $\mathcal R$ be the countable $\pi$-system of rectangles with rational
+corners, which generates the Borel sets. Outside the union $N$ of the
+countably many null sets on which the two kernels differ on some $E\in\mathcal
+R$, the two probability measures agree on $\mathcal R$, hence on all Borel
+sets by the $\pi$--$\lambda$ theorem.
+\end{proof}
+
+%==================================================================
+\subsection{Proof of Theorem~\ref{thm:suff}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:suff}]
+Write $T(H)=(T(h(x_i)))_i$ and $T'=(T(h(x'_k)))_k$.
+\emph{Step 1: $\sigma(F)=\sigma(T(H))$ up to null sets.} By the
+Lusin--Souslin theorem \cite{Kechris 1995, Thm.~15.1--15.2}, $\varphi(S)$ is Borel
+and $\varphi|_S$ has a Borel inverse $\varphi^{-1}:\varphi(S)\to S$. Extend
+it to a Borel map on $\R^q$. Then $T(H)=\varphi^{-1}(F)$ a.s.\ (coordinatewise),
+so $\sigma(T(H))\subseteq\sigma(F)$ up to null sets, and
+$\sigma(F)\subseteq\sigma(T(H))$ because $F=\varphi(T(H))$.
+
+\emph{Step 2: (C) is equivalent to $\Prob(T'\in B\mid H)=\Prob(T'\in B\mid
+T(H))$ a.s.\ for all Borel $B$.} This is the standard characterisation of
+conditional independence when the conditioning variable is a function of the
+other \cite{Kallenberg 2002, Prop.~6.6}.
+
+\emph{($\Leftarrow$)} Fix Borel $E\subseteq\R^{rq}$ and put
+$B_E=\{t\in\R^{rp}:(\varphi(t_k))_k\in E\}$, which is Borel. Then
+$\{f'\in E\}=\{T'\in B_E\}$, so by Step 2,
+$\Prob(f'\in E\mid H)=\Prob(T'\in B_E\mid T(H))$ a.s., which is
+$\sigma(T(H))$-measurable, hence (Step 1) has a $\sigma(F)$-measurable
+version. Lemma~\ref{lem:tower} gives $\Prob(f'\in E\mid
+H)=\Prob(f'\in E\mid F)$ a.s., and Lemma~\ref{lem:laws} upgrades this to the
+laws.
+
+\emph{($\Rightarrow$)} Fix Borel $B\subseteq\R^{rp}$ and put
+$E_B=\{(\varphi(t_k))_k: t\in B\cap S^r\}$, Borel by Lusin--Souslin. Since
+$T'\in S^r$ a.s.\ and $\varphi$ is injective on $S$, $\{T'\in B\}=\{f'\in E_B\}$
+a.s. Hence
+$\Prob(T'\in B\mid H)=\Prob(f'\in E_B\mid H)=\Prob(f'\in E_B\mid
+F)=\Prob(T'\in B\mid T(H))$ a.s., using Step 1 for the last equality. By
+Step 2 this is (C).
+\end{proof}
+
+\subsection{Identical BO runs}
+
+\begin{corollary}[Identical BO runs]\label{cor:runs}
+Let $\cC\subseteq\cX$ be countable. Both models run BO for $N$ steps with the
+same initial design $x_1,\dots,x_{n_0}\in\cC$ and the same random numbers $U$,
+independent of $\h$. At step $t$ each chooses
+$x_{t+1}=a_t\bigl(x_{1:t},F_{1:t},\Pi_t,U\bigr)\in\cC$, with the same
+measurable rule $a_t$, where $\Pi_t$ is the model's posterior law of
+$(f(x'))_{x'\in\cC}$ given its data at the design $x_{1:t}$ (Composite:
+$\kappa^{x_{1:t}}_H(H_{1:t})$; Induced: $\kappa^{x_{1:t}}_F(F_{1:t})$, where
+$\kappa^\xi_H,\kappa^\xi_F$ are fixed regular conditional distributions for the
+fixed design $\xi$). If (C) holds for every design $\xi\in\cC^t$, $t\le N$,
+then almost surely the two runs evaluate the same points at every step.
+\end{corollary}
+
+\begin{proof}
+For each fixed $\xi\in\bigcup_{t\le N}\cC^t$ (a countable set),
+Theorem~\ref{thm:suff} (applied to every finite subset of $\cC$, and then
+Kolmogorov extension, since a law on $\R^{\cC}$ is determined by its finite
+marginals) gives a null set $N_\xi$ outside which
+$\kappa^\xi_H(H(\xi))=\kappa^\xi_F(F(\xi))$. Let $N^\ast=\bigcup_\xi N_\xi$,
+a countable union of null sets. Fix $\omega\notin N^\ast$. Induction on $t$:
+both runs start from the same initial design. If both have evaluated the same
+$x_{1:t}=\xi$, they hold the same $F_{1:t}$ (Composite computes $F=g(H)$), and
+since $\omega\notin N_\xi$, the same $\Pi_t$; so $a_t$ returns the same point.
+\end{proof}
+
+\begin{remark}
+The rule $a_t$ may depend on the incumbent (through $F_{1:t}$), on any
+functional of the joint posterior of $f$ (EI, LogEI, knowledge gradient, batch
+acquisitions) and on Monte Carlo draws, as long as these are taken from the
+shared $U$. It may not depend on the posterior of $h$ beyond what it implies
+for $f$. In floating point the two runs agree only while rounding errors stay
+below the gaps between candidates; experiment S2 shows this needs separable
+jitter.
+\end{remark}
+
+\subsection{Proof of Theorem~\ref{thm:gauss}}
+
+We use three standard facts about Gaussian vectors \cite{Rasmussen \& Williams 2006, App.~A}, which
+we cite.
+\begin{enumerate}[label=(G\arabic*),itemsep=1pt]
+\item If $(Z,Y)$ is jointly Gaussian, $\Law(Z\mid Y)=N\bigl(\E Z+\Sigma_{ZY}\Sigma_{YY}^{+}(Y-\E Y),\ \Sigma_{ZZ}-\Sigma_{ZY}\Sigma_{YY}^{+}\Sigma_{YZ}\bigr)$, with $^+$ the Moore--Penrose inverse.
+\item Jointly Gaussian and uncorrelated blocks are independent.
+\item $Y-\E Y$ lies in the column space of $\Sigma_{YY}$ a.s., and the rows of $\Sigma_{ZY}$ lie in the row space of $\Sigma_{YY}$.
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gauss}]
+(a) Write $AH=(z(x_1),\dots,z(x_n))$ and let
+$R=\vecop H-\E[\vecop H\mid AH]$. By (G1) $R$ is an affine function of $H$,
+jointly Gaussian with $(AH,z')$ for any $z'=(z(x'_k))_k$, centred, and
+uncorrelated with $AH$, so by (G2) $R\indep AH$. Since $\vecop
+H=R+\E[\vecop H\mid AH]$ and $R$ is a function of $H$, $\sigma(H)=\sigma(AH,R)$.
+Applying (G1) to $Z=z'$ and $Y=(AH,R)$, whose covariance is block-diagonal,
+\begin{align*}
+\E[z'\mid H]&=\E[z'\mid AH]+M R,\qquad M:=\Cov(z',R)\Cov(R)^{+},\\
+\Var(z'\mid H)&=\Var(z'\mid AH)-\Cov(z',R)\Cov(R)^{+}\Cov(R,z').
+\end{align*}
+Both conditional laws are Gaussian, so they agree a.s.\ iff the means agree
+a.s.\ and the covariances agree. By (G3), $\Cov(z',R)\Cov(R)^+\Cov(R)=\Cov(z',R)$,
+so $\E\|MR\|^2=\operatorname{tr}\bigl(\Cov(z',R)\Cov(R)^{+}\Cov(R,z')\bigr)$.
+The rows $v$ of $\Cov(z',R)$ lie in the column space of $\Cov(R)$, where
+$\Cov(R)^+$ is positive definite, so this trace is $0$ iff $\Cov(z',R)=0$.
+Hence the means agree a.s.\ iff $\Cov(z',R)=0$, and then the covariances agree
+too. Finally $\Cov(z',R)=\Cov(z',\vecop H)-\Cov(z',AH)\Cov(AH)^+\Cov(AH,\vecop
+H)$, and $\Cov(z',R)=0$ iff each of its $r$ row blocks $\Cov(z(x'_k),R)$ is
+zero, which is the condition at each single $x=x'_k$. Since $T(\h(x'))=z'+b$
+and $T(H)=AH+b$, ``$\Law(z'\mid H)=\Law(z'\mid AH)$'' is (C).
+
+(b) First let $K=k(X,X)$ be invertible. Put $w(x)=K^{-1}k(X,x)$ and
+$e(x)=\h(x)-\mu(x)-\sum_i w_i(x)(\h(x_i)-\mu(x_i))$. Then
+\[
+\Cov\bigl(e(x),\h(x_j)\bigr)=B\Bigl(k(x,x_j)-\textstyle\sum_i w_i(x)k(x_i,x_j)\Bigr)=B\bigl(k(x,x_j)-k(x,X)K^{-1}K_{\cdot j}\bigr)=0 .
+\] So the jointly Gaussian
+vector $(e(x'_1),\dots,e(x'_r))$ is uncorrelated with $H$ and, by (G2),
+independent of it. Then
+\[
+z(x')=A\mu(x')+\textstyle\sum_i w_i(x')\bigl(z(x_i)-A\mu(x_i)\bigr)+Ae(x')
+\]
+is a function of $AH$ plus a term independent of $H$, so $\Law(z'\mid H)$ is
+the law of $A e'$ shifted by a function of $AH$; it depends on $H$ only
+through $AH$, which is (C). If $K$ is singular, replace $K^{-1}$ by $K^+$:
+by (G3) for the scalar GP with kernel $k$, $k(x,X)K^+K=k(x,X)$, and the same
+computation goes through. The last sentence follows from
+Theorem~\ref{thm:suff}.
+\end{proof}
+
+\begin{remark}
+Part (b) contains both cases of the workshop paper's Proposition~1:
+$A=I$ (bijective $g$) and $p=1$, $\varphi=\mathrm{id}$ (affine $g$). The
+original proof needs $c=\mathbf a^\top B\mathbf a>0$ and the identity
+$(cK)^\dagger=c^{-1}K^\dagger$; the kriging-residual argument needs neither.
+\end{remark}
+
+\subsection{Appendix corollaries}
+
+\begin{corollary}[Separability is not necessary]\label{cor:aligned}
+Let $\h=\sum_{q=1}^Q\mathbf b_q u_q$ with $u_1,\dots,u_Q$ \emph{independent}
+real processes (not necessarily Gaussian) and $\mathbf b_1,\dots,\mathbf b_Q\in\R^m$
+linearly independent. Let $Q_2=\{q:A\mathbf b_q=0\}$, $Q_1$ the rest, and
+suppose $\{A\mathbf b_q\}_{q\in Q_1}$ is linearly independent. Then (C) holds
+for $T(\mathbf y)=A\mathbf y+b$ and every design.
+\end{corollary}
+\begin{proof}
+Let $\mathbf B=[\mathbf b_1\cdots\mathbf b_Q]$, which has full column rank, so
+$u(x)=\mathbf B^+\h(x)$ and $\sigma(H)=\sigma(u_{Q_1}(X),u_{Q_2}(X))$. Likewise
+$AH=\sum_{q\in Q_1}A\mathbf b_q u_q(X)$ with independent $A\mathbf b_q$, so
+$\sigma(AH)=\sigma(u_{Q_1}(X))$. Now $z'=\sum_{q\in Q_1}A\mathbf b_qu_q(X')$
+is a function of the process $u_{Q_1}$, which is independent of $u_{Q_2}(X)$.
+Hence $\Law(z'\mid u_{Q_1}(X),u_{Q_2}(X))=\Law(z'\mid u_{Q_1}(X))$
+\cite{Kallenberg 2002, Prop.~6.6}, which is (C).
+\end{proof}
+
+\begin{corollary}[Noisy intermediates]\label{cor:noise}
+Suppose the experiment returns $\tilde H=H+\mathcal E$ with i.i.d.\ rows
+$\varepsilon_i\sim N(0,\Sigma_\varepsilon)$ independent of $\h$, and BlackBox-Induced sees
+$\tilde F=g(\tilde H)$ (the score computed from the measured intermediates).
+If $C=k\,B$ and $\Sigma_\varepsilon=\sigma^2B$, then for $g=\varphi(A\mathbf y+b)$ with
+$\varphi$ injective, $\Law(f'\mid\tilde H)=\Law(f'\mid\tilde F)$ a.s. For
+$m=1$ the noise condition always holds.
+\end{corollary}
+\begin{proof}
+The proof of Theorem~\ref{thm:suff} uses only that the conditioning data $D$
+satisfy $F_D=\varphi(T(D))$; apply it with $D=\tilde H$. For (C),
+$\Cov(\h(x)_a,\tilde h(x_j)_b)=B_{ab}k(x,x_j)$ and
+$\Cov(\tilde h(x_i)_a,\tilde h(x_j)_b)=B_{ab}(K+\sigma^2I)_{ij}$, so the proof of
+Theorem~\ref{thm:gauss}(b) goes through with $w(x)=(K+\sigma^2I)^{-1}k(X,x)$. For
+$m=1$, $B$ and $\Sigma_\varepsilon$ are scalars, and $\Sigma_\varepsilon=\sigma^2B$ with
+$\sigma^2=\Sigma_\varepsilon/B$ when $B>0$ (when $B=0$, $\h$ is deterministic).
+\end{proof}
+
+\begin{remark}
+Corollary~\ref{cor:noise} and Proposition~\ref{prop:noise} use different noise
+models: here the black box sees $g$ applied to \emph{noisy} intermediates;
+there it sees its own independent noise on top of $\varphi(H)$.Experiment S4 uses the second.
+\end{remark}
+
+\subsection{Global symmetry}
+
+\begin{proposition}[Global symmetry]\label{prop:sym}
+Let $G$ be a finite group of Borel bijections of $\R^m$, acting on
+$\R^{n\times m}$ row by row. Assume (i) $g\circ\gamma=g$ for all $\gamma\in G$;
+(ii) for every $\gamma$ and every finite $X'$,
+$(\gamma\h(x))_{x\in X\cup X'}\overset{d}{=}(\h(x))_{x\in X\cup X'}$;
+(iii) there is a Borel set $S\subseteq\R^{n\times m}$ with $\Prob(H\in S)=1$
+such that for $H\in S$, $\{H'\in S:g(H')=g(H)\}=\{\gamma H:\gamma\in G\}$.
+Then $\Law(f'\mid H)=\Law(f'\mid F)$ a.s.
+\end{proposition}
+\begin{proof}
+Fix Borel $E$ and a Borel $\psi$ with $\psi(H)=\Prob(f'\in E\mid H)$ a.s.,
+that is, $\E[\1\{f'\in E\}u(H)]=\E[\psi(H)u(H)]$ for all bounded Borel $u$.
+Fix $\gamma$. By (ii), $(\gamma H,g(\gamma\h(X')))\overset d=(H,f')$, and by (i)
+$g(\gamma\h(X'))=f'$; so $(\gamma H,f')\overset d=(H,f')$, and
+$\E[\1\{f'\in E\}u(\gamma H)]=\E[\psi(\gamma H)u(\gamma H)]$. Since $\gamma$
+has a Borel inverse (Lusin--Souslin), $u\circ\gamma$ ranges over all bounded
+Borel functions, so $\psi(\gamma H)$ is also a version of $\Prob(f'\in E\mid
+H)$, and $\psi(\gamma H)=\psi(H)$ a.s. Let
+$\bar\psi=|G|^{-1}\sum_{\gamma\in G}\psi\circ\gamma$. Then $\bar\psi(H)=\psi(H)$
+a.s., and $\bar\psi\circ\gamma=\bar\psi$ everywhere because $G$ is a group.
+
+The set $\Gamma=\{(y,H')\in\R^{nq}\times S:g(H')=y\}$ is Borel and, by (iii),
+each section $\Gamma_y$ is a single $G$-orbit, so it has at most $|G|$
+elements. By the Lusin--Novikov theorem \cite{Kechris 1995, Thm.~18.10}, its
+projection $g(S)$ is Borel and there is a Borel $s:g(S)\to S$ with
+$g(s(y))=y$. On $\{H\in S\}$, $s(F)\in S$ and $g(s(F))=g(H)$, so $s(F)=\gamma
+H$ for some $\gamma$ by (iii), and $\bar\psi(s(F))=\bar\psi(H)=\psi(H)$. So
+$\Prob(f'\in E\mid H)$ has the $\sigma(F)$-measurable version
+$\bar\psi\circ s(F)$; apply Lemmas~\ref{lem:tower} and~\ref{lem:laws}.
+\end{proof}
+
+\begin{example}
+$m=1$, $g(z)=|z|$, zero-mean GP, $G=\{z\mapsto z,\ z\mapsto -z\}$. (i) and
+(ii) hold. At $n=1$ take $S=\{z\neq0\}$: the fibre of $|z_1|$ in $S$ is
+$\{z_1,-z_1\}$, an orbit, so observing $h$ adds nothing although $g$ is
+two-to-one. At $n\ge2$ the fibre has $2^n$ points but the orbit only $2$, so
+(iii) fails, and S1 shows a positive gap: the $n-1$ relative signs are
+information that only $H$ carries. A non-zero mean breaks (ii).
+\end{example}
+
+\subsection{Noise turns a bijection into censoring}
+
+\begin{proposition}[Noisy observations]\label{prop:noise}
+Let $m=1$, $\tilde H=H+\varepsilon_h$ with $\varepsilon_h\sim N(0,\sigma_h^2I)$ and
+$\tilde F=\varphi(H)+\varepsilon_y$ with $\varepsilon_y\sim N(0,\sigma_y^2I)$,
+both independent of each other and of $\h$.
+\begin{enumerate}[label=(\alph*),itemsep=2pt]
+\item If $\varphi(z)=\alpha z+\beta$ with $\alpha\ne0$ and
+$s^2:=\sigma_y^2/\alpha^2-\sigma_h^2\ge0$, then $(\h,(\tilde F-\beta)/\alpha)\overset
+d=(\h,\tilde H+\varepsilon')$ with $\varepsilon'\sim N(0,s^2I)$ independent: the
+black-box data are a garbling of the composite data. So for every decision
+problem the Bayes risk of Composite is at most that of BlackBox-Induced
+(Blackwell). If $s=0$ the two experiments have the same law. If $s>0$ and
+$K=k(X,X)\succ0$, Composite is strictly more informative:
+$\Cov(H\mid\tilde H)\prec\Cov(H\mid\tilde H+\varepsilon')$.
+\item If $\varphi$ is $C^1$, the Fisher information about $h_i$ in
+$\tilde y_i=\varphi(h_i)+\varepsilon_{y,i}$ is $\varphi'(h_i)^2/\sigma_y^2$, against
+$1/\sigma_h^2$ in $\tilde h_i$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) $(\tilde F-\beta)/\alpha=H+\varepsilon_y/\alpha$, and
+$\varepsilon_y/\alpha\sim N(0,(\sigma_y^2/\alpha^2)I)\overset d=\varepsilon_h+\varepsilon'$.
+Both noises are independent of $\h$, which gives the joint equality in law.
+The Blackwell statement is the definition of garbling plus the convexity of
+Bayes risk. For strictness, by (G1),
+$\Cov(H\mid H+N(0,vI))=K-K(K+vI)^{-1}K=(K^{-1}+v^{-1}I)^{-1}$, which is strictly
+increasing in $v$ in the Loewner order when $K\succ0$.
+(b) The log-density of $\tilde y_i$ given $h_i$ is
+$-(\tilde y_i-\varphi(h_i))^2/(2\sigma_y^2)$ up to a constant; its derivative in $h_i$
+is $\varphi'(h_i)(\tilde y_i-\varphi(h_i))/\sigma_y^2$, whose variance is
+$\varphi'(h_i)^2/\sigma_y^2$.
+\end{proof}
+
+\begin{remark}[Heuristic: censoring]
+Linearising $\varphi$ at $h_i$ (a Laplace approximation, not a theorem), BlackBox-Induced
+behaves like Composite with point-specific noise $\sigma_y/|\varphi'(h_i)|$. For the
+logistic soft constraint $\varphi(z)=\sigma((a-z)/\tau)$,
+$|\varphi'(z)|=\sigma'(\cdot)/\tau\le e^{-|a-z|/\tau}/\tau$ (exact, since
+$\sigma'(u)=\sigma(u)(1-\sigma(u))\le e^{-|u|}$), so the effective noise grows
+exponentially with distance from the threshold, and as $\tau\to0$ the observation
+becomes $\1\{h\le a\}$. Experiment S4 measures this.
+\end{remark}
+
+%==================================================================
+\subsection{Gated objectives}
+
+A gate is a Borel set $\cP\subseteq\R^m$ of passing outcomes, and
+\[
+g(\mathbf y)=\varphi(\mathbf y)\ (\mathbf y\in\cP),\qquad g(\mathbf
+y)=\kappa\ (\mathbf y\notin\cP),\qquad \kappa\notin\varphi(\cP).
+\]
+Write $p(x)=\Prob(\h(x)\in\cP)$. A \emph{$y$-only method} chooses its
+initial design as a function of random numbers $U$ independent of $\h$, and
+then $x_{t+1}=a_t(x_1,f(x_1),\dots,x_t,f(x_t),U)$ with measurable $a_t$.
+BlackBox-GP, a GP classifier on the pass label, BlackBox-Induced and random
+search are $y$-only; Composite is not.
+
+\subsection{Proof of Proposition~\ref{prop:rare}}
+
+\begin{proof}[Proof of Proposition~\ref{prop:rare}]
+(i) Define $\xi_1,\dots,\xi_{n_0}$ as the initial design and, recursively,
+$\xi_{t+1}=a_t(\xi_1,\kappa,\dots,\xi_t,\kappa,U)$. By induction on $t$: if
+the method has evaluated $\xi_{1:t}$ and none passed, every score so far is
+$\kappa$, so its next point is $\xi_{t+1}$. Since $\kappa\notin\varphi(\cP)$,
+$f(x)=\kappa$ iff $\h(x)\notin\cP$; so $T>t$ iff none of $\xi_{1:t}$ passed.
+
+(ii) Conditionally on $U$ the points $\xi_s$ are fixed, and $U\indep\h$, so
+$\Prob(\h(\xi_s)\in\cP\mid U)=p(\xi_s)\le\bar p$ (joint measurability makes
+this a measurable function of $U$). By (i) and the union bound,
+$\Prob(T\le t\mid U)\le\sum_{s\le t}p(\xi_s)\le t\bar p$; take expectations. For the mean, let
+$N=\lfloor1/\bar p\rfloor$. Since $T\ge\sum_{t=0}^{N}\1\{T>t\}$ pointwise,
+\[
+\E[T]\ \ge\ \sum_{t=0}^{N}\Prob(T>t)\ \ge\ \sum_{t=0}^N(1-t\bar p)=(N+1)\Bigl(1-\frac{\bar pN}2\Bigr)\ \ge\ \frac{N+1}2\ \ge\ \frac1{2\bar p},
+\]
+using $\bar pN\le1$ and $N+1>1/\bar p$.
+
+(iii) Given $U$, on $\{T>t\}$ the data are $F_{1:t}=(\kappa,\dots,\kappa)$, and
+$\{F_{1:t}=\kappa\mathbf 1\}=\{\h(\xi_s)\notin\cP,\ s\le t\}$. Conditioning
+on a discrete observation with positive probability is elementary conditioning
+on that event.
+\end{proof}
+
+\begin{example}[Spherical cap]\label{ex:cap}
+$\cX=S^{d-1}$, $u$ uniform on $S^{d-1}$, $h(x)=\langle u,x\rangle$, $\cP=[t_p,1]$
+with the cap $\{x:\langle u,x\rangle\ge t_p\}$ of normalised area $p$. By
+rotation invariance $p(x)=p$, so every $y$-only method has $\E[T]\ge1/(2p)$.
+A method that \emph{observes $h$} at $d$ linearly independent points solves
+for $u$ and evaluates $u$ next, which passes: $T\le d+1$ for every $p$.
+\end{example}
+
+\subsection{Proof of Proposition~\ref{prop:bind}}
+
+Minimise $h_0$ subject to $h_1\le a$, reported as $f=h_0$ if $h_1\le a$ and
+$f=M$ otherwise. Assume (B1) the processes $h_0$ and $h_1$ are independent;
+(B2) $M\ge\sup_x h_0(x)$ a.s.\ and $\Prob(h_0(x)=M)=0$ for every $x$; (B3) the
+all-pass event $\mathsf A=\{h_1(x_i)\le a\ \forall i\}$ has
+$\Prob(\mathsf A)>0$. Let $q_H(x')=\Prob(h_1(x')>a\mid H)$,
+$q_F(x')=\Prob(h_1(x')>a\mid F)$, $f^\star=\min_ih_0(x_i)$ on $\mathsf A$, and
+$\EI_0(x')=\E[(f^\star-h_0(x'))^+\mid H_0]$.
+
+\begin{proof}[Proof of Proposition~\ref{prop:bind}]
+(i) On $\mathsf A$, $F=H_0$ and, by (B2), $\mathsf A=\{F_i\ne M\ \forall i\}$
+a.s., so $\sigma(F)\cap\mathsf A=\sigma(H_0,\1_{\mathsf A})\cap\mathsf A$. By
+(B1), given $H=(H_0,H_1)$ the pair $(h_0(x'),h_1(x'))$ has law
+$\Law(h_0(x')\mid H_0)\otimes\Law(h_1(x')\mid H_1)$; given $(H_0,\1_{\mathsf
+A})$ on $\mathsf A$ it has law $\Law(h_0(x')\mid H_0)\otimes\Law(h_1(x')\mid
+\mathsf A)$. In both cases $f(x')=h_0(x')$ on $\{h_1(x')\le a\}$ and $M$ on the
+complement, with the two coordinates independent, which gives the mixture
+with weight $q_\cdot$. Two mixtures $(1-q)L+q\delta_M$ and $(1-q')L+q'\delta_M$
+with $L(\{M\})=0$ (B2) differ by $(q-q')(\delta_M-L)$, a signed measure of total
+variation $2|q-q'|$, so their TV distance is $|q-q'|$. For EI, $(f^\star-f)^+=
+\1\{h_1\le a\}(f^\star-h_0)^+$ pointwise, because $M\ge f^\star$; by
+independence, $\EI_\cdot=(1-q_\cdot)\EI_0$.
+
+(ii) $\sigma(F)\subseteq\sigma(H)$, so $q_F=\E[\1\{h_1(x')>a\}\mid F]=
+\E[q_H\mid F]$. Since $q_H\ge0$, $|q_H-q_F|\le q_H+q_F$, and taking
+$\E[\cdot\mid F]$ gives $\le2q_F$. Applying the same to $1-q_H$ and $1-q_F$
+gives $\le2(1-q_F)$.
+
+(iii) By (G1), $q_H(x')=\Phi\bigl((\mu(x')-a)/s(x')\bigr)$ with
+$\mu(x')=m_1(x')+w^\top(H_1-m_1(X))$, $w=k_1(X,X)^{-1}\Cov(H_1,h_1(x'))\ne0$
+and $s(x')>0$ deterministic. So $q_H$ is a strictly increasing function of
+$w^\top H_1$. On $\mathsf A$, $q_F$ is the constant
+$\Prob(h_1(x')>a\mid\mathsf A)$ by (B1). Given $\mathsf A$, $H_1$ has the
+prior density restricted to the orthant $(-\infty,a]^n$, which is positive on
+an open set, so $w^\top H_1$ is not a.s.\ constant; hence neither is $q_H$, and
+it differs from the constant $q_F$ with positive probability.
+\end{proof}
+
+\noindent With failures in the history there is a second channel: Composite
+also sees $h_0$ at rejected points, which BlackBox-Induced does not.
+Proposition~\ref{prop:bind} isolates the boundary effect by conditioning on
+the all-pass event.
+
+\begin{lemma}[Composite EI $=$ cEI]\label{lem:cei}
+Let $Q$ be integrable, $C$ an event, and $Q\indep\1_C$ under the posterior.
+For every incumbent $b\ge0$,
+$\E[(Q\1_C-b)^+]=\Prob(C)\,\E[(Q-b)^+]$.
+\end{lemma}
+\begin{proof}
+Pointwise, $(Q\1_C-b)^+=\1_C(Q-b)^++\1_{C^c}(-b)^+=\1_C(Q-b)^+$ because
+$b\ge0$. Take expectations and use independence.
+\end{proof}
+
 
 \section{Benchmark formulations}
 \label{app:bench}

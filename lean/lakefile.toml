@@ -1,0 +1,15 @@
+name = "leanproj"
+version = "0.1.0"
+defaultTargets = ["Leanproj"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "44f637c4c4a342a4cfab093181a93c50b4a66a52"
+
+[[lean_lib]]
+name = "Leanproj"
