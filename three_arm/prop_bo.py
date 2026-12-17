@@ -318,9 +318,33 @@ class ESSArm:
         return self.p.phi(mean[self.idx] + sd.unsqueeze(0) * self.eps.unsqueeze(-1))
 
 
+class InducedMLEArm(DirectArm):
+    """BlackBox-Induced with hyperparameters fitted, not given (noiseless, bijective phi).
+
+    For g = phi(a'h) with phi a bijection, F determines z = a'H = phi^{-1}(F), and
+    under the separable prior z is a scalar GP.  So BlackBox-Induced with its
+    hyperparameters fitted by maximum likelihood is a GP on phi^{-1}(y), fitted
+    exactly as BlackBox-GP fits its GP on y, with posterior samples pushed through
+    phi.  It differs from BlackBox-GP only in knowing g, and the two are equally
+    ignorant of the kernel, so BlackBox-GP minus this arm is the prior channel
+    without the hyperparameter advantage of the exact-prior arms.  For
+    phi = identity it is BlackBox-GP itself, so that prior channel is zero."""
+
+    name = "induced_mle"
+
+    def fit(self, X, H, y):
+        super().fit(X, H, self.problem.phi_inv(y))
+
+    def sample_f(self, Xc):
+        return self.problem.phi(super().sample_f(Xc))
+
+
 def make_arm(name, problem, seed):
     if name == "direct":
         return DirectArm(problem)
+    if name == "induced_mle":
+        assert problem.noise_rel == 0, "induced_mle needs noiseless y (phi^{-1}(y) = a'H)"
+        return InducedMLEArm(problem)
     if name == "composite":
         return GaussianArm(problem, "H")
     if problem.noise_rel > 0:

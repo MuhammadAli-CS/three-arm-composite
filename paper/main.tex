@@ -180,7 +180,7 @@ Each experiment is tied to one statement in Section~\ref{sec:theory}. Table~\ref
 & Experiment & Supports & Result \\
 \midrule
 S1 & Exact posteriors, 40 designs per row & Thm~\ref{thm:suff}, \ref{thm:gauss}, Prop~\ref{prop:sym} & Predicted zeros hold to KL $10^{-14}$; gaps grow with the violation. \\
-S2 & BO with (C) holding ($\varphi=\mathrm{id},\exp$, soft $\tau=0.3$) & Cor~\ref{cor:runs} & Induced and Composite take the same 30 points in 10/10 seeds (to $3\times10^{-7}$). Composite still beats BlackBox-GP by 1.1--2.6 decades of regret, an upper bound on the prior channel (Induced is given the true kernel). \\
+S2 & BO with (C) holding ($\varphi=\mathrm{id},\exp$, soft $\tau=0.3$) & Cor~\ref{cor:runs} & Induced and Composite take the same 30 points in 10/10 seeds (to $3\times10^{-7}$). With hyperparameters fitted on both sides, knowing $g$ is worth $0$ (identity, exactly), $+1.46$ ($\exp$) and $+1.31$ (soft) decades of regret. \\
 S3 & Lengthscale ratio $r$, $g=y_1+y_2$ & Thm~\ref{thm:gauss}, mechanism (ii) & Information gap $+0.59\pm0.22$ decades at $r=2$, for an affine $g$. \\
 S4 & Soft constraint, $\tau=3\to0.1$, 1\% noise & Prop~\ref{prop:noise} & Gap rises from $+0.08$ to $+2.02\pm0.47$ decades as $\tau$ shrinks. \\
 S5 & Constraint grid, 1--3 constraints, 1\% and 0.2\% feasible & rare feasibility & Composite finds a feasible point in 90--100\% of runs vs.\ 0--74\% for BlackBox-GP and a GP classifier. \\
@@ -190,30 +190,31 @@ S8 & Same, 20\% feasible & competition alone & $\Delta$nAUC $+0.065$ to $+0.148$
 S9 & Optimum outside vs.\ inside the feasible set, pass rate fixed at 20\% and 50\% & Prop~\ref{prop:bind}, binding & Information channel $+0.12\to+0.07$ (20\%) and $+0.08\to+0.02$ (50\%) as the constraint goes slack; total gain $\approx+0.09$ unless passing is common and the constraint slack ($+0.054$). \\
 \bottomrule
 \end{tabular}
-\caption{Synthetic experiments. S1--S4 use exact, correctly specified priors; S5--S8 use fitted GPs; S9 uses both.}
+\caption{Synthetic experiments. S1--S4 use exact, correctly specified priors (S2 also with fitted hyperparameters); S5--S8 use fitted GPs; S9 uses both.}
 \label{tab:synth}
 \end{table}
 
 \subsection{Checks of the theory (S1--S4)}
-Where the condition holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate identical points. One implementation detail matters: the numerical jitter must itself be separable ($\epsilon B\otimes I$); otherwise the runs drift apart after about 10 iterations, which is Corollary~\ref{cor:runs}'s noise condition appearing as a numerical artifact. Composite still beats BlackBox-GP by 1.1--2.6 decades in this regime, so the prior channel alone can be large. This figure is an upper bound: Composite and Induced are given the generator's true kernel while BlackBox-GP fits its own by maximum likelihood, and on a separate identity control that asymmetry alone is worth $+0.41\pm0.26$ decades. \pending{rerun S2 with all three arms on fitted hyperparameters.}
+Where the condition holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate identical points. One implementation detail matters: the numerical jitter must itself be separable ($\epsilon B\otimes I$); otherwise the runs drift apart after about 10 iterations, which is Corollary~\ref{cor:runs}'s noise condition appearing as a numerical artifact. The prior channel needs a fair comparison: the exact-prior arms are given the generator's kernel, while BlackBox-GP fits its own by maximum likelihood. For a bijective $\varphi$, BlackBox-Induced with fitted hyperparameters is a GP fitted to $\varphi^{-1}(y)$ by maximum likelihood, exactly as BlackBox-GP is fitted to $y$, with samples pushed through $\varphi$. With both sides fitted, knowing $g$ is worth exactly nothing for $\varphi=\mathrm{id}$ (the two models coincide and take the same points in 10/10 seeds), $+1.46\pm0.38$ decades for $\varphi=\exp$ and $+1.31\pm0.33$ for the soft constraint (Table~\ref{tab:bo}). Knowing the kernel on top is worth a further $+1.14$, $+1.09$ and $+0.51$ decades, so the exact-prior column overstates the prior channel by about that much. The prior channel alone can therefore be large, but only when $g$ is nonlinear.
 
 Breaking separability with independent intermediates at lengthscale ratio $r=2$ opens a gap of $+0.59\pm0.22$ decades, although $g$ is a plain sum. For the logistic soft constraint, the gap grows monotonically as $\tau$ shrinks, from $+0.08\pm0.33$ at $\tau=3$ to $+2.02\pm0.47$ at $\tau=0.1$, matching the posterior-variance ratio (1.07 at $\tau=3$ against 150--170 for $\tau\le0.1$).
 
 \begin{table}[h]
 \centering\small
-\begin{tabular}{lrrrrr}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrr}
 \toprule
-Condition & BlackBox-GP & Induced & Composite & observe $h$ & prior \\
+Condition & BlackBox-GP & Induced (fit) & Induced & Composite & observe $h$ & prior (fit) & prior (exact) \\
 \midrule
-Separable, $\varphi=\mathrm{id}$ & $-1.61$ & $-2.75$ & $-2.75$ & $-0.00\pm0.00$ & $+1.14\pm0.34$ \\
-Separable, $\varphi=\exp$ & $-2.22$ & $-4.77$ & $-4.77$ & $+0.00\pm0.00$ & $+2.55\pm0.48$ \\
-Separable, soft $\tau=0.3$ & $-2.96$ & $-4.79$ & $-4.79$ & $+0.00\pm0.00$ & $+1.82\pm0.39$ \\
-Independent, $r=2$ & $-1.84$ & $-2.20$ & $-2.78$ & $+0.59\pm0.22$ & $+0.36\pm0.18$ \\
-Soft, $\tau=1$, noisy & $-3.59$ & $-3.16$ & $-4.09$ & $+0.93\pm0.23$ & $-0.42\pm0.28$ \\
-Soft, $\tau=0.1$, noisy & $-3.53$ & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & $+1.08\pm0.63$ \\
+Separable, $\varphi=\mathrm{id}$ & $-1.61$ & $-1.61$ & $-2.75$ & $-2.75$ & $-0.00\pm0.00$ & $+0.00\pm0.00$ & $+1.14\pm0.34$ \\
+Separable, $\varphi=\exp$ & $-2.22$ & $-3.68$ & $-4.77$ & $-4.77$ & $+0.00\pm0.00$ & $+1.46\pm0.38$ & $+2.55\pm0.48$ \\
+Separable, soft $\tau=0.3$ & $-2.96$ & $-4.28$ & $-4.79$ & $-4.79$ & $+0.00\pm0.00$ & $+1.31\pm0.33$ & $+1.82\pm0.39$ \\
+Independent, $r=2$ & $-1.84$ & -- & $-2.20$ & $-2.78$ & $+0.59\pm0.22$ & -- & $+0.36\pm0.18$ \\
+Soft, $\tau=1$, noisy & $-3.59$ & -- & $-3.16$ & $-4.09$ & $+0.93\pm0.23$ & -- & $-0.42\pm0.28$ \\
+Soft, $\tau=0.1$, noisy & $-3.53$ & -- & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & -- & $+1.08\pm0.63$ \\
 \bottomrule
-\end{tabular}
-\caption{Mean final $\log_{10}$ regret and paired differences (selected rows; full table in the appendix). ``observe $h$'' is Induced minus Composite; ``prior'' is BlackBox-GP minus Induced. Positive favors the richer model.}
+\end{tabular}}
+\caption{Mean final $\log_{10}$ regret and paired differences (selected rows; full table in the appendix). ``observe $h$'' is Induced minus Composite. ``Prior (exact)'' is BlackBox-GP minus Induced with the generator's kernel; ``prior (fit)'' is BlackBox-GP minus Induced with hyperparameters fitted by maximum likelihood, as BlackBox-GP's are (separable rows, where $\varphi$ is a bijection). Positive favors the richer model; 10 seeds.}
 \label{tab:bo}
 \end{table}
 
@@ -346,7 +347,7 @@ The manufacturing and process benchmarks above (injection molding, barrier coati
 \item Weigh the cost: $m$ GP fits instead of one (0.7 vs.\ 0.2\,s per run on shampoo, 4.3 vs.\ 0.5\,s on warehouse), and every intermediate must be measured.
 \end{enumerate}
 
-\paragraph{Prior versus information.} Inside the region where observing $h$ cannot help, Composite can still beat a direct GP by orders of magnitude through the prior (Table~\ref{tab:bo}). ``When does BOCF beat direct BO'' therefore needs both channels.
+\paragraph{Prior versus information.} Inside the region where observing $h$ cannot help, Composite can still beat a direct GP through the prior: by $1.3$--$1.5$ decades of regret for a nonlinear bijection, with both models fitting their hyperparameters, and not at all for $\varphi=\mathrm{id}$ (Table~\ref{tab:bo}). ``When does BOCF beat direct BO'' therefore needs both channels.
 
 \paragraph{Competition is not the mechanism.} Making performance and the checks compete makes the problem harder for every method but leaves the gap unchanged (S7, S8). The benchmark correlation with $\rho$ arises because $\rho\ge0$ usually means a gate that never binds.
 
@@ -795,7 +796,7 @@ Never fails (truth 0), 96 pairs & $-0.001\pm0.002$ & -- & -- \\
 \label{tab:null}
 \end{table}
 
-On the null the gap per function draw ranges from $-0.005$ to $+0.004$ and shows no trend in design clustering (slope on mean nearest-neighbour distance $+0.003\pm0.009$ over 0.25--1.10 lengthscales). The rerun of the S9 conditions reproduces the stored traces exactly. The heavier sampler raises BlackBox-Induced slightly and equally in both conditions, so the binding $-$ slack contrast survives and the levels carry a caveat of about $0.02$. At 50\% feasible only the default sampler was run (contrast $+0.060\pm0.019$). Two limits remain. The prior channel (Induced $-$ BlackBox-GP) gives Induced the generator's kernel while BlackBox-GP fits its own, so it is an upper bound on the value of knowing $g$. And S6 was not rerun under this control, although it uses the same sampler.
+On the null the gap per function draw ranges from $-0.005$ to $+0.004$ and shows no trend in design clustering (slope on mean nearest-neighbour distance $+0.003\pm0.009$ over 0.25--1.10 lengthscales). The rerun of the S9 conditions reproduces the stored traces exactly. The heavier sampler raises BlackBox-Induced slightly and equally in both conditions, so the binding $-$ slack contrast survives and the levels carry a caveat of about $0.02$. At 50\% feasible only the default sampler was run (contrast $+0.060\pm0.019$). Two limits remain. In S9 the prior channel (Induced $-$ BlackBox-GP) gives Induced the generator's kernel while BlackBox-GP fits its own, so it is an upper bound on the value of knowing $g$; S2 shows this advantage is worth $0.5$--$1.1$ decades of final regret there. And S6 was not rerun under this control, although it uses the same sampler.
 
 \section{Full tables}
 \todo{Exact-posterior Table 1 and full BO Table 3 from PR 2; constraint grid, GP classifier and Induced summaries from PR 3; Table 4 of the gated-objectives draft.}
