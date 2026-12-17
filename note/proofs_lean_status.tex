@@ -1,0 +1,41 @@
+The file \texttt{lean/Leanproj/Props.lean} is checked by Lean~4.37 with
+Mathlib (commit \texttt{44f637c}, 17 December 2026). It contains no \texttt{sorry} and adds
+no axioms: \texttt{\#print axioms} reports only Lean's three standard ones
+(\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). To check it
+yourself: install Lean, run \texttt{lake exe cache get} and \texttt{lake build}
+in \texttt{lean/}. Theorem~1's Lean statement assumes $\varphi$ injective on the whole space, not only on a full-measure set.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{2.6cm}p{5.6cm}p{6.6cm}@{}}
+\toprule
+Result & Machine-checked in Lean & Assumed (standard, cited, not in Mathlib) \\
+\midrule
+Lemma A & \texttt{tower\_of\_measurable\_version}: the whole lemma. & -- \\
+Lemma B & -- & $\pi$--$\lambda$ upgrade from events to laws (routine). \\
+Theorem 1 ($\Leftarrow$) & \texttt{comap\_comp\_embedding} (Lusin--Souslin step: $\sigma(F)=\sigma(T(H))$ for a Borel injection $\varphi$, here injective on the whole space); \texttt{thm1\_sufficient}: (C) in its conditional-expectation form implies equal posteriors. & Equivalence of (C) with ``$\Prob(T'\in B\mid H)=\Prob(T'\in B\mid T(H))$'' (Kallenberg 6.6); injectivity only on a set $S$ of full measure. \\
+Theorem 1 ($\Rightarrow$) & -- & Same ingredients, in reverse. \\
+Corollary (BO runs) & -- & Regular conditional distributions over a countable candidate set; the induction is elementary. \\
+Theorem 2(a) & -- & Gaussian conditioning (G1)--(G3). \\
+Theorem 2(b) & \texttt{kriging\_residual\_uncorrelated}: $k(x,x_j)-\sum_iw_i(x)k(x_i,x_j)=0$. & (G2): uncorrelated Gaussian blocks are independent. \\
+Prop.\ symmetry & \texttt{group\_average\_invariant}: $\bar\psi\circ\gamma=\bar\psi$. & Lusin--Novikov selection. \\
+Prop.\ noise & -- & Sum of independent Gaussians; Fisher information of a Gaussian location model. \\
+Prop.\ 3 (i) & \texttt{blind\_sequence}: the whole statement, for any deterministic policy. & Randomised policies: apply it for each fixed $U$. \\
+Prop.\ 3 (ii) & \texttt{prob\_first\_pass\_le} (union bound), \texttt{lintegral\_ge\_sum\_tail}, \texttt{arith\_bound}, \texttt{expected\_first\_pass\_ge}: the whole chain from $\Prob(T\le t)\le t\bar p$ to $\E[T]\ge1/(2\bar p)$. & Conditioning on $U$ (Fubini). \\
+Prop.\ 4 (i) & \texttt{pos\_part\_gate\_min}, \texttt{ei\_gate\_factor}: the EI identity. & The mixture form of the two posteriors (from independence of $h_0,h_1$). \\
+Prop.\ 4 (ii) & \texttt{qF\_eq\_condExp\_qH}, \texttt{channel\_closes\_when\_sure}: the whole statement. & -- \\
+Prop.\ 4 (iii) & -- & Gaussian conditioning (G1). \\
+Lemma (cEI) & \texttt{pos\_part\_gate\_max}, \texttt{ei\_gate\_factor}: the whole lemma. & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent\textbf{What this buys.} Every step that is specific to this paper
+(the tower argument, the factorisation through an injection, the blind
+sequence, the bound on $\E[T]$, the EI factorisation and the new bound in
+Proposition~4) is machine-checked. What is not checked are classical theorems
+of probability and descriptive set theory that Mathlib does not yet contain in
+the form needed: Gaussian conditioning, Lusin--Novikov, and the conditional
+independence characterisation. Formalising Gaussian conditioning for
+multi-output GPs would be a project of its own (weeks, not days); we do not
+recommend it before the January deadline.
