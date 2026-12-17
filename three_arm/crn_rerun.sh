@@ -12,3 +12,11 @@ $B --maps bind_I1_r20_slack bind_I1_r20_in bind_I1_r20_out bind_I1_r50_slack bin
 # 2. competing objective at 20% feasible (budget 40)
 $B --maps obj_I1_r20_full_c0 obj_I1_r20_full_c0.5 obj_I1_r20_full_c0.8 obj_I3_r20_full_c0 obj_I3_r20_full_c0.5 obj_I3_r20_full_c0.8 \
    --draws 0 1 2 3 --seeds 5 --budget 40 $A --out results/constraints_obj20_crn
+# 3. competing objective at 1% feasible (budget 60, as results/constraints_obj)
+$B --maps obj_I1_r1_full_c0 obj_I1_r1_full_c0.5 obj_I1_r1_full_c0.8 obj_I3_r1_full_c0 obj_I3_r1_full_c0.5 obj_I3_r1_full_c0.8 \
+   --draws 0 1 2 3 --seeds 5 --budget 60 $A --out results/constraints_obj_crn
+# 4. hard-gate grid (as three_arm/constraints_grid.sh; budget 40 at 1%, 60 at 0.2%)
+$B --maps feas_I1_r1_full feas_I2_r1_full feas_I2_r1_sub feas_I3_r1_full feas_I3_r1_sub \
+   --draws 0 1 2 3 --seeds 5 --budget 40 $A --out results/constraints_crn
+$B --maps feas_I1_r0.2_full feas_I2_r0.2_full feas_I2_r0.2_sub feas_I3_r0.2_full feas_I3_r0.2_sub \
+   --draws 0 1 2 3 --seeds 5 --budget 60 $A --out results/constraints_crn

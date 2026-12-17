@@ -21,7 +21,7 @@ Theorem 2(b) & \texttt{kriging\_residual\_uncorrelated}: $k(x,x_j)-\sum_iw_i(x)k
 Prop.\ symmetry & \texttt{group\_average\_invariant}: $\bar\psi\circ\gamma=\bar\psi$. & Lusin--Novikov selection. \\
 Prop.\ noise & -- & Sum of independent Gaussians; Fisher information of a Gaussian location model. \\
 Prop.\ 3 (i) & \texttt{blind\_sequence}: the whole statement, for any deterministic policy. & Randomised policies: apply it for each fixed $U$. \\
-Prop.\ 3 (ii) & \texttt{prob\_first\_pass\_le} (union bound), \texttt{lintegral\_ge\_sum\_tail}, \texttt{arith\_bound}, \texttt{expected\_first\_pass\_ge}: the whole chain from $\Prob(T\le t)\le t\bar p$ to $\E[T]\ge1/(2\bar p)$. & Conditioning on $U$ (Fubini). \\
+Prop.\ 3 (ii) & \texttt{prob\_first\_pass\_le} (union bound), \texttt{lintegral\_ge\_sum\_tail}, \texttt{arith\_bound}, \texttt{expected\_first\_pass\_ge}, \texttt{arith\_bound\_floor}, \texttt{expected\_first\_pass\_ge\_floor}: the whole chain from $\Prob(T\le t)\le t\bar p$ to $\E[T]\ge\frac12(1+\lfloor1/\bar p\rfloor)\ge1/(2\bar p)$. & Conditioning on $U$ (Fubini). \\
 Prop.\ 4 (i) & \texttt{pos\_part\_gate\_min}, \texttt{ei\_gate\_factor}: the EI identity. & The mixture form of the two posteriors (from independence of $h_0,h_1$). \\
 Prop.\ 4 (ii) & \texttt{qF\_eq\_condExp\_qH}, \texttt{channel\_closes\_when\_sure}: the whole statement. & -- \\
 Prop.\ 4 (iii) & -- & Gaussian conditioning (G1). \\

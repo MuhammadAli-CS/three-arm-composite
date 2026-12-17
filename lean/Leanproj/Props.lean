@@ -248,6 +248,56 @@ theorem expected_first_pass_ge [IsProbabilityMeasure μ] (T : Ω → ℕ) (hT : 
     _ ≤ ∑ t ∈ range (N + 1), μ {ω | t < T ω} := sum_le_sum (fun t _ => htail t)
     _ ≤ ∫⁻ ω, (T ω : ℝ≥0∞) ∂μ := lintegral_ge_sum_tail T hT _
 
+/-- Arithmetic step, sharp form: with `N = ⌊1/p⌋`, `∑_{t ≤ N} (1 - t p) ≥ (N+1)/2`. -/
+theorem arith_bound_floor (p : ℝ) (hp0 : 0 < p) :
+    ((⌊1 / p⌋₊ : ℝ) + 1) / 2 ≤ ∑ t ∈ range (⌊1 / p⌋₊ + 1), (1 - (t : ℝ) * p) := by
+  set N := ⌊1 / p⌋₊ with hN
+  have hNle : (N : ℝ) ≤ 1 / p := Nat.floor_le (by positivity)
+  have hpN : p * N ≤ 1 := by
+    have := mul_le_mul_of_nonneg_left hNle hp0.le
+    rwa [mul_one_div_cancel hp0.ne'] at this
+  have hsum : ∑ t ∈ range (N + 1), (1 - (t : ℝ) * p)
+      = (N + 1) - p * ((N : ℝ) * (N + 1) / 2) := by
+    rw [sum_sub_distrib, sum_const, card_range, ← sum_mul]
+    have hcast : (∑ t ∈ range (N + 1), (t : ℝ)) = (N : ℝ) * (N + 1) / 2 := by
+      clear hNle hpN hN
+      induction N with
+      | zero => simp
+      | succ k ih => rw [sum_range_succ, ih]; push_cast; ring
+    rw [hcast]; simp [nsmul_eq_mul]; ring
+  rw [hsum]
+  have hN1 : (0 : ℝ) ≤ (N : ℝ) + 1 := by positivity
+  nlinarith [mul_le_mul_of_nonneg_right hpN hN1]
+
+/-- **Proposition 3(ii), sharp form** stated in the paper:
+`E[T] ≥ (1 + ⌊1/p⌋)/2` (which is `≥ 1/(2p)` by `arith_bound`). -/
+theorem expected_first_pass_ge_floor [IsProbabilityMeasure μ] (T : Ω → ℕ) (hT : Measurable T)
+    (p : ℝ) (hp0 : 0 < p)
+    (hbound : ∀ t : ℕ, μ {ω | T ω ≤ t} ≤ ENNReal.ofReal (t * p)) :
+    ENNReal.ofReal (((⌊1 / p⌋₊ : ℝ) + 1) / 2) ≤ ∫⁻ ω, (T ω : ℝ≥0∞) ∂μ := by
+  set N := ⌊1 / p⌋₊
+  have htail : ∀ t : ℕ, ENNReal.ofReal (1 - t * p) ≤ μ {ω | t < T ω} := by
+    intro t
+    have hc : {ω | t < T ω} = {ω | T ω ≤ t}ᶜ := by ext ω; simp
+    have hm : MeasurableSet {ω | T ω ≤ t} := hT (measurableSet_Iic (a := t))
+    rw [hc, prob_compl_eq_one_sub hm]
+    have hb := hbound t
+    rw [ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_one]
+    exact tsub_le_tsub_left hb 1
+  calc ENNReal.ofReal (((N : ℝ) + 1) / 2)
+      ≤ ENNReal.ofReal (∑ t ∈ range (N + 1), (1 - (t : ℝ) * p)) :=
+        ENNReal.ofReal_le_ofReal (arith_bound_floor p hp0)
+    _ = ∑ t ∈ range (N + 1), ENNReal.ofReal (1 - (t : ℝ) * p) := by
+        refine ENNReal.ofReal_sum_of_nonneg (fun t ht => ?_)
+        have htN : (t : ℝ) ≤ N := by exact_mod_cast Nat.lt_succ_iff.mp (mem_range.mp ht)
+        have hNp : (N : ℝ) * p ≤ 1 := by
+          have := mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity : (0:ℝ) ≤ 1 / p)) hp0.le
+          rw [one_div, inv_mul_cancel₀ hp0.ne'] at this
+          simpa [N, one_div] using this
+        nlinarith
+    _ ≤ ∑ t ∈ range (N + 1), μ {ω | t < T ω} := sum_le_sum (fun t _ => htail t)
+    _ ≤ ∫⁻ ω, (T ω : ℝ≥0∞) ∂μ := lintegral_ge_sum_tail T hT _
+
 end Rare
 
 /-! ## Proposition 4 and Lemma (Composite EI = cEI) -/
@@ -355,6 +405,7 @@ end CompositeProps
 #print axioms CompositeProps.blind_sequence
 #print axioms CompositeProps.prob_first_pass_le
 #print axioms CompositeProps.expected_first_pass_ge
+#print axioms CompositeProps.expected_first_pass_ge_floor
 #print axioms CompositeProps.pos_part_gate_max
 #print axioms CompositeProps.pos_part_gate_min
 #print axioms CompositeProps.ei_gate_factor

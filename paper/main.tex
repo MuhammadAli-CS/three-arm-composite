@@ -24,7 +24,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{\small\textcolor{red!70!black}{Working draft, 9 December 2026 --- not for circulation}}
+\lhead{\small\textcolor{red!70!black}{Working draft, 17 December 2026 --- not for circulation}}
 \rhead{\small ICML 2027 submission draft}
 \cfoot{\thepage}
 
@@ -54,7 +54,7 @@
 \thispagestyle{fancy}
 
 \begin{abstract}
-Expensive experiments often return several intermediate measurements $h(x)$ and report one score $f(x)=g(h(x))$ through a known rule $g$, such as a pass/fail gate, a target distance or a worst-case sensor. Composite Bayesian optimization models $h$ and applies $g$, but it fits more models than a direct Gaussian process (GP) on $f$, so practitioners need to know when it pays. We separate its gain into a \emph{prior channel}, from knowing $g$, and an \emph{information channel}, from observing $h$. We prove that the information channel is exactly zero whenever a statistic of $h$ through which $g$ factors injectively is conditionally sufficient for its own future. For GP priors this reduces to a checkable covariance condition that holds under separable covariance and fails when each intermediate gets its own GP. The condition also fails for gates that fold many responses onto one score and, under noise, for saturating rules. Controlled synthetic experiments confirm each case. On gated objectives they show that the gain comes from rare feasibility and from constraints that bind at the optimum, not from correlation between performance and the checks. The two effects act as substitutes: moving only the constraint at a fixed pass rate, binding sets the size of the information channel, and the total gain drops only when passing is common \emph{and} the constraint is slack. On ten engineering benchmarks, Composite found better designs sooner on all six problems whose checks bind at the optimum (normalized gain $+0.05$ to $+0.20$, 28--30 wins of 30), and gained little on the three where passing is common and 72.5--100\% of the best designs already pass. \pending{one sentence on the inverse-problem and new benchmarks once they run.}
+Expensive experiments often return several intermediate measurements $h(x)$ and report one score $f(x)=g(h(x))$ through a known rule $g$, such as a pass/fail gate, a target distance or a worst-case sensor. Composite Bayesian optimization models $h$ and applies $g$, but it fits more models than a direct Gaussian process (GP) on $f$, so practitioners need to know when it pays. We separate its gain into a \emph{prior channel}, from knowing $g$, and an \emph{information channel}, from observing $h$. We prove that the information channel is exactly zero whenever a statistic of $h$ through which $g$ factors injectively is conditionally sufficient for its own future. For GP priors this reduces to a checkable covariance condition that holds under separable covariance and fails when each intermediate gets its own GP. The condition also fails for gates that fold many responses onto one score and, under noise, for saturating rules. Controlled synthetic experiments confirm each case. On gated objectives they show that the gain comes from rare feasibility and from constraints that bind at the optimum, not from correlation between performance and the checks. The two effects act as substitutes: moving only the constraint at a fixed pass rate, binding sets the size of the information channel, and the total gain is smallest when passing is common \emph{and} the constraint is slack. On ten engineering benchmarks, Composite found better designs sooner on all six problems whose checks bind at the optimum (normalized gain $+0.05$ to $+0.20$, 28--30 wins of 30), and gained little on the three where passing is common and 72.5--100\% of the best designs already pass. \pending{one sentence on the inverse-problem and new benchmarks once they run.}
 \end{abstract}
 
 %=====================================================
@@ -103,7 +103,7 @@ Composite & GP on $h$ & $H$ & information channel (vs.\ Induced) \\
 \paragraph{Gated objectives.} A gated objective has the form $g(h)=Q(h)\cdot\mathbf 1\{c_k(h)\le a_k\ \forall k\}$. We tag each problem by how $g$ hides information: M1, flat at the optimum (a target); M2, flat on the way to the optimum (a gate); M3, saturating (a product of logistic pass probabilities); M4, aggregating (a maximum or grade rule).
 
 \begin{remark}
-For $g=Q\,\mathbf 1\{C\}$ with independent GPs and incumbent $b\ge 0$, $\E[(Q\mathbf 1\{C\}-b)^+]=P(C)\,\E[(Q-b)^+]$. So once a design passes, Composite's MC-EI equals constrained EI \cite{Gardner et al.\ 2014; Gelbart et al.\ 2014}. Constrained EI is the single-threshold special case of Composite, not a missing baseline.
+For $g=Q\,\mathbf 1\{C\}$ with independent GPs, $Q$ and the checks defining $C$ computed from disjoint intermediates, and incumbent $b\ge 0$, $\E[(Q\mathbf 1\{C\}-b)^+]=P(C)\,\E[(Q-b)^+]$. So once a design passes, Composite's MC-EI equals constrained EI \cite{Gardner et al.\ 2014; Gelbart et al.\ 2014}. Constrained EI is the single-threshold special case of Composite, not a missing baseline.
 \end{remark}
 
 \paragraph{Related work.} Composite BO \cite{Astudillo \& Frazier 2019; Uhrenholt \& Jensen 2019}; BO of function networks \cite{Astudillo \& Frazier 2021}; constrained BO and constrained EI \cite{Gardner et al.\ 2014; Gelbart et al.\ 2014}; GP classifiers for feasibility; multi-output and separable (intrinsic coregionalization) kernels \cite{\'Alvarez et al.\ 2012}; grey-box BO in chemistry and materials. \todo{verify every citation; this list is from memory.}
@@ -158,12 +158,12 @@ For the constrained problem, minimize $h_0$ subject to $h_1\le a$, with $f=h_0$ 
 Suppose every history point passes (an event of positive probability). Then for every $x'$:
 (i) the two posteriors of $f(x')$ are $(1-q)\,\Law(h_0(x')\mid H_0)+q\,\delta_M$ with $q=q_H$ or $q_F$, so they are at total variation $|q_H-q_F|$, and $\mathrm{EI}_H(x')-\mathrm{EI}_F(x')=(q_F-q_H)\,\mathrm{EI}_0(x')$;
 (ii) $q_F=\E[q_H\mid F]$, and $\E\big[|q_H-q_F|\,\big|\,F\big]\le2\min\{q_F,1-q_F\}$;
-(iii) if $h_1$ is a GP, $\Cov(h_1(x'),H_1)\neq0$ and the posterior variance of $h_1(x')$ is positive, then $q_H(x')\ne q_F(x')$ with positive probability.
+(iii) if $h_1$ is a GP with $k_1(X,X)$ nonsingular, $\Cov(h_1(x'),H_1)\neq0$ and the posterior variance of $h_1(x')$ is positive, then $q_H(x')\ne q_F(x')$ with positive probability.
 \end{proposition}
 
 By (ii), wherever BlackBox-Induced alone is confident that $x'$ passes or fails, the two models agree on average, and by Markov's inequality with high probability. The information channel is therefore open only where the model is unsure whether $x'$ passes. If the optimum is interior and the constraint is slack around it, the channel closes where EI is largest; if the constraint binds, the optimum sits where it stays open. This is a mechanism, not a theorem: how long $q$ stays away from $0$ near a binding optimum depends on how fast the posterior resolves the boundary. Section~\ref{sec:synthetic} tests it with the pass rate held fixed.
 
-\paragraph{Machine-checked proofs.} The steps specific to this paper (the tower argument and the factorization in Theorem~\ref{thm:suff}, the kriging identity behind Theorem~\ref{thm:gauss}(b), Proposition~\ref{prop:rare}(i)--(ii), the EI identity and part (ii) of Proposition~\ref{prop:bind}) are verified in Lean~4 with Mathlib; classical facts such as Gaussian conditioning are cited. \todo{decide whether to mention this; code in \texttt{lean/}.}
+\paragraph{Machine-checked proofs.} The steps specific to this paper (the tower argument and the factorization in Theorem~\ref{thm:suff}, the kriging identity behind Theorem~\ref{thm:gauss}(b), Proposition~\ref{prop:rare}(i)--(ii), the EI identity and part (ii) of Proposition~\ref{prop:bind}) are verified in Lean~4 with Mathlib, with no unproved steps and no added axioms. Classical facts such as Gaussian conditioning, the Lusin--Novikov selection theorem and the characterization of conditional independence are cited, and the Lean version of Theorem~\ref{thm:suff} assumes $\varphi$ injective everywhere rather than on a set of full measure. \todo{decide whether to mention this; code in \texttt{lean/}.}
 
 \todo{Function networks (Poompol): apply (C) node by node, if in scope.}
 
@@ -218,7 +218,7 @@ Soft, $\tau=0.1$, noisy & $-3.53$ & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & $+1.08\
 \end{table}
 
 \subsection{Rare feasibility (S5, S6)}
-With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point far sooner than BlackBox-GP or a Laplace GP classifier (Figure~\ref{fig:hard}); the classifier does no better than the GP on $f$. Splitting the gain with BlackBox-Induced ($I=1$, 1\% feasible, 29 pairs) shows that knowing $g$ contributes nothing measurable (time to first feasible $-2.2\pm3.7$ evaluations) while observing $h$ contributes $+22.5\pm3.1$ evaluations and 7.0 decades of final regret. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers final regret by about one decade. \pending{BlackBox-Induced here is the MCMC latent arm (elliptical slice sampling), which showed an additive bias of $+0.41\pm0.13$ decades on a zero-truth identity control (README, open problem 1). Validate it on a never-failing gate, where Composite and Induced must agree, before quoting the split.}
+With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point far sooner than BlackBox-GP or a Laplace GP classifier (Figure~\ref{fig:hard}); the classifier does no better than the GP on $f$. Splitting the gain with BlackBox-Induced ($I=1$, 1\% feasible, 29 pairs) shows that knowing $g$ contributes nothing measurable (time to first feasible $-2.2\pm3.7$ evaluations) while observing $h$ contributes $+22.4\pm3.1$ evaluations and $7.0\pm1.3$ decades of final regret. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers final regret by about one decade. BlackBox-Induced is computed by MCMC (elliptical slice sampling on the latent $h$). On a gate that never fails, where Composite and BlackBox-Induced must agree, the sampler shows no bias: Composite $-$ Induced $=-0.001\pm0.002$ nAUC over 96 paired runs, with no trend in how clustered the design is (Appendix~\ref{app:null}). That control uses the S9 setting; S6 uses the same sampler and settings, and its split ($+22$ of $40$ evaluations) is far larger than any sampler effect we measured.
 
 \begin{figure}[t]
 \centering
@@ -256,7 +256,9 @@ $I=3$, $c=0.8$ & $-0.86$ & 20 & 1.00 / 1.00 & -- & $+0.109\pm0.036$ & 17/20 \\
 \label{tab:comp}
 \end{table}
 
-At 1\% feasible the gain is $+0.29$ to $+0.44$ nAUC at every competition level, including the $c=0$ control: finding the feasible set is most of the work. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.07$ to $+0.15$, 12--17 wins of 20) and again shows no trend in $c$. Competition makes the problem harder for every method without changing the gap. \paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. The information channel follows binding as Proposition~\ref{prop:bind} predicts: Composite beats BlackBox-Induced by $+0.121$ (outside) against $+0.065$ (slack) at 20\% feasible, difference $+0.056\pm0.023$, and by $+0.084$ against $+0.024$ at 50\%, difference $+0.060\pm0.019$. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$), and at 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack ($+0.042\pm0.027$). Rare feasibility and binding are substitutes: the gain stays near $+0.09$ if either holds, and drops only when passing is common and the constraint is slack. \pending{The information and prior columns use the same MCMC Induced arm as S6; the total column (fitted Composite vs.\ BlackBox-GP) does not. The binding-minus-slack contrasts are paired and cancel a constant bias, but not one that varies with the design; run the never-failing-gate control.}
+At 1\% feasible the gain is $+0.29$ to $+0.44$ nAUC at every competition level, including the $c=0$ control: finding the feasible set is most of the work. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.07$ to $+0.15$, 12--17 wins of 20) and again shows no trend in $c$. Competition makes the problem harder for every method without changing the gap. \paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. The information channel follows binding as Proposition~\ref{prop:bind} predicts. The paired contrast is the result: Composite's lead over BlackBox-Induced is larger by $+0.056\pm0.023$ nAUC when the constraint binds than when it is slack at 20\% feasible, and by $+0.060\pm0.019$ at 50\%. The levels behind these contrasts are $+0.121$ (outside) against $+0.065$ (slack) at 20\%, and $+0.084$ against $+0.024$ at 50\%. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore about the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$). At 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack; that difference, $+0.042\pm0.027$, is suggestive rather than significant. Rare feasibility and binding therefore act as substitutes: the gain stays near $+0.09$ if either holds, and is smallest when passing is common and the constraint is slack.
+
+\paragraph{Sampler check.} The information and prior columns of Table~\ref{tab:bind} use BlackBox-Induced computed by MCMC. On the never-failing gate of Section~\ref{sec:synthetic} (S6 paragraph), the Composite $-$ Induced gap is $-0.001\pm0.002$, so the sampler adds no measurable bias where $h$ is recoverable from $y$. On the gated problems a heavier sampler (twice the chains, three times the burn-in, six times the thinning) raises BlackBox-Induced by $0.01$--$0.02$ nAUC (within noise) in the binding and slack conditions alike: the binding $-$ slack contrast at 20\% becomes $+0.048\pm0.025$, and the information-channel levels may be about $0.02$ lower than reported. The total column does not use MCMC (Appendix~\ref{app:null}).
 
 \begin{table}[h]
 \centering\small
@@ -742,7 +744,7 @@ gives $\le2(1-q_F)$.
 
 (iii) By (G1), $q_H(x')=\Phi\bigl((\mu(x')-a)/s(x')\bigr)$ with
 $\mu(x')=m_1(x')+w^\top(H_1-m_1(X))$, $w=k_1(X,X)^{-1}\Cov(H_1,h_1(x'))\ne0$
-and $s(x')>0$ deterministic. So $q_H$ is a strictly increasing function of
+and $s(x')>0$ deterministic ($k_1(X,X)$ is nonsingular by assumption, and $w\ne0$ because $\Cov(H_1,h_1(x'))\ne0$). So $q_H$ is a strictly increasing function of
 $w^\top H_1$. On $\mathsf A$, $q_F$ is the constant
 $\Prob(h_1(x')>a\mid\mathsf A)$ by (B1). Given $\mathsf A$, $H_1$ has the
 prior density restricted to the orthant $(-\infty,a]^n$, which is positive on
@@ -769,6 +771,28 @@ $b\ge0$. Take expectations and use independence.
 \section{Benchmark formulations}
 \label{app:bench}
 \todo{Move Appendix A of the gated-objectives draft: decision variables, intermediate responses and score rules for all ten benchmarks, plus the variants.}
+
+\section{Sampler control for BlackBox-Induced}
+\label{app:null}
+BlackBox-Induced conditions the prior on $h$ on the observed scores only, which has no closed form for a gate, so we sample the latent $h$ at the evaluated points by elliptical slice sampling (2 chains, burn-in 500 then 150 per refit, 200 kept draws, thinning 2, observation noise $10^{-2}$). To check the sampler, we rerun the S9 setting with the threshold set to $+\infty$, so the gate never fails and $f=h_0$. Both models then observe $h_0$ exactly, and the true Composite $-$ Induced gap is zero.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Condition & Comp $-$ Ind (default) & Comp $-$ Ind (heavy) & Ind (heavy) $-$ Ind \\
+\midrule
+Never fails (truth 0), 96 pairs & $-0.001\pm0.002$ & -- & -- \\
+20\%, outside (binds), 32 pairs & $+0.121\pm0.018$ & $+0.102\pm0.020$ & $+0.019\pm0.027$ \\
+20\%, inside, most slack, 32 pairs & $+0.065\pm0.014$ & $+0.054\pm0.022$ & $+0.011\pm0.022$ \\
+\textbf{outside $-$ slack} & $\mathbf{+0.056\pm0.023}$ & $\mathbf{+0.048\pm0.025}$ & $+0.008\pm0.030$ \\
+\bottomrule
+\end{tabular}
+\caption{Paired nAUC differences $\pm$ SE. ``Heavy'' uses 4 chains, three times the burn-in and six times the thinning, with the same 200 kept draws.}
+\label{tab:null}
+\end{table}
+
+On the null the gap per function draw ranges from $-0.005$ to $+0.004$ and shows no trend in design clustering (slope on mean nearest-neighbour distance $+0.003\pm0.009$ over 0.25--1.10 lengthscales). The rerun of the S9 conditions reproduces the stored traces exactly. The heavier sampler raises BlackBox-Induced slightly and equally in both conditions, so the binding $-$ slack contrast survives and the levels carry a caveat of about $0.02$. At 50\% feasible only the default sampler was run (contrast $+0.060\pm0.019$). Two limits remain. The prior channel (Induced $-$ BlackBox-GP) gives Induced the generator's kernel while BlackBox-GP fits its own, so it is an upper bound on the value of knowing $g$. And S6 was not rerun under this control, although it uses the same sampler.
 
 \section{Full tables}
 \todo{Exact-posterior Table 1 and full BO Table 3 from PR 2; constraint grid, GP classifier and Induced summaries from PR 3; Table 4 of the gated-objectives draft.}
