@@ -98,5 +98,20 @@
   "median": 0.0,
   "max": 3.87602300783964,
   "pass": 0.460693359375
+ },
+ "electronics_cooling/k3-branches": {
+  "median": -102.72121200087554,
+  "max": -84.49801173827157,
+  "pass": 0.0
+ },
+ "electronics_cooling/k6-branches": {
+  "median": -64.86226541430267,
+  "max": -52.846140764312196,
+  "pass": 0.0
+ },
+ "electronics_cooling/k3-dominant": {
+  "median": -236.32997372655478,
+  "max": -168.84391362183078,
+  "pass": 0.0
  }
 }
