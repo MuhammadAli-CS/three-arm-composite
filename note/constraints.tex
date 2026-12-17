@@ -37,8 +37,8 @@ it isolates \emph{knowing $g$}; against Composite with the same prior it isolate
 
 \paragraph{1. The GP on $y$ is not a straw man.} On the hard gate (Table~\ref{tab:hard}) the GP
 classifier finds a feasible point no more often than the GP on $y$ (0--74\% of runs for both),
-and both are often no better than random search. Composite finds one in 84--100\% of runs and
-needs 7--40 fewer evaluations. No model of $y$ can do better: before its first hit every
+and both are often no better than random search. Composite (fitted, common random numbers) finds one in 90--100\% of runs and
+needs 9--43 fewer evaluations. No model of $y$ can do better: before its first hit every
 observation is the same label, so it has learned only where it has already been. Each $h_i$
 says how far, and in which direction, its constraint was missed.
 
@@ -69,7 +69,7 @@ favour the second method of each pair.}\label{tab:induced}
 \paragraph{3. Rare feasibility and competition are separate effects.} The engineering
 benchmarks suggested that the gain grows as the objective and the checks compete
 (Spearman $\rho_s<0$). The constrained-optimisation family varies that directly.
-At $\rho=1\%$ (Table~\ref{tab:obj1}) the gain is large at every $c$, including $c=0$, where
+At $\rho=1\%$ (Table~\ref{tab:obj1}, fitted Composite with common random numbers) the gain is large ($+0.19$ to $+0.45$ nAUC) at every $c$, including $c=0$, where
 the objective and the constraints are independent: finding the feasible set is most of the
 work, and competition makes the problem harder for every method without changing the gap.
 At $\rho=20\%$ (Table~\ref{tab:obj20}), where every method finds a feasible point within a few
