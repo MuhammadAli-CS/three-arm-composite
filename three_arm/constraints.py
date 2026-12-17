@@ -24,15 +24,23 @@ Knobs
     I      number of constraints (k = I intermediates)
     rho    fraction of the domain that is feasible, calibrated on a Sobol
            reference set, so problems are equally hard for random search
+    p      (alternative to rho, names with _p) each constraint's own pass rate,
+           so adding a constraint makes the problem rarer (joint rate ~ p^I)
+           instead of loosening every constraint
     dep    "full": every h_i depends on all of x;  "sub": h_i depends only on
            its own disjoint block of coordinates (a stage depends on its own
-           settings), which is the manufacturing structure
+           settings), which is the manufacturing structure;  "rot": h_i is a
+           draw on its own random subspace of the same dimension as its "sub"
+           block, so each constraint is exactly as hard as in "sub" but the
+           subspaces overlap and are not axis-aligned (the matched control
+           for sub vs full)
     tau    softness; 0 is the indicator
 
 Each h_i is a random-Fourier-feature GP draw from the same generator the rest
 of the repo uses, so the inner function is never a confound.
 
 Problem names:  feas_I{I}_r{rho%}_{dep}            e.g. feas_I2_r1_sub
+                feas_I{I}_p{p%}_{dep}              e.g. feas_I3_p20_full
                 soft_I{I}_r{rho%}_{dep}_t{tau}     e.g. soft_I2_r1_sub_t0.3
                 obj_I{I}_r{rho%}_full_c{c}         e.g. obj_I2_r1_full_c0.8
 
@@ -59,7 +67,7 @@ from torch.quasirandom import SobolEngine
 
 from three_arm.test_functions import DTYPE, RFFDraw, _CHUNK
 
-_NAME = re.compile(r"^(feas|soft)_I(\d+)_r([0-9.]+)_(full|sub)(?:_t([0-9.]+))?$")
+_NAME = re.compile(r"^(feas|soft)_I(\d+)_(r|p)([0-9.]+)_(full|sub|rot)(?:_t([0-9.]+))?$")
 _OBJ = re.compile(r"^obj_I(\d+)_r([0-9.]+)_full_c([0-9.]+)$")
 
 
@@ -69,6 +77,24 @@ class _Outer:
     k: int
     kind: str = "lossy"
     moves: tuple = ()     # no level-set moves; the latent arm relies on ESS alone
+
+
+class _ProjDraw:
+    """An RFF draw on the projection z = X @ P, P a (d, b) matrix with orthonormal columns."""
+
+    def __init__(self, P: torch.Tensor, lengthscale: float, seed: int, kernel: str):
+        self.P = P
+        self.draw = RFFDraw(P.shape[1], lengthscale, seed=seed, kernel=kernel)
+
+    def __call__(self, X: torch.Tensor) -> torch.Tensor:
+        return self.draw(X @ self.P)
+
+
+def _random_frame(d: int, b: int, seed: int) -> torch.Tensor:
+    """A uniformly random (d, b) matrix with orthonormal columns."""
+    gen = torch.Generator().manual_seed(seed)
+    Q, R = torch.linalg.qr(torch.randn(d, b, generator=gen, dtype=DTYPE))
+    return Q * torch.sign(torch.diagonal(R))
 
 
 class _BlockDraw:
@@ -83,14 +109,16 @@ class _BlockDraw:
 
 
 def parse(name: str):
+    """(I, rate, dep, tau, mode): mode "r" fixes the joint feasible fraction,
+    mode "p" fixes each constraint's own pass rate (the joint rate is then about p^I)."""
     m = _NAME.match(name)
     if not m:
         raise ValueError(f"not a constraint problem name: {name}")
-    kind, I, rho, dep, tau = m.groups()
+    kind, I, mode, rho, dep, tau = m.groups()
     tau = 0.0 if kind == "feas" else float(tau)
     if kind == "soft" and tau <= 0:
         raise ValueError("soft problems need _t<tau> with tau > 0")
-    return int(I), float(rho) / 100.0, dep, tau
+    return int(I), float(rho) / 100.0, dep, tau, mode
 
 
 def is_constraint_problem(name: str) -> bool:
@@ -102,18 +130,29 @@ class ConstraintProblem:
 
     def __init__(self, name: str, d: int = 6, lengthscale: float = 0.5,
                  draw_seed: int = 0, n_ref: int = 1 << 17, kernel: str = "matern"):
-        I, rho, dep, tau = parse(name)
-        if dep == "sub" and d < I:
+        I, rho, dep, tau, mode = parse(name)
+        if dep in ("sub", "rot") and d < I:
             raise ValueError(f"{name}: need d >= I for disjoint blocks")
         self.name, self.d, self.lengthscale, self.kernel = name, d, lengthscale, kernel
-        self.I, self.rho, self.dep, self.tau = I, rho, dep, tau
+        self.I, self.rho, self.dep, self.tau, self.mode = I, rho, dep, tau, mode
         self.outer = _Outer(k=I)
 
         blocks = ([list(range(d))] * I if dep == "full"
                   else [list(b) for b in torch.arange(d).tensor_split(I)])
         self.blocks = blocks
-        self.draws = [_BlockDraw(b, lengthscale, seed=1000 * draw_seed + 500 + j, kernel=kernel)
-                      for j, b in enumerate(blocks)]
+        if dep == "rot":
+            # each h_i is a GP draw on its own random b-dimensional subspace of x:
+            # the same per-constraint difficulty as "sub" (a b-dim function, same
+            # lengthscale), but the subspaces overlap and are not axis-aligned
+            self.frames = [_random_frame(d, len(b), seed=1000 * draw_seed + 900 + j)
+                           for j, b in enumerate(blocks)]
+            self.draws = [_ProjDraw(P, lengthscale, seed=1000 * draw_seed + 500 + j, kernel=kernel)
+                          for j, P in enumerate(self.frames)]
+        else:
+            eye = torch.eye(d, dtype=DTYPE)
+            self.frames = None if dep == "full" else [eye[:, b] for b in blocks]
+            self.draws = [_BlockDraw(b, lengthscale, seed=1000 * draw_seed + 500 + j, kernel=kernel)
+                          for j, b in enumerate(blocks)]
 
         ref = SobolEngine(d, scramble=True, seed=4242).draw(n_ref).to(DTYPE)
         Href = self._h_chunked(ref)
@@ -138,13 +177,17 @@ class ConstraintProblem:
         def joint(p):
             return (Href <= thresholds(p)).all(-1).double().mean().item()
 
+        if getattr(self, "mode", "r") == "p":
+            self.p = rho
+            return thresholds(rho)
         p = rho ** (1.0 / self.I)
-        if self.dep == "full":
+        if self.dep in ("full", "rot"):
             lo, hi = rho, 1.0
             for _ in range(40):
                 p = 0.5 * (lo + hi)
                 lo, hi = (p, hi) if joint(p) < rho else (lo, p)
             p = hi
+        self.p = p
         return thresholds(p)
 
     def _soft_min(self, ref, Href) -> float:
@@ -180,7 +223,10 @@ class ConstraintProblem:
     def feasible(self, H: torch.Tensor) -> torch.Tensor:
         return (H <= self.a).all(-1)
 
-    # known prior (only exact for dep="full" with an RBF draw) ----------------
+    # known prior (exact for an RBF draw; per-channel projections for sub/rot) --
+    @property
+    def prior_proj(self):
+        return self.frames
     @property
     def prior_means(self) -> List[float]:
         return [dr.draw.prior_mean for dr in self.draws]
@@ -190,10 +236,11 @@ class ConstraintProblem:
         return [dr.draw.prior_var for dr in self.draws]
 
     def describe(self) -> str:
-        blocks = "all of x" if self.dep == "full" else f"blocks {[len(b) for b in self.blocks]}"
+        blocks = ("all of x" if self.dep == "full" else f"blocks {[len(b) for b in self.blocks]}"
+                  if self.dep == "sub" else f"random subspaces of dim {[len(b) for b in self.blocks]}")
         soft = "indicator" if self.tau == 0 else f"sigmoid, tau={self.tau:g}"
         return (f"{self.name}: I={self.I} constraints ({soft}), each on {blocks}, "
-                f"feasible fraction {self.rho_ref:.4f} (target {self.rho:g})")
+                f"feasible fraction {self.rho_ref:.4f}, per-constraint pass rate {self.p:.3f}")
 
 
 class ObjectiveProblem(ConstraintProblem):
@@ -211,6 +258,7 @@ class ObjectiveProblem(ConstraintProblem):
         I, rho, c = int(m.group(1)), float(m.group(2)) / 100.0, float(m.group(3))
         self.name, self.d, self.lengthscale, self.kernel = name, d, lengthscale, kernel
         self.I, self.rho, self.dep, self.tau, self.c = I, rho, "full", 0.0, c
+        self.frames = None
         self.outer = _Outer(k=I + 1)
         self.blocks = [list(range(d))] * (I + 1)
         self.draws = [_BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 700 + j, kernel=kernel)
