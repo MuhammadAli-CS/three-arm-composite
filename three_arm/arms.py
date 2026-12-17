@@ -457,6 +457,10 @@ class FittedCompositeCRN(FittedCompositeArm):
         return self.problem.g(torch.stack(draws, dim=-1))
 
 
+# Name used on the binding-test branch (PR 7).
+FittedCompositeCRNArm = FittedCompositeCRN
+
+
 ARMS = {"direct": DirectArm, "composite": CompositeArm,
         "composite_mle": FittedCompositeArm, "latent": LatentArm,
         "composite_mle_crn": FittedCompositeCRN,

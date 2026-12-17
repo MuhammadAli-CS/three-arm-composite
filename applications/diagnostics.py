@@ -5,6 +5,9 @@ For each gated configuration, on a Sobol scan of the design box:
                       earn if it passed and whether it passes.  Negative means the
                       designs that would score best are the ones more likely to be
                       rejected: the objective and the checks compete.
+    top1% pass        the binding test: share of the best 1% of scanned designs,
+                      ranked by performance if passed, that pass every check.
+                      High means the checks are inactive at the optimum.
     rho(perf, slack)  the same against each check's signed slack (positive = passing
                       side), for the checks named below.
 Input use: the inputs that move each response (finite-difference share of the
@@ -75,7 +78,7 @@ def input_use(problem, x, eps=1e-3):
 
 
 def main():
-    print(f"{'configuration':36s} {'pass':>6s} {'rho(perf,pass)':>15s}  slacks (rho with perf)            inputs per response (d)")
+    print(f"{'configuration':36s} {'pass':>6s} {'rho(perf,pass)':>15s} {'top1%':>6s}  slacks (rho with perf)            inputs per response (d)")
     for name in CONFIGS:
         if name.endswith("-start"):
             continue
@@ -91,9 +94,10 @@ def main():
             passed = (s > 0).astype(float)
             rho = spearmanr(perf, passed).statistic
             sl = ", ".join(f"{k} {spearmanr(perf, v).statistic:+.2f}" for k, v in slacks.items())
-            line += f"{passed.mean():6.3f} {rho:+15.2f}  {sl:34s}"
+            top = np.argsort(-perf)[:max(1, len(perf) // 100)]
+            line += f"{passed.mean():6.3f} {rho:+15.2f} {passed[top].mean():6.3f}  {sl:34s}"
         else:
-            line += f"{'-':>6s} {'-':>15s}  {'':34s}"
+            line += f"{'-':>6s} {'-':>15s} {'-':>6s}  {'':34s}"
         print(line + f" {list(map(int, uses))} ({problem.dimension})")
 
 
