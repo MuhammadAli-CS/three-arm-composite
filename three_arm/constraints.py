@@ -72,7 +72,7 @@ from three_arm.test_functions import DTYPE, RFFDraw, _CHUNK
 _NAME = re.compile(r"^(feas|soft)_I(\d+)_(r|p)([0-9.]+)_(full|sub|rot)(?:_t([0-9.]+))?$")
 _OBJ = re.compile(r"^obj_I(\d+)_r([0-9.]+)_full_c([0-9.]+)$")
 _SEEDS = Path(__file__).with_name("bind_seeds.json")
-_BIND = re.compile(r"^bind_I1_r([0-9.]+)_(in|out|slack)$")
+_BIND = re.compile(r"^bind_I1_r([0-9.]+)_(in|out|slack|never)$")
 
 
 @dataclass
@@ -340,6 +340,12 @@ class BindingProblem(ObjectiveProblem):
 
     Only the constraint draw differs between ``in`` and ``out``; h_0, the pass
     rate, the initial designs and the budget are shared.
+
+        never the null control: the ``out`` constraint draw with the threshold
+              set to +inf, so the gate never fails and f = h_0.  Composite and
+              BlackBox-Induced then hold the same information about f (h_0 is
+              observed exactly through y), so any Composite - Induced gap is
+              sampler error, not the information channel.
     """
 
     MAX_TRIES = 1000
@@ -363,8 +369,12 @@ class BindingProblem(ObjectiveProblem):
         idx = torch.cat([sub, top1])
         best = None
         # constraint seeds found by earlier searches (same rule), to skip the search
-        known = json.loads(_SEEDS.read_text()).get(f"{name}@d{draw_seed}") if _SEEDS.exists() else None
-        tries = [known] if (known is not None and kernel == "rbf" and n_ref == 1 << 17) else range(self.MAX_TRIES)
+        known = json.loads(_SEEDS.read_text()).get(f"{name}@d{draw_seed}".replace("_never", "_out")) \
+            if _SEEDS.exists() else None
+        if mode == "never" and known is None:
+            known = 0                                    # any draw: the gate never reads it
+        tries = [known] if mode == "never" else \
+            [known] if (known is not None and kernel == "rbf" and n_ref == 1 << 17) else range(self.MAX_TRIES)
         for j in tries:
             d1 = _BlockDraw(list(range(d)), lengthscale, seed=1000 * draw_seed + 800 + j, kernel=kernel)
             v = d1(ref[idx])
@@ -391,6 +401,9 @@ class BindingProblem(ObjectiveProblem):
         self.constraint_seed = j
         self.draws = [d0, d1]
         self.a = a.reshape(1)
+        if mode == "never":
+            self.a = torch.full((1,), math.inf, dtype=DTYPE)
+            share = 1.0
         Href = torch.stack([h0, h1], dim=-1)
         feas = Href[:, 1] <= self.a
         self.rho_ref = feas.double().mean().item()

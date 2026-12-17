@@ -38,15 +38,33 @@ from torch.quasirandom import SobolEngine
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from three_arm.arms import ARMS  # noqa: E402
+from functools import partial  # noqa: E402
+
+from three_arm.arms import ARMS, LatentArm  # noqa: E402
 from three_arm.baselines import GPCArm  # noqa: E402
 from three_arm.constraints import ConstraintProblem, ObjectiveProblem, make_constraint_problem  # noqa: E402
 from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
 from three_arm.test_functions import DTYPE  # noqa: E402
 
 warnings.filterwarnings("ignore")
-ARMS = dict(ARMS, gpc=GPCArm)
-ARM_CHOICES = ["random", "direct", "gpc", "latent", "composite", "composite_mle", "composite_mle_crn"]
+# latent_heavy: the same sampler with twice the chains, 3x the burn-in and
+# 6x the thinning, keeping the same number of posterior draws (4 x 50 = 200,
+# as the default 2 x 100).  The predictive cycles its 256 MC samples through
+# the kept draws, so keeping more draws would silently drop chains; this way
+# only mixing improves.  Checks whether the latent arm's error shrinks with
+# sampler effort.
+ARMS = dict(ARMS, gpc=GPCArm,
+            latent_heavy=partial(LatentArm, n_chains=4, burn_first=1500, burn=450, keep=600, thin=12))
+ARM_CHOICES = ["random", "direct", "gpc", "latent", "latent_heavy", "composite", "composite_mle",
+               "composite_mle_crn"]
+
+
+def design_spread(X: torch.Tensor, lengthscale: float) -> dict:
+    """How clustered the evaluated design is: mean and min nearest-neighbour
+    distance, in units of the GP lengthscale."""
+    D = torch.cdist(X, X) + torch.eye(len(X), dtype=X.dtype) * 1e9
+    nn = D.min(1).values / lengthscale
+    return {"nn_mean": nn.mean().item(), "nn_min": nn.min().item()}
 
 
 def best_pad(v: float, budget: int) -> list:
@@ -68,12 +86,15 @@ def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) ->
     arm = None if arm_name == "random" else ARMS[arm_name](problem)
     rand = SobolEngine(problem.d, scramble=True, seed=10_000 + seed)
     best, found, t_first, secs = [y.min().item()], [feas0], (0 if feas0 else None), 0.0
+    diag = []
     for t in range(cfg.budget):
         t0 = time.time()
         if arm is None:
             x = rand.draw(1).to(DTYPE)
         else:
             arm.fit(X, H, y)
+            if hasattr(arm, "diagnostics"):
+                diag.append(arm.diagnostics())
             arm.prepare_samples(cfg.n_mc, seed * 7919 + t)
             x = optimize_acq(arm, y.min().item(), problem.d, seed * 104729 + t, cfg)
         secs += time.time() - t0
@@ -88,8 +109,13 @@ def run_bo(problem: ConstraintProblem, arm_name: str, seed: int, cfg: Config) ->
             pad = cfg.budget + 1 - len(best)
             best, found = best + [best[-1]] * pad, found + [True] * pad
             break
-    return {"best": best, "found": found, "t_first": t_first, "feasible_at_start": feas0,
-            "seconds": secs}
+    out = {"best": best, "found": found, "t_first": t_first, "feasible_at_start": feas0,
+           "seconds": secs, "design": design_spread(X, problem.lengthscale)}
+    for key in ("ess_accept", "u_lost"):
+        vals = [dg[key] for dg in diag if isinstance(dg.get(key), float)]
+        if vals:
+            out[key] = sum(vals) / len(vals)
+    return out
 
 
 def run_condition(name: str, draw: int, arms, cfg: Config, out: Path) -> Path:
