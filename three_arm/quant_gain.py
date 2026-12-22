@@ -292,6 +292,40 @@ def main():
                 say(f"    this data set with h(x1) > 0: realised gap {D:.4f}")
                 check("negative for one data set", D < 0 and abs(D - (1 - p) * (M1 - M2) * (p * (M1 - M2) - 4 * v)) < 1e-9)
 
+    say("\n9. Close to the data: gain / limit as rho -> 1 (one observation, constant mean mu)")
+    mu, sd = 0.4, 1.0
+
+    def gauss_mean(fn, a, v):
+        t, wt = roots_hermitenorm(40)
+        return (wt / wt.sum() * fn(a + np.sqrt(v) * t)).sum()
+    cubic = lambda z: z**3 - z
+    cases = [("h^2, F=1.5", lambda z: z**2, lambda z: 2 * z, lambda z: 2 + 0 * z, [1, 0, -1.5]),
+             ("h^4, F=2", lambda z: z**4, lambda z: 4 * z**3, lambda z: 12 * z**2, [1, 0, 0, 0, -2]),
+             ("h^3-h, F=0.1", cubic, lambda z: 3 * z**2 - 1, lambda z: 6 * z, [1, 0, -1, -0.1])]
+    for lab, gg, g1, g2, poly in cases:
+        z = np.roots(poly)
+        z = z[np.abs(z.imag) < 1e-9].real
+        wt = norm.pdf(z, mu, sd) / np.abs(g1(z))          # law of h(x1) given F, by change of variables
+        wt = wt / wt.sum()
+        var = lambda q: (wt * q**2).sum() - (wt * q).sum() ** 2
+        lim = var(sd**2 * g2(z) + (mu - z) * g1(z))
+        nodrift = var(sd**2 * g2(z))
+        ratios = []
+        for eps in (0.4, 0.2, 0.1, 0.05):
+            rho = np.exp(-eps**2 / 2)
+            M = np.array([gauss_mean(gg, mu + rho * (q - mu), sd**2 * (1 - rho**2)) for q in z])
+            ratios.append(var(M) / (1 - rho) ** 2 / lim)
+        say(f"  {lab}: eps=0.4,0.2,0.1,0.05 -> " + ", ".join(f"{q:.4f}" for q in ratios)
+            + f"   (limit {lim:.4f}; without the mean of delta it would be {nodrift:.4f})")
+        check("tends to 1", abs(ratios[-1] - 1) < 0.02)
+    for p in (0.5, 0.1):
+        out = []
+        for eps in (0.2, 0.05, 0.01):
+            c, i = gate_one_point(p, np.exp(-eps**2 / 2))
+            out.append((c - i) / (norm.pdf(norm.ppf(p)) * (np.sqrt(2) - 1) / np.sqrt(np.pi) * eps))
+        say(f"  gate p={p}: gain / linear formula at eps=0.2,0.05,0.01 -> " + ", ".join(f"{q:.4f}" for q in out))
+        check("tends to 1", abs(out[-1] - 1) < 0.03)
+
     figure(ells, g, np.array(err), np.array(err_ind))
     (OUT / "quantify_checks.txt").write_text("\n".join(LINES) + "\n")
 

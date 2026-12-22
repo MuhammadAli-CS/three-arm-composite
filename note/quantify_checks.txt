@@ -115,3 +115,15 @@
   m=2 F=1.5 means (0.0,0.0): formula 0.0000  simulated 0.0000; R_M^2/4 = 0.0000
   [ok] match
   [ok] m = 2 closed form, R_V = 4 v R_M
+
+9. Close to the data: gain / limit as rho -> 1 (one observation, constant mean mu)
+  h^2, F=1.5: eps=0.4,0.2,0.1,0.05 -> 0.8521, 0.9608, 0.9900, 0.9975   (limit 0.7620; without the mean of delta it would be 0.0000)
+  [ok] tends to 1
+  h^4, F=2: eps=0.4,0.2,0.1,0.05 -> 1.1595, 1.0472, 1.0123, 1.0031   (limit 5.8212; without the mean of delta it would be 0.0000)
+  [ok] tends to 1
+  h^3-h, F=0.1: eps=0.4,0.2,0.1,0.05 -> 0.7940, 0.9437, 0.9856, 0.9964   (limit 8.0064; without the mean of delta it would be 14.6171)
+  [ok] tends to 1
+  gate p=0.5: gain / linear formula at eps=0.2,0.05,0.01 -> 0.7888, 0.9460, 0.9891
+  [ok] tends to 1
+  gate p=0.1: gain / linear formula at eps=0.2,0.05,0.01 -> 0.7460, 0.9342, 0.9867
+  [ok] tends to 1
