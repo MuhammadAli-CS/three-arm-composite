@@ -11,3 +11,9 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Topology
 import Mathlib.Probability.HasCondDistrib
+import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
