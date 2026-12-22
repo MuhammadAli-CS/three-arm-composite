@@ -1,0 +1,52 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in,top=0.7in,bottom=0.6in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{theorem}{Theorem}
+\newcommand{\E}{\mathbb E}\newcommand{\1}{\mathbf 1}
+\DeclareMathOperator{\Var}{Var}
+\setlength{\abovedisplayskip}{4pt plus 2pt}\setlength{\belowdisplayskip}{4pt plus 2pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{3pt}
+\pagestyle{empty}
+\begin{document}
+\begin{theorem}[Gain from seeing $h$ close to a measured point]
+Let $f=g\circ h$, where $h$ is a scalar GP with constant mean $\mu$ and variance $s^2$. We observe one noiseless point $x_1$ and predict at $x$. Composite sees $Z=h(x_1)$, BlackBox-Induced sees $F=g(Z)$, and $M(Z)=\E[f(x)\mid Z]$. Let $\Delta=\E(f(x)-\E[f(x)\mid F])^2-\E(f(x)-M(Z))^2$ be the gain from seeing $h$, and let $t=1-\operatorname{Corr}(h(x_1),h(x))$. As $x\to x_1$, so that $t\downarrow0$:
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\item[(a)] \emph{Smooth rule.} If $g\in C^2$ and $g''$ grows at most polynomially, then $\Delta/t^2\to\E[\Var(Lg(Z)\mid F)]$, where $Lg(z)=s^2g''(z)+(\mu-z)g'(z)$. Composite's remaining variance satisfies $\E\Var(f(x)\mid Z)/t\to2s^2\,\E[g'(Z)^2]$.
+\item[(b)] \emph{Pass/fail gate.} If $g(z)=\1\{z\le a\}$ and $c=(a-\mu)/s$, then $\Delta/\sqrt t\to(2-\sqrt2)\,\phi(c)/\sqrt\pi$.
+\end{enumerate}
+For an RBF kernel $t\approx\varepsilon^2/(2\lambda^2)$ at distance $\varepsilon$, so the gain is $O(\varepsilon^4)$ for a smooth rule, against a remaining variance of order $\varepsilon^2$, but of order $\varepsilon$ for a gate.
+\end{theorem}
+\noindent\emph{Proof.} By the law of total variance, $\Delta=\E[\Var(M(Z)\mid F)]$: the gain is how much Composite's prediction varies among the values of $Z$ that give the same score. By GP conditioning, $h(x)=Z+\delta$ with
+\[
+\delta=t(\mu-Z)+s\sqrt{t(2-t)}\,N,\qquad N\sim\mathcal N(0,1)\text{ independent of }Z .
+\]
+
+\noindent\textbf{Part (a).} \emph{Step 1. Expand Composite's prediction.} Fix $Z=z$. Taylor's formula and $\E\delta=t(\mu-z)$ give
+\[
+U_t(z):=\frac{M(z)-g(z)}t=(\mu-z)g'(z)+\E\Big[\frac{\delta^2}t\int_0^1(1-u)\,g''(z+u\delta)\,du\Big]\ \longrightarrow\ Lg(z),
+\]
+because $\delta\to0$ and $\delta^2/t\to2s^2N^2$. The limit passes through the expectation since, for all $t\le1$, everything is bounded by one polynomial in $|z|,|N|$, and Gaussians have all moments. For the same reason $\E(U_t(Z)-Lg(Z))^2\to0$.
+
+\noindent\emph{Step 2. Remove what the score already tells us.} The leading term $g(Z)$ is exactly $F$, so subtracting it leaves the variance given $F$ unchanged, and $\Delta/t^2=\E[\Var(U_t(Z)\mid F)]$. The square root of the right side is the root mean square of $U_t-\E[U_t\mid F]$. Removing a conditional mean never increases a root mean square, so by the triangle inequality this square root is within $\sqrt{\E(U_t(Z)-Lg(Z))^2}\to0$ of its value for $Lg$.
+
+\noindent\emph{Step 3. Find the remaining variance.} Given $Z=z$, $(g(z+\delta)-g(z))/\sqrt t=\frac{\delta}{\sqrt t}\int_0^1g'(z+u\delta)\,du\to\sqrt2\,s\,g'(z)N$, whose variance is $2s^2g'(z)^2$. The limit passes through the expectations as in Step 1.
+
+\smallskip
+\noindent\textbf{Part (b).} Let $p=\Pr(h(x)\le a)$. For standard normals $A,B$ with correlation $r$, let $q(r)=\Pr(A\le c<B)$, the probability that the first passes and the second fails. Put $\rho=1-t$.
+
+\noindent\emph{Step 1. Write the gain with $q$.} $\E M(Z)^2$ is the probability that two draws of $h(x)$, independent given $Z$, both pass. Their correlation is $\rho^2$, so it equals $p-q(\rho^2)$. BlackBox-Induced predicts $(p-q(\rho))/p$ after a pass and $q(\rho)/(1-p)$ after a fail. Subtracting the two second moments gives, exactly,
+\[
+\Delta=p-q(\rho^2)-\frac{(p-q(\rho))^2}p-\frac{q(\rho)^2}{1-p}=2q(\rho)-q(\rho^2)-\frac{q(\rho)^2}{p(1-p)} .
+\]
+
+\noindent\emph{Step 2. Find how fast $q$ vanishes.} $W=\frac{A+B}2$ and $D=\frac{B-A}2$ are independent normals with variances $\frac{1+r}2$ and $\frac{1-r}2$. The event $A\le c<B$ says that $D>0$ and $W$ is within $D$ of $c$. As $r\to1$, $D$ shrinks and the density of $W$ near $c$ tends to $\phi(c)$, so
+\[
+\frac{q(r)}{\sqrt{1-r}}\to\phi(c)\,\frac{\E[2\max(D,0)]}{\sqrt{1-r}}=\frac{\phi(c)}{\sqrt\pi}.
+\]
+
+\noindent\emph{Step 3. Combine.} Since $1-\rho=t$ and $1-\rho^2=t(2-t)$, Step 2 gives $q(\rho)/\sqrt t\to\phi(c)/\sqrt\pi$ and $q(\rho^2)/\sqrt t\to\sqrt2\,\phi(c)/\sqrt\pi$, while $q(\rho)^2/\sqrt t\to0$. Hence $\Delta/\sqrt t\to(2-\sqrt2)\phi(c)/\sqrt\pi$.\hfill$\square$
+
+\smallskip
+\noindent\textbf{Example.} Let $g(z)=z^m$ with $m$ even and $F=r^m$. The score hides only the sign of $Z=\pm r$, and part (a), applied to these two values, gives $\Var(M(Z)\mid F)/t^2\to m^2\mu^2r^{2m-2}/\cosh^2(\mu r/s^2)$. Dropping the mean $t(\mu-Z)$ of $\delta$ would wrongly give $0$, because $g''(r)=g''(-r)$.
+\end{document}
