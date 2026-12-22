@@ -8,6 +8,7 @@ Writes note/quantify_checks.txt and note/quantify_fig.pdf / .png.
 from __future__ import annotations
 
 import itertools
+import math
 from pathlib import Path
 
 import numpy as np
@@ -68,6 +69,20 @@ def gate_model_error(w, v, wh, vh, K, a):
         t1, t2 = np.sqrt(1 + s1), np.sqrt(1 + s2)
         return phi2(a / np.sqrt(v1) / t1, a / np.sqrt(v2) / t2, c / (t1 * t2))
     return cross(w, v, w, v) - 2 * cross(w, v, wh, vh) + cross(wh, vh, wh, vh)
+
+
+def power_example(m, F, mu, mup, rho, s):
+    """f = h^m (m even), one observation F; prior means mu at x1, mup at x, common sd s.
+    Returns p = P(h(x1) > 0 | F), M(+r), M(-r), V(+r), V(-r)."""
+    r, v = F ** (1 / m), s**2 * (1 - rho**2)
+
+    def mom(q, a):
+        return sum(math.comb(q, 2 * k) * math.prod(range(1, 2 * k, 2)) * v**k * a ** (q - 2 * k)
+                   for k in range(q // 2 + 1))
+    a = [mup + rho * (u - mu) for u in (r, -r)]
+    M = [mom(m, t) for t in a]
+    V = [mom(2 * m, t) - Mi**2 for t, Mi in zip(a, M)]
+    return 1 / (1 + math.exp(-2 * mu * r / s**2)), *M, *V
 
 
 # --- simulations ------------------------------------------------------------
@@ -251,6 +266,31 @@ def main():
     say(f"  pass rate of recommendation: Composite {MH.max(1).mean():.4f}, Induced {MF.max(1).mean():.4f};"
         f" difference {voi:.4f} <= bound {ub:.4f}")
     check("0 <= difference <= bound", -1e-9 <= voi <= ub)
+
+    say("\n8. f = h^m, one observation: Var(f|F) - E[V|F] against direct sampling of f given F")
+    for m, F, mu, mup, rho, sd in [(2, 1.5, 0.7, 0.7, 0.6, 1.0), (2, 1.5, 0.0, 0.8, 0.6, 1.0),
+                                   (4, 2.0, 0.7, 0.7, 0.6, 1.3), (2, 1.5, 0.0, 0.0, 0.6, 1.0)]:
+        p, M1, M2, V1, V2 = power_example(m, F, mu, mup, rho, sd)
+        gap = p * (1 - p) * (M1 - M2) ** 2
+        r, n = F ** (1 / m), 8_000_000
+        # sign of h(x1) from its prior density at +-r, then f(x) = h(x)^m from the conditional
+        dens = norm.pdf([r, -r], mu, sd)
+        u = np.where(rng.random(n) < dens[0] / dens.sum(), r, -r)
+        f = (mup + rho * (u - mu) + sd * np.sqrt(1 - rho**2) * rng.standard_normal(n)) ** m
+        ev = np.mean(u > 0) * f[u > 0].var() + np.mean(u < 0) * f[u < 0].var()
+        sim = f.var() - ev
+        say(f"  m={m} F={F} means ({mu},{mup}): formula {gap:.4f}  simulated {sim:.4f}; R_M^2/4 = {(M1 - M2) ** 2 / 4:.4f}")
+        check("match", abs(sim - gap) < 0.01 * max(1, gap))
+        if m == 2:
+            b = mup - rho * mu
+            closed = 4 * b**2 * rho**2 * F / np.cosh(mu * np.sqrt(F) / sd**2) ** 2
+            v = sd**2 * (1 - rho**2)
+            check("m = 2 closed form, R_V = 4 v R_M", abs(closed - gap) < 1e-9
+                  and abs(abs(V1 - V2) - 4 * v * abs(M1 - M2)) < 1e-9)
+            if mu > 0:
+                D = gap + (p * V1 + (1 - p) * V2) - V1
+                say(f"    this data set with h(x1) > 0: realised gap {D:.4f}")
+                check("negative for one data set", D < 0 and abs(D - (1 - p) * (M1 - M2) * (p * (M1 - M2) - 4 * v)) < 1e-9)
 
     figure(ells, g, np.array(err), np.array(err_ind))
     (OUT / "quantify_checks.txt").write_text("\n".join(LINES) + "\n")

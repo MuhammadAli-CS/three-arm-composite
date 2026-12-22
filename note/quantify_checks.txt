@@ -100,3 +100,18 @@
 7. One decision: recommend the best of 4 candidates (gate p=0.2)
   pass rate of recommendation: Composite 0.4291, Induced 0.3878; difference 0.0413 <= bound 0.3259
   [ok] 0 <= difference <= bound
+
+8. f = h^m, one observation: Var(f|F) - E[V|F] against direct sampling of f given F
+  m=2 F=1.5 means (0.7,0.7): formula 0.0876  simulated 0.0877; R_M^2/4 = 0.1693
+  [ok] match
+  [ok] m = 2 closed form, R_V = 4 v R_M
+    this data set with h(x1) > 0: realised gap -0.2339
+  [ok] negative for one data set
+  m=2 F=1.5 means (0.0,0.8): formula 1.3824  simulated 1.3825; R_M^2/4 = 1.3824
+  [ok] match
+  [ok] m = 2 closed form, R_V = 4 v R_M
+  m=4 F=2.0 means (0.7,0.7): formula 7.4269  simulated 7.4476; R_M^2/4 = 9.3794
+  [ok] match
+  m=2 F=1.5 means (0.0,0.0): formula 0.0000  simulated 0.0000; R_M^2/4 = 0.0000
+  [ok] match
+  [ok] m = 2 closed form, R_V = 4 v R_M
