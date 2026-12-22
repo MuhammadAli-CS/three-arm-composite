@@ -53,3 +53,19 @@ hypothesis. What remains is modelling input, stated explicitly:
 Earlier gaps now closed: Gaussian conditioning (v2), Lemma 2 for `d > 1`, SE strict positive
 definiteness, Gaussian ≡ Lebesgue, Ricky's Lemma 1 (incl. the continuity fix) and Theorem 1
 (all v3).
+
+## Main paper (PR 8 leftovers), `Leanproj/Props2.lean`
+
+| Paper | Lean | Status |
+|---|---|---|
+| Thm 1 Step 2: conditional independence `T' ⊥ H ∣ T(H)` ⇔ `P(T'∈B∣H) = P(T'∈B∣T(H))` (Kallenberg 6.6), for any `𝓖 ≤ 𝓗` | `condIndep_prod_iff` | checked (v3) |
+| Thm 1 Step 1: `φ` injective on a full-measure Borel set ⇒ conditioning on `φ(T(H))` = on `T(H)` | `exists_leftInverse_on`, `condExp_comap_ae_inj` | checked (v3; Lusin–Souslin) |
+| **Theorem 1 (sufficient statistic), both directions**, `φ, φ'` injective on full-measure sets | `thm1_iff` | checked (v3; was ⇐ only, `φ` injective everywhere) |
+| Lemma B: events → laws (one null set) | `kernel_ae_eq_of_forall` | checked (v3) |
+| **Global symmetry** | `canon`, `measurable_canon`, `canon_smul`, `global_symmetry` | checked (v3). **No Lusin–Novikov needed**: a Borel canonical orbit representative makes the objective map injective on a Borel set, so Lusin–Souslin suffices. Hypothesis (i)+(ii) enter as `(γH, Y) =ᵈ (H, Y)` |
+
+Still not formalised for the main paper: Theorem 2(a) in full generality (multi-output
+conditioning with Moore–Penrose inverses; Theorem 2(b)'s separable case is covered by the
+`prop3` chain plus `gp_conditioning`), the identical-BO-runs corollary at the level of
+regular conditional distributions on a countable candidate set (the deterministic induction
+is `prop2c`), and the Fisher-information part of the noise proposition.
