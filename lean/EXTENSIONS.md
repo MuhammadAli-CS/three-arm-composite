@@ -85,4 +85,7 @@ definiteness, Gaussian ≡ Lebesgue, Lemma 2 (incl. the continuity fix) and Theo
 | **Identical BO runs** (countable candidates, shared rule, posteriors as laws on `ℝ^C`) | `ext_of_marginals` (finite marginals determine the law), `boRun`, `runs_eq_ae`, `cor_runs` | checked (v5). Input: for each fixed design and finite query set, the two posterior marginals agree a.s. (Theorem 1) |
 | **Mechanism (iii)**: score of `N(φ(h),σ²)` is `(y−φ(h))φ'(h)/σ²`; Fisher information `φ'(h)²/σ²`; logistic gate bound `≤ e^{−2|a−h|/τ}/(τσ)²` | `hasDerivAt_score`, `fisher_gaussian_location`, `hasDerivAt_softGate`, `logistic_density_le`, `fisher_softGate_le` | checked (v5; Mathlib has no general Fisher information, so it is the second moment of the explicitly differentiated log-density) |
 
-Nothing from the note or the main paper's theory section is left unformalised.
+Every result in the note is now checked. In the main paper, the results in the body plus the
+items above are checked; appendix results not yet in Lean: Corollary "Separability is not
+necessary" (`cor:aligned`), Corollary "Noisy intermediates" (`cor:noise`), and the parts of
+Proposition "Noisy observations" (`prop:noise`) beyond the Gaussian-garbling and Fisher steps.
