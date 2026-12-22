@@ -35,3 +35,7 @@ that resamples the benchmark families, because variants of one simulator are not
 We say a predictor works if Spearman >= 0.6 and the interval excludes 0. The controls should give about 0.
 Sizes: 4 fitted priors x 6 designs per setting. No other variant will be tried on these settings without
 being reported as an extra.
+
+## Status
+Stopped partway on 2026-12-22 at Ali's request. The .npz files here are an incomplete run, saved so it can resume.
+No result or correlation has been looked at.
