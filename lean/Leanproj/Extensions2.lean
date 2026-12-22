@@ -53,6 +53,47 @@ theorem se_ratio_ne {d l₁ l₂ : ℝ} (hd : d ≠ 0) (h1 : l₁ ≠ 0) (h2 : l
   have := mul_left_cancel₀ hd2 this
   linarith
 
+/-- **Proposition (independent GPs), core.** If `w₁ ⬝ u₁ + w₂ ⬝ u₂` is Lebesgue-a.e. a
+function of `u₁ + u₂` on `ℝⁿ × ℝⁿ`, then `w₁ = w₂`. (Translate by `(eᵢ, -eᵢ)` for each `i`.) -/
+lemma ae_translate_pi {n : ℕ} {P : (Fin n → ℝ) × (Fin n → ℝ) → Prop}
+    (h : ∀ᵐ u ∂(volume : Measure ((Fin n → ℝ) × (Fin n → ℝ))), P u)
+    (v : (Fin n → ℝ) × (Fin n → ℝ)) :
+    ∀ᵐ u ∂(volume : Measure ((Fin n → ℝ) × (Fin n → ℝ))), P (u + v) := by
+  rw [Measure.volume_eq_prod] at h ⊢
+  exact (measurePreserving_add_right ((volume : Measure (Fin n → ℝ)).prod volume)
+    v).quasiMeasurePreserving.ae h
+
+theorem eq_of_ae_fun_of_sum_vec {n : ℕ} {w₁ w₂ : Fin n → ℝ} {q : (Fin n → ℝ) → ℝ}
+    (h : ∀ᵐ u ∂(volume : Measure ((Fin n → ℝ) × (Fin n → ℝ))),
+      w₁ ⬝ᵥ u.1 + w₂ ⬝ᵥ u.2 = q (u.1 + u.2)) :
+    w₁ = w₂ := by
+  set P : (Fin n → ℝ) × (Fin n → ℝ) → Prop := fun u => w₁ ⬝ᵥ u.1 + w₂ ⬝ᵥ u.2 = q (u.1 + u.2)
+  have hall : ∀ᵐ u ∂(volume : Measure ((Fin n → ℝ) × (Fin n → ℝ))), ∀ i : Fin n,
+      P (u + (Pi.single i 1, -Pi.single i 1)) := by
+    rw [ae_all_iff]
+    exact fun i => ae_translate_pi h _
+  obtain ⟨u, hu, hui⟩ := (h.and hall).exists
+  funext i
+  have h2 := hui i
+  simp only [P, Prod.fst_add, Prod.snd_add, dotProduct_add, dotProduct_neg,
+    dotProduct_single, mul_one] at h2
+  have hs : u.1 + Pi.single i 1 + (u.2 + -Pi.single i 1) = u.1 + u.2 := by abel
+  rw [hs, ← hu] at h2
+  linarith
+
+/-- **Proposition (independent GPs).** If the law `ν` of the centred data `(H₁, H₂)` is
+equivalent to Lebesgue measure (true for a nondegenerate Gaussian) and the Composite posterior
+mean `w₁ ⬝ H₁ + w₂ ⬝ H₂` is `ν`-a.e. a function of the observed sum `H₁ + H₂`, then
+`w₁ = w₂`. Conversely, if `w₁ = w₂` the mean is that function of the sum. -/
+theorem indep_gps_iff {n : ℕ} {ν : Measure ((Fin n → ℝ) × (Fin n → ℝ))}
+    (hac : (volume : Measure ((Fin n → ℝ) × (Fin n → ℝ))) ≪ ν) {w₁ w₂ : Fin n → ℝ} :
+    (∃ q : (Fin n → ℝ) → ℝ, ∀ᵐ u ∂ν, w₁ ⬝ᵥ u.1 + w₂ ⬝ᵥ u.2 = q (u.1 + u.2)) ↔ w₁ = w₂ := by
+  constructor
+  · rintro ⟨q, hq⟩
+    exact eq_of_ae_fun_of_sum_vec (hac.ae_le hq)
+  · rintro rfl
+    exact ⟨fun s => w₁ ⬝ᵥ s, ae_of_all _ fun u => (dotProduct_add _ _ _).symm⟩
+
 end Example1
 
 /-! ## Proposition 4: observation noise -/
@@ -163,7 +204,7 @@ theorem periods_eq {g : ℝ → ℝ} {T : ℝ}
     (hg : ∀ u u', g u = g u' ↔ ∃ k : ℤ, u - u' = k * T) :
     {d : ℝ | ∀ᵐ z ∂(volume : Measure ℝ), g (z + d) = g z} = {d | ∃ k : ℤ, d = k * T} := by
   ext d
-  simp only [Set.mem_setOf_eq]
+  simp only [Set.mem_ofPred_eq]
   constructor
   · intro h
     obtain ⟨z, hz⟩ := h.exists
@@ -233,6 +274,7 @@ end Fixes
 end CompositeExt
 
 #print axioms CompositeExt.example1
+#print axioms CompositeExt.indep_gps_iff
 #print axioms CompositeExt.se_ratio_ne
 #print axioms CompositeExt.prop4a
 #print axioms CompositeExt.prop4b

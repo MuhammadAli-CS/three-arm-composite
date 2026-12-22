@@ -10,3 +10,4 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Topology
+import Mathlib.Probability.HasCondDistrib

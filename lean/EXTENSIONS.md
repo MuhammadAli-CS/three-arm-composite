@@ -22,6 +22,9 @@
 | Example 1: a.e. function of the sum ⇒ `ρ₁ = ρ₂` | `eq_of_ae_fun_of_sum`, `example1` | checked |
 | Example 1: SE lengthscales differ ⇒ `ρ₁ ≠ ρ₂` | `se_ratio_ne` | checked |
 | Prop 4(a): `N(0,σ_h²) + N(0,s²) = N(0,σ_h²+s²)` | `prop4a` | checked |
+| Prop 4(a): garbled data cannot lower Bayes risk | `garbling_risk` | checked (v2) |
+| GP conditioning: residual `h(x) − Σ wᵢ h(xᵢ)` uncorrelated with and independent of `H`, variance `k(x,x) − kᵀK⁻¹k`, Gaussian law, and `E[φ(h(x)) ∣ H] = ∫ φ(μ(H) + e) d law(ε)` | `gp_conditioning` | checked (v2) |
+| Prop (independent GPs, v2): equivalence ⇔ `K₁⁻¹k₁ = K₂⁻¹k₂` | `eq_of_ae_fun_of_sum_vec`, `indep_gps_iff` | checked; Lebesgue ≪ law of the data is a hypothesis |
 | Prop 4(b): `kᵀ(K+v I)⁻¹k` strictly decreasing in `v` | `prop4b` | checked |
 | Prop 5: score gap = `∫ D`, positive iff forecasts differ with positive probability | `prop5` | checked (disintegration via Mathlib's `condDistrib`) |
 | Thm 3 fix: `P_g = TZ` | `periods_eq` | checked |
@@ -31,21 +34,17 @@
 
 ## Assumed, not proved
 
-* **GP conditioning formulas** (posterior mean/variance, `h(x) = μ(x;H) + ε` with `ε ⊥ H`).
-  Prop 4(b) proves the matrix inequality; that this matrix expression *is* the posterior
-  variance is the standard formula. Same for the kriging-weight form of the posterior mean
-  used in Example 1.
-* **Lemma 2 for input dimension `d > 1`**: that the zero set of a nonzero real-analytic
-  function on a connected open set in `ℝ^d` is Lebesgue-null is not in Mathlib; only `d = 1`
-  is checked.
-* **Strict positive definiteness of the SE kernel** (positive posterior variance off the
-  design): not proved here.
-* **Ricky's Theorem 1** is used as a hypothesis in `cor2_of_thm1`.
-* **Prop 4(a) Bayes-risk consequence** (garbling ⇒ risk ordering) and the Fisher-information
-  remark: not formalised (standard).
+* ~~GP conditioning formulas~~: now proved (`gp_conditioning`, Extensions4.lean) from Mathlib's
+  Gaussian measures. Ricky's formalisation assumes exactly this representation, so it can now
+  be discharged.
+* **Lemma 2 for input dimension `d > 1`**: the multivariate zero-set fact is proved by hand
+  (induction on `d` + Fubini) in the v2 note, not in Lean. Only `d = 1` is checked.
+* **Strict positive definiteness of the SE kernel**: proved by hand (Fourier/Bochner) in the
+  v2 note, not in Lean.
+* **Nondegenerate Gaussian ≡ Lebesgue** (`indep_gps_iff`): a hypothesis; Mathlib has no
+  multivariate Gaussian density yet. The one-dimensional version (`example1`) is fully checked.
+* **Ricky's Theorem 1** is used as a hypothesis in `cor2_of_thm1`. Re-proving it ourselves
+  would duplicate his Lean; better to import his development once he shares it.
 * **Prop 3 modelling step**: that `H` is a measurable function of `(Z, W)` and `Z` of `H`
-  enters `prop3` as the hypotheses `σ(Z) ≤ σ(H) ≤ σ(Z, W)`; the Gaussian joint law of
-  `(W, Z, Z')` enters `prop3_indep` as `HasGaussianLaw`.
-* **Lemma 1 continuity fix** (dominated convergence): not re-checked here; Lemma 1 is part of
-  Ricky's own formalisation.
-* The `K† → K⁻¹` notation fix needs no proof.
+  enters `prop3` as `σ(Z) ≤ σ(H) ≤ σ(Z, W)`.
+* **Lemma 1 continuity fix**: part of Ricky's formalisation; not re-checked.
