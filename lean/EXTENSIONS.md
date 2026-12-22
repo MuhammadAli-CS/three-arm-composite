@@ -46,12 +46,16 @@ independent GPs, Prop 4 = noise, Prop 5 = threshold prediction, Prop 6 = proper 
 | §4.2 fix: `|c+wu| = |c−wu| ∀u ⇔ c = 0 ∨ w = 0`; law of `(a+ε)²` fixes `a²` | `abs_add_eq_abs_sub_iff`, `sq_eq_of_map_sq_gaussian` | checked |
 | Thm 1 fix: continuous injective ⇒ strictly monotone | `thm1_injective_monotone` | checked (Mathlib) |
 
-## Not yet formalised from the note
+## Rest of the note (v5, `Extensions10–13`)
 
-Theorem 3's main statement (phase observations, equivalence ⇔ integer weights) and
-Corollary 4 (fractional part); Corollary 1 (differentiable periodic `g`); Proposition 5
-(threshold prediction; Proposition 6's general proper-scoring result is checked); Lemma 1 on
-an arbitrary open connected domain (checked on all of `ℝᵈ`). All have short written proofs.
+| Note | Lean | Status |
+|---|---|---|
+| Bridge: posterior equivalence at every threshold ⇔ factorisation of `M_t` (any Borel `g`) | `post_equiv_iff_factor` | checked |
+| **Theorem 3** (phase observations): equivalence ⇔ all weights integers, any number of nonzero weights, end to end | `thm3_iff`, `ricky_thm3` | checked |
+| **Corollary 4** (fractional part) | `ricky_cor4` | checked |
+| **Corollary 1** (differentiable, nonconstant, periodic `g`, two nonzero weights ⇒ extra information) | `ricky_cor1` | checked |
+| **Proposition 5** (threshold prediction): `E(1−p_F)² = E(1−p_H)² + E(p_H−p_F)²`, strict when they differ | `prop5_brier` | checked (any σ-algebras `𝓕 ≤ 𝓗`) |
+| **Lemma 1 on an open connected domain** | `cubeMap`, `analytic_zero_null_on`, `krigW_ae_all_ne_zero_on` | checked (identity theorem + analytic chart of a cube + countable cover) |
 
 ## Assumed, not proved
 
@@ -61,8 +65,6 @@ hypothesis. What remains is modelling input, stated explicitly:
 * `cor2_full` takes the GP as given by its finite-dimensional laws: for every `x`,
   `(h(x₁),…,h(xₙ),h(x))` is jointly Gaussian with SE covariances.
 * `prop3` (note Prop 2) takes `σ(Z) ≤ σ(H) ≤ σ(Z, W)` as the modelling step.
-* Lemma 1 in Lean is stated on all of `ℝᵈ` (enough for the SE kernel); the note allows an
-  open connected domain.
 
 Earlier gaps now closed: Gaussian conditioning (v2), Lemma 1 for `d > 1`, SE strict positive
 definiteness, Gaussian ≡ Lebesgue, Lemma 2 (incl. the continuity fix) and Theorem 1
@@ -80,6 +82,7 @@ definiteness, Gaussian ≡ Lebesgue, Lemma 2 (incl. the continuity fix) and Theo
 
 | **Theorem 2(a), general Gaussian case**: `Law(z'∣H) = Law(z'∣AH)` ⇔ `Cov(z', R) = 0`, `R = vec H − P·AH` | `cov_mulVec`, `covMat_posSemidef`, `exists_regression`, `thm2a_mpr`, `thm2a`, and in the paper's form (C) `thm2a_condIndep` | checked (v4). The Moore–Penrose step is replaced by `exists_regression`: a matrix `P` with `Cov(vec H − P·AH, AH) = 0` always exists (kernel inclusion `ker Σ_U ⊆ ker Σ_{VU}`), so no pseudo-inverse identities are needed |
 
-Still not formalised for the main paper: the identical-BO-runs corollary at the level of
-regular conditional distributions on a countable candidate set (the deterministic induction
-is `prop2c`), and the Fisher-information part of the noise proposition.
+| **Identical BO runs** (countable candidates, shared rule, posteriors as laws on `ℝ^C`) | `ext_of_marginals` (finite marginals determine the law), `boRun`, `runs_eq_ae`, `cor_runs` | checked (v5). Input: for each fixed design and finite query set, the two posterior marginals agree a.s. (Theorem 1) |
+| **Mechanism (iii)**: score of `N(φ(h),σ²)` is `(y−φ(h))φ'(h)/σ²`; Fisher information `φ'(h)²/σ²`; logistic gate bound `≤ e^{−2|a−h|/τ}/(τσ)²` | `hasDerivAt_score`, `fisher_gaussian_location`, `hasDerivAt_softGate`, `logistic_density_le`, `fisher_softGate_le` | checked (v5; Mathlib has no general Fisher information, so it is the second moment of the explicitly differentiated log-density) |
+
+Nothing from the note or the main paper's theory section is left unformalised.

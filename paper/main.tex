@@ -173,7 +173,7 @@ Suppose every history point passes (an event of positive probability). Then for 
 
 By (ii), wherever BlackBox-Induced alone is confident that $x'$ passes or fails, the two models agree on average, and by Markov's inequality with high probability. The information channel is therefore open only where the model is unsure whether $x'$ passes. If the optimum is interior and the constraint is slack around it, the channel closes where EI is largest; if the constraint binds, the optimum sits where it stays open. This is a mechanism, not a theorem: how long $q$ stays away from $0$ near a binding optimum depends on how fast the posterior resolves the boundary. Section~\ref{sec:synthetic} tests it with the pass rate held fixed.
 
-\paragraph{Machine-checked proofs.} The steps specific to this paper (the tower argument and the factorization in Theorem~\ref{thm:suff}, the kriging identity behind Theorem~\ref{thm:gauss}(b), Proposition~\ref{prop:rare}(i)--(ii), the EI identity and part (ii) of Proposition~\ref{prop:bind}) are verified in Lean~4 with Mathlib, with no unproved steps and no added axioms. Classical facts such as Gaussian conditioning, the Lusin--Novikov selection theorem and the characterization of conditional independence are cited, and the Lean version of Theorem~\ref{thm:suff} assumes $\varphi$ injective everywhere rather than on a set of full measure. \todo{decide whether to mention this; code in \texttt{lean/}.}
+\paragraph{Machine-checked proofs.} Theorems~\ref{thm:suff}, \ref{thm:gauss} and \ref{thm:diff} (both directions, the last for every input dimension and from the joint Gaussian law), the general and periodic converses (Theorems~\ref{thm:general} and~\ref{thm:phase}), the symmetry proposition, Proposition~\ref{prop:rare}(i)--(ii), the EI identity, part (ii) of Proposition~\ref{prop:bind}, the identical-runs corollary and the Fisher-information bound in mechanism (iii) are verified in Lean~4 with Mathlib, with no unproved steps and no added axioms. Gaussian conditioning and the characterization of conditional independence are proved rather than cited, and the symmetry proposition needs only the Lusin--Souslin theorem, not Lusin--Novikov. \todo{decide whether to mention this; code in \texttt{lean/}.}
 
 \todo{Function networks (Poompol): apply (C) node by node, if in scope.}
 
@@ -503,26 +503,33 @@ we cite.
 \end{enumerate}
 
 \begin{proof}[Proof of Theorem~\ref{thm:gauss}]
-(a) Write $AH=(z(x_1),\dots,z(x_n))$ and let
-$R=\vecop H-\E[\vecop H\mid AH]$. By (G1) $R$ is an affine function of $H$,
-jointly Gaussian with $(AH,z')$ for any $z'=(z(x'_k))_k$, centred, and
-uncorrelated with $AH$, so by (G2) $R\indep AH$. Since $\vecop
-H=R+\E[\vecop H\mid AH]$ and $R$ is a function of $H$, $\sigma(H)=\sigma(AH,R)$.
-Applying (G1) to $Z=z'$ and $Y=(AH,R)$, whose covariance is block-diagonal,
-\begin{align*}
-\E[z'\mid H]&=\E[z'\mid AH]+M R,\qquad M:=\Cov(z',R)\Cov(R)^{+},\\
-\Var(z'\mid H)&=\Var(z'\mid AH)-\Cov(z',R)\Cov(R)^{+}\Cov(R,z').
-\end{align*}
-Both conditional laws are Gaussian, so they agree a.s.\ iff the means agree
-a.s.\ and the covariances agree. By (G3), $\Cov(z',R)\Cov(R)^+\Cov(R)=\Cov(z',R)$,
-so $\E\|MR\|^2=\operatorname{tr}\bigl(\Cov(z',R)\Cov(R)^{+}\Cov(R,z')\bigr)$.
-The rows $v$ of $\Cov(z',R)$ lie in the column space of $\Cov(R)$, where
-$\Cov(R)^+$ is positive definite, so this trace is $0$ iff $\Cov(z',R)=0$.
-Hence the means agree a.s.\ iff $\Cov(z',R)=0$, and then the covariances agree
-too. Finally $\Cov(z',R)=\Cov(z',\vecop H)-\Cov(z',AH)\Cov(AH)^+\Cov(AH,\vecop
-H)$, and $\Cov(z',R)=0$ iff each of its $r$ row blocks $\Cov(z(x'_k),R)$ is
-zero, which is the condition at each single $x=x'_k$. Since $T(\h(x'))=z'+b$
-and $T(H)=AH+b$, ``$\Law(z'\mid H)=\Law(z'\mid AH)$'' is (C).
+(a) Write $U=AH$, $V=\vecop H$ and $Z=z'=(z(x'_k))_k$; all are linear in the
+Gaussian vector $(V,Z)$. \emph{Regression matrices exist.} If $\Cov(U)c=0$ then
+$\Var(c^\top U)=0$, so $c^\top U$ is a.s.\ constant and $\Cov(V,U)c=\Cov(V,c^\top U)=0$.
+Hence $\ker\Cov(U)\subseteq\ker\Cov(V,U)$, so $\Cov(V,U)=P\Cov(U)$ for some matrix $P$,
+and likewise $\Cov(Z,U)=Q\Cov(U)$ for some $Q$. Put $R=V-PU$ and $Z_\circ=Z-QU$; both
+are uncorrelated with $U$, so by (G2) $R\indep U$ and $Z_\circ\indep U$, and
+$\E[V\mid U]$, $\E[Z\mid U]$ are affine in $U$ with residuals $R$, $Z_\circ$ up to
+constants. In particular $\Cov(z(x),\vecop H\mid AH)=\Cov(Z_\circ,R)=\Cov(Z,R)-Q\Cov(U,R)
+=\Cov(Z,R)$, so it suffices to show that $\Law(Z\mid H)=\Law(Z\mid U)$ a.s.\ iff
+$\Cov(Z,R)=0$.
+
+($\Rightarrow$) $R$ is $\sigma(H)$-measurable and independent of $U$, so
+$\E[R-\E R\mid U]=0$. For $A\in\sigma(Z)$,
+$\E[\mathbf 1_A(R-\E R)]=\E[P(A\mid H)(R-\E R)]=\E[P(A\mid U)(R-\E R)]
+=\E[P(A\mid U)\,\E[R-\E R\mid U]]=0$. Hence $\E[R-\E R\mid Z]=0$, and
+$\Cov(Z,R)=\E[(Z-\E Z)\,\E[R-\E R\mid Z]^\top]=0$.
+
+($\Leftarrow$) If $\Cov(Z,R)=0$, then $\Cov(Z_\circ,R)=0$ and $\Cov(Z_\circ,U)=0$, so
+by (G2) $Z_\circ\indep(U,R)$. Since $V=R+PU$ and $U=AH$, $\sigma(H)=\sigma(U,R)$, so
+$Z_\circ\indep H$ and, from $Z=QU+Z_\circ$,
+$P(Z\in B\mid H)=\int\mathbf 1_B(QU+e)\,\Law(Z_\circ)(de)$, a function of $U$ alone.
+It therefore equals $P(Z\in B\mid U)$.
+
+Finally, $\Cov(Z,R)=0$ iff each row block $\Cov(z(x'_k),R)$ is zero, which is the
+condition at each single $x=x'_k$; and since $T(\h(x'))=z'+b$ and $T(H)=AH+b$,
+``$\Law(z'\mid H)=\Law(z'\mid AH)$'' is (C). No pseudo-inverse identity is needed:
+any $P$ with $\Cov(V-PU,U)=0$ works (for instance $P=\Cov(V,U)\Cov(U)^+$).
 
 (b) First let $K=k(X,X)$ be invertible. Put $w(x)=K^{-1}k(X,x)$ and
 $e(x)=\h(x)-\mu(x)-\sum_i w_i(x)(\h(x_i)-\mu(x_i))$. Then

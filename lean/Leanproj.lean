@@ -8,4 +8,8 @@ import Leanproj.Extensions6
 import Leanproj.Extensions7
 import Leanproj.Extensions8
 import Leanproj.Extensions9
+import Leanproj.Extensions10
+import Leanproj.Extensions11
+import Leanproj.Extensions12
+import Leanproj.Extensions13
 import Leanproj.Props2
