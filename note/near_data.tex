@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\E}{\mathbb E}\newcommand{\R}{\mathbb R}\newcommand{\Prob}{\mathbb P}
+\newcommand{\1}{\mathbf 1}
+\DeclareMathOperator{\Var}{Var}
+\title{\vspace{-3em}How much does observing $h$ help close to a measured point?}
+\author{}\date{}
+\begin{document}
+\maketitle
+\vspace{-4em}
+
+\section*{Setup}
+We want to predict $f(x)=g(h(x))$, where $g$ is known and $h$ is a scalar Gaussian process (GP). We have one noiseless measurement at $x_1$, and we predict at a nearby point $x=x_1+\varepsilon$. Two methods use the same GP prior on $h$:
+\begin{itemize}
+\item \textbf{Composite} sees $Z=h(x_1)$ and predicts $M(Z)=\E[f(x)\mid Z]$.
+\item \textbf{BlackBox-Induced} sees only the score $F=g(Z)$ and predicts $M_F=\E[f(x)\mid F]$.
+\end{itemize}
+The \emph{gain} from seeing $h$ is the drop in expected squared error. By the law of total variance,
+\begin{equation}\label{gain}
+\Delta=\E(f(x)-M_F)^2-\E(f(x)-M(Z))^2=\E\big[\Var(M(Z)\mid F)\big]\ \ge 0 .
+\end{equation}
+In words: the gain is how much Composite's prediction still varies among the values of $h(x_1)$ that give the same score. For $g(z)=z^2$ and $F=9$ those values are $3$ and $-3$.
+
+Let $h$ have constant mean $\mu$, variance $s^2$, and correlation $\rho$ between $x_1$ and $x$. Put $t=1-\rho$, so $t\to0$ as $\varepsilon\to0$. For an RBF kernel with lengthscale $\lambda$, $t\approx\varepsilon^2/(2\lambda^2)$. The usual GP formulas say that, given $Z=z$, the step $\delta=h(x)-h(x_1)$ is
+\begin{equation}\label{delta}
+\delta=t(\mu-z)+s\sqrt{t(2-t)}\,N,\qquad N\sim\mathcal N(0,1)\text{ independent of }Z .
+\end{equation}
+The mean of $\delta$ is not zero, because the GP pulls $h(x)$ back toward $\mu$. It is of order $t$, the same as the variance of $\delta$, so it cannot be dropped.
+
+\section*{Results}
+\begin{theorem}[Smooth $g$]\label{smooth}
+Let $g$ be twice continuously differentiable, with $g''$ growing at most polynomially. Define
+\[
+Lg(z)=s^2g''(z)+(\mu-z)\,g'(z).
+\]
+Then, as $\varepsilon\to0$,
+\[
+\frac{\Delta}{(1-\rho)^2}\to\E\big[\Var(Lg(Z)\mid F)\big]
+\qquad\text{and}\qquad
+\frac{\E\Var(f(x)\mid Z)}{1-\rho}\to2s^2\,\E[g'(Z)^2].
+\]
+\end{theorem}
+\begin{theorem}[Pass/fail gate]\label{gate}
+Let $f(x)=\1\{h(x)\le a\}$, let $c=(a-\mu)/s$, and let $\phi$ be the standard normal density. Then
+\[
+\frac{\Delta}{\sqrt{1-\rho}}\to\frac{(2-\sqrt2)\,\phi(c)}{\sqrt\pi}\qquad\text{as }\varepsilon\to0 .
+\]
+\end{theorem}
+\noindent For an RBF kernel:
+\begin{center}
+\begin{tabular}{lll}\toprule
+ & Gain from seeing $h$ & Composite's remaining variance\\\midrule
+Smooth $g$ & $O(\varepsilon^4)$ & order $\varepsilon^2$ (unless $g$ is constant)\\
+Gate & order $\varepsilon$: \ $\Delta\approx(\sqrt2-1)\,\phi(c)\,\varepsilon/(\sqrt\pi\,\lambda)$ & order $\varepsilon$\\\bottomrule
+\end{tabular}
+\end{center}
+So for a smooth $g$, seeing $h$ is worth almost nothing next to the data. For a gate it is worth much more, because near the threshold a tiny step can flip pass to fail, and only $h$ says how close the threshold is.
+
+\begin{corollary}[$g(z)=z^m$]\label{power}
+For odd $m$ the gain is $0$. For even $m$ and a score $F=r^m$ with $r>0$,
+\[
+\frac{\Var(M(Z)\mid F)}{(1-\rho)^2}\to\frac{m^2\mu^2r^{2m-2}}{\cosh^2(\mu r/s^2)} .
+\]
+\end{corollary}
+
+\section*{Proofs}
+\paragraph{Proof of Theorem \ref{smooth}.}
+\emph{Step 1: expand Composite's prediction.} Fix $Z=z$. Taylor's formula with integral remainder gives
+\[
+g(z+\delta)=g(z)+g'(z)\,\delta+\delta^2\!\int_0^1(1-u)\,g''(z+u\delta)\,du .
+\]
+Take the expectation over $\delta$, use $\E\delta=t(\mu-z)$, and divide by $t$:
+\begin{equation}\label{expand}
+U_t(z):=\frac{M(z)-g(z)}t=(\mu-z)g'(z)+\E\Big[\frac{\delta^2}t\int_0^1(1-u)\,g''(z+u\delta)\,du\Big].
+\end{equation}
+By \eqref{delta}, as $t\to0$ we have $\delta\to0$ and $\delta^2/t\to2s^2N^2$. The integral tends to $\frac12g''(z)$. So the last expectation tends to $s^2g''(z)$, and $U_t(z)\to Lg(z)$. Exchanging limit and expectation is allowed (dominated convergence) because, for all $t\le1$, everything inside is bounded by one fixed polynomial in $|z|$ and $|N|$, and Gaussians have all moments. The same bound gives $\E(U_t(Z)-Lg(Z))^2\to0$.
+
+\emph{Step 2: remove what the score already tells us.} The leading term $g(Z)$ is exactly $F$, which BlackBox-Induced knows. Subtracting it does not change the variance given $F$, so
+\[
+\frac{\Delta}{t^2}=\E\Big[\Var\Big(\frac{M(Z)-g(Z)}t\,\Big|\,F\Big)\Big]=\E\big[\Var(U_t(Z)\mid F)\big].
+\]
+For any $U$, the quantity $\sqrt{\E\Var(U\mid F)}$ is the root mean square of $U-\E[U\mid F]$. Removing a conditional mean never increases the root mean square, so by the triangle inequality
+\[
+\Big|\sqrt{\E\Var(U_t\mid F)}-\sqrt{\E\Var(Lg\mid F)}\Big|\le\sqrt{\E(U_t(Z)-Lg(Z))^2}\to0 .
+\]
+
+\emph{Step 3: the variance.} Given $Z=z$, $\big(g(z+\delta)-g(z)\big)/\sqrt t=\frac{\delta}{\sqrt t}\int_0^1g'(z+u\delta)\,du\to\sqrt2\,s\,g'(z)N$. With the same kind of polynomial bound, its variance tends to $2s^2g'(z)^2$, also on average over $Z$. \hfill$\square$
+
+\paragraph{Proof of Corollary \ref{power}.}
+For odd $m$, $F$ determines $Z$. For even $m$, the score leaves two values, $Z=r$ and $Z=-r$. Comparing the $\mathcal N(\mu,s^2)$ density at $\pm r$, the positive one has probability $p=1/(1+e^{-2\mu r/s^2})$, so $p(1-p)=1/(4\cosh^2(\mu r/s^2))$. A two-point distribution has variance $p(1-p)\times(\text{distance})^2$, hence
+\[
+\frac{\Var(M(Z)\mid F)}{t^2}=p(1-p)\big(U_t(r)-U_t(-r)\big)^2\to p(1-p)\big(Lg(r)-Lg(-r)\big)^2 .
+\]
+Since $g''(r)=g''(-r)$ and $g'(-r)=-g'(r)$, we get $Lg(r)-Lg(-r)=2\mu g'(r)=2m\mu r^{m-1}$. \hfill$\square$
+
+\paragraph{Proof of Theorem \ref{gate}.}
+Let $p=\Prob(h(x)\le a)$ be the pass probability. For standard normals $A,B$ with correlation $r$, let
+\[
+q(r)=\Prob(A\le c<B)
+\]
+be the probability that the first passes and the second fails.
+
+\emph{Step 1: write the gain with $q$.} From \eqref{gain}, $\Delta=\E M(Z)^2-\E M_F^2$.
+\begin{itemize}
+\item $\E M(Z)^2$ is the probability that two copies of $h(x)$, drawn independently given $Z$, both pass. Their correlation is $\rho^2$, so $\E M(Z)^2=p-q(\rho^2)$.
+\item Given a pass at $x_1$, the point $x$ passes with probability $(p-q(\rho))/p$. Given a fail, with probability $q(\rho)/(1-p)$. So $\E M_F^2=\frac{(p-q(\rho))^2}{p}+\frac{q(\rho)^2}{1-p}=p-2q(\rho)+\frac{q(\rho)^2}{p(1-p)}$.
+\end{itemize}
+Therefore
+\begin{equation}\label{gateexact}
+\Delta=2q(\rho)-q(\rho^2)-\frac{q(\rho)^2}{p(1-p)}\qquad\text{exactly.}
+\end{equation}
+
+\emph{Step 2: $q(r)\approx\phi(c)\sqrt{(1-r)/\pi}$ as $r\to1$.} Let $W=(A+B)/2$ and $D=(B-A)/2$. They are independent normals with variances $(1+r)/2$ and $(1-r)/2$. The event $A\le c<B$ says that $D>0$ and $W$ is within $D$ of $c$ (up to an endpoint). The density of $W$ is bounded and tends to $\phi$ near $c$, and $D$ is small, so
+\[
+q(r)\approx\phi(c)\cdot\E[2\max(D,0)]=\phi(c)\cdot2\sqrt{\tfrac{1-r}2}\cdot\tfrac1{\sqrt{2\pi}}=\phi(c)\sqrt{\tfrac{1-r}\pi},
+\]
+where ``$\approx$'' means that the ratio tends to $1$ (dominated convergence after dividing by $\sqrt{1-r}$).
+
+\emph{Step 3: combine.} With $1-\rho=t$ and $1-\rho^2=t(2-t)$, Step 2 gives $q(\rho)/\sqrt t\to\phi(c)/\sqrt\pi$ and $q(\rho^2)/\sqrt t\to\sqrt2\,\phi(c)/\sqrt\pi$. The last term of \eqref{gateexact} is of order $t$ and vanishes after dividing by $\sqrt t$. \hfill$\square$
+
+\section*{Why a first-order expansion is not enough}
+To first order, $f(x)\approx g(Z)+g'(Z)\,\delta$. This gives the right variance. For the gain, its leading term $g(Z)=F$ is already known from the score, so it contributes zero. The gain comes from the next term, $(1-\rho)Lg(Z)$, which needs both $g''$ and the mean of $\delta$. Setting that mean to zero leaves only $s^2g''(Z)$ and gives a gain of $0$ for every even $m$ in Corollary \ref{power}, which is wrong when $\mu\ne0$.
+
+\section*{Numerical check}
+Computed value divided by the value from the limit, for an RBF kernel with $\lambda=s=1$ and $\mu=0.7$. The powers use $r=1.2$. The gate has pass probability $0.2$.
+\begin{center}
+\begin{tabular}{cccccc}\toprule
+$\varepsilon$ & gain, $z^2$ & variance, $z^2$ & gain, $z^4$ & variance, $z^4$ & gain, gate\\\midrule
+0.4 & 0.852 & 0.914 & 1.151 & 0.869 & 0.565\\
+0.2 & 0.961 & 0.977 & 1.044 & 0.964 & 0.770\\
+0.1 & 0.990 & 0.994 & 1.012 & 0.991 & 0.883\\
+0.05 & 0.998 & 0.999 & 1.003 & 0.998 & 0.941\\
+0.01 & 1.000 & 1.000 & 1.000 & 1.000 & 0.988\\
+\bottomrule\end{tabular}
+\end{center}
+
+\noindent\textbf{Limits of the result.} One measurement, one intermediate, no noise, and a known prior. It is about prediction at one point, not about a full Bayesian optimization run.
+\end{document}
