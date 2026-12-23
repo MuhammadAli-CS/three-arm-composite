@@ -1,0 +1,529 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{remark}{Remark}
+\newtheorem{example}{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\w}{K_h^{-1}k_h}
+\newcommand{\Law}{\mathcal{L}}
+\newcommand{\1}{\mathbf{1}}
+
+\begin{document}
+
+\section{When Does Composite Modeling Help?}
+
+Consider the single-objective setting
+\[
+  f(x) = g(h(x)),
+\]
+where $h:\mathcal X\to\R$ is an expensive, unknown intermediate function and $g:\R\to\R$ is a known, inexpensive outer function.
+
+At fixed evaluation locations $x_1,\dots,x_n$, let
+\[
+  H=(h(x_1),\dots,h(x_n))^\top
+  \qquad\text{and}\qquad
+  F=(f(x_1),\dots,f(x_n))^\top .
+\]
+Composite conditions on the intermediate observations $H$, while BlackBox-Induced conditions only on the objective observations $F$. Both approaches share the same GP prior on $h$ and consequently the same induced prior on $f$.
+
+Except in Section~2.7, we assume noiseless observations and a GP prior
+\[
+  h\sim\mathcal{GP}(m_h,k_h),
+\]
+with fixed and known mean function $m_h$ and covariance kernel $k_h$.
+
+Fix a prediction location $x\in\mathcal X$ and define
+\[
+  (K_h)_{ij}=k_h(x_i,x_j),\qquad k_h=(k_h(x_1,x),\dots,k_h(x_n,x))^\top .
+\]
+Assume that $K_h$ is positive definite. Conditioning the GP on $H$ gives
+\begin{align}
+  \E[h(x)\mid H] &= m_h(x)+k_h^\top K_h^{-1}(H-m_h(X)), \label{eq:mean}\\
+  \operatorname{Var}(h(x)\mid H) &= k_h(x,x)-k_h^\top K_h^{-1}k_h, \label{eq:var}
+\end{align}
+where $m_h(X)=(m_h(x_1),\dots,m_h(x_n))^\top$. Equivalently, the posterior mean can be written as
+\[
+  \E[h(x)\mid H]=m_h(x)+\sum_{i=1}^n(\w)_i\,\big(h(x_i)-m_h(x_i)\big).
+\]
+We call the entries of $\w$ the \emph{kriging weights} at $x$. We assume that the posterior variance is strictly positive,
+\[
+  k_h(x,x)-k_h^\top K_h^{-1}k_h>0 .
+\]
+
+We say that Composite and BlackBox-Induced exhibit \emph{posterior equivalence} at $x$ if, for every $t\in\R$,
+\begin{equation}\label{eq:equiv}
+  \Prob(f(x)\le t\mid H)=\Prob(f(x)\le t\mid F)\quad\text{almost surely.}
+\end{equation}
+We say that Composite provides \emph{additional predictive information} at $x$ if Equation~\eqref{eq:equiv} fails with positive probability for some $t\in\R$.
+
+\section{Main Results}
+
+\subsection{Differentiable Outer Functions}
+
+We first establish necessary and sufficient conditions for posterior equivalence over the class of differentiable outer functions.
+
+\begin{theorem}[Posterior equivalence for differentiable outer functions]\label{thm:diff}
+Suppose that $g:\R\to\R$ is differentiable and that there exist distinct indices $i,j\in\{1,\dots,n\}$ such that
+\[
+  (\w)_i\ne0\qquad\text{and}\qquad(\w)_j\ne0 .
+\]
+Then, for every $t\in\R$,
+\[
+  \Prob(f(x)\le t\mid H)=\Prob(f(x)\le t\mid F)\quad\text{almost surely}
+\]
+if and only if $g$ is injective or constant.
+
+Equivalently, for every nonconstant differentiable outer function,
+\[
+  \text{Composite provides additional predictive information}
+  \iff g \text{ is non-injective.}
+\]
+\end{theorem}
+
+\begin{remark}
+Theorem~\ref{thm:diff} also holds under the weaker assumption that $g$ is continuous and maps Lebesgue-null sets to Lebesgue-null sets. This includes all locally Lipschitz functions, such as $g(z)=|z|$ and $g(z)=\max(0,z)$.
+\end{remark}
+
+\begin{corollary}[Differentiable periodic outer functions]\label{cor:periodic}
+Suppose that $g$ is nonconstant, differentiable, and periodic, and that at least two entries of $\w$ are nonzero. Then Composite provides additional predictive information. In particular, this result holds for $g(z)=\sin(z)$, $g(z)=\cos(z)$, and every other nonconstant differentiable periodic function.
+\end{corollary}
+
+\subsection{When Are Two Kriging Weights Nonzero?}
+
+The assumption of Theorem~\ref{thm:diff} concerns a single prediction location. For common kernels it holds at almost every location.
+
+\begin{lemma}[Kriging weights are almost everywhere nonzero]\label{lem:weights}
+Let $\mathcal X\subseteq\R^d$ be open and connected, let $x_1,\dots,x_n\in\mathcal X$ be distinct, and suppose that $K_h$ is positive definite and that $x\mapsto k_h(x_i,x)$ is real-analytic on $\mathcal X$ for every $i$. Then, for Lebesgue-almost every $x\in\mathcal X$, every entry of $\w$ is nonzero. If in addition $k_h$ is strictly positive definite, then the posterior variance~\eqref{eq:var} is strictly positive for every $x\notin\{x_1,\dots,x_n\}$.
+\end{lemma}
+
+\begin{corollary}[Squared-exponential kernel]\label{cor:se}
+Let $k_h$ be the squared-exponential kernel on an open connected $\mathcal X\subseteq\R^d$, let $n\ge2$ evaluation locations be distinct, and let $g$ be nonconstant and differentiable. If $g$ is injective, posterior equivalence holds at every $x$. If $g$ is non-injective, Composite provides additional predictive information at Lebesgue-almost every $x\in\mathcal X$.
+\end{corollary}
+
+\subsection{General Measurable Outer Functions}
+
+We now extend the analysis to arbitrary Borel measurable outer functions, including discontinuous and periodic functions. Define the set of essential periods of $g$ as
+\[
+  P_g=\{d\in\R:\ g(z+d)=g(z)\ \text{for Lebesgue-almost every } z\}.
+\]
+For example,
+\[
+  g(z)=z^2\Rightarrow P_g=\{0\},\quad
+  g(z)=\sin(z)\Rightarrow P_g=2\pi\Z,\quad
+  g(z)=\cos(z)\Rightarrow P_g=2\pi\Z,\quad
+  g(z)=z-\lfloor z\rfloor\Rightarrow P_g=\Z,\quad
+  g(z)=c\Rightarrow P_g=\R.
+\]
+
+\begin{theorem}[General characterization of posterior equivalence]\label{thm:general}
+Suppose that $g:\R\to\R$ is Borel measurable and that at least two entries of $\w$ are nonzero. Then, for every $t\in\R$,
+\[
+  \Prob(f(x)\le t\mid H)=\Prob(f(x)\le t\mid F)\quad\text{almost surely}
+\]
+if and only if there exists a set $E\subseteq\R$ whose complement has Lebesgue measure zero such that, for every $u,u'\in E$,
+\begin{equation}\label{eq:cond}
+  g(u)=g(u')\implies(\w)_i\,(u-u')\in P_g\qquad\forall i\in\{1,\dots,n\}.
+\end{equation}
+\end{theorem}
+
+Theorem~\ref{thm:general} establishes that posterior equivalence depends on whether the information discarded by $g$ remains irrelevant after GP conditioning. Whenever two intermediate responses $u$ and $u'$ produce the same objective value, replacing one with the other changes the GP posterior mean by $(\w)_i(u-u')$. Posterior equivalence holds precisely when every such change is an essential period of $g$, up to a null set of intermediate responses.
+
+\begin{corollary}[Aperiodic outer functions]\label{cor:aperiodic}
+Under the assumptions of Theorem~\ref{thm:general}, suppose that $P_g=\{0\}$. Then Composite and BlackBox-Induced exhibit posterior equivalence if and only if $g$ is injective on a set of full Lebesgue measure.
+\end{corollary}
+
+\subsection{Periodic Outer Functions}
+
+We next consider periodic outer functions for which the only information discarded by $g$ is the number of complete periods.
+
+\begin{theorem}[Posterior equivalence for exact phase observations]\label{thm:phase}
+Suppose that $g:\R\to\R$ is Borel measurable and that there exists some $T>0$ such that
+\[
+  g(u)=g(u')\iff u-u'\in T\Z
+\]
+for every $u,u'\in\R$. Then, for every $t\in\R$,
+\[
+  \Prob(f(x)\le t\mid H)=\Prob(f(x)\le t\mid F)\quad\text{almost surely}
+\]
+if and only if $\w\in\Z^n$. This result holds for any number of nonzero entries of $\w$.
+\end{theorem}
+
+\begin{corollary}[Fractional-part function]\label{cor:frac}
+Suppose that $g(z)=z-\lfloor z\rfloor$. Then Composite and BlackBox-Induced exhibit posterior equivalence if and only if $(\w)_i\in\Z$ for all $i\in\{1,\dots,n\}$.
+\end{corollary}
+
+\subsection{Joint Posteriors and Bayesian Optimization}
+
+Posterior equivalence as defined in~\eqref{eq:equiv} concerns one prediction location. Batch acquisition functions and knowledge-gradient methods use the joint posterior over several locations, and a Bayesian optimization run uses a sequence of data-dependent designs.
+
+\begin{proposition}[Joint posteriors and identical runs]\label{prop:joint}
+Let $x'_1,\dots,x'_r\in\mathcal X$ and $f'=(f(x'_1),\dots,f(x'_r))^\top$.
+\begin{enumerate}
+\item[(a)] If $g$ is Borel and injective, then $\Law(f'\mid H)=\Law(f'\mid F)$ almost surely, for every design and every finite set of query points.
+\item[(b)] If Composite provides additional predictive information at some $x'_k$, then $\Law(f'\mid H)\ne\Law(f'\mid F)$ with positive probability.
+\item[(c)] Suppose that $g$ is Borel and injective, and that Composite and BlackBox-Induced use the same initial design, the same acquisition function computed from the joint posterior of $f$ over finite sets, the same tie-breaking rule, and the same random numbers. If BlackBox-Induced uses the version of its posterior obtained by evaluating the Composite posterior at $H=g^{-1}(F)$, the two methods evaluate the same locations at every iteration.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Vector-Valued Intermediate Functions}
+
+Now let $h=(h^{(1)},\dots,h^{(m)}):\mathcal X\to\R^m$ and $g:\R^m\to\R$, with $H\in\R^{n\times m}$ the matrix of intermediate observations. For $m\ge2$, non-injectivity of $g$ no longer implies additional predictive information.
+
+\begin{proposition}[Separable covariance]\label{prop:sep}
+Let $h$ be a multi-output GP with known mean $m_h$ and separable covariance
+\[
+  \operatorname{Cov}\big(h^{(a)}(x),h^{(b)}(x')\big)=k(x,x')\,B_{ab},
+\]
+with $B$ positive semidefinite. Let $g(y)=\varphi(a^\top y)$ with $a\in\R^m$ and $\varphi:\R\to\R$ Borel and injective. Then $\Law(f'\mid H)=\Law(f'\mid F)$ almost surely, for every design and every finite set of query points.
+\end{proposition}
+
+For $m\ge2$ such a $g$ is non-injective, for example $g(y)=y_1+y_2$. Proposition~\ref{prop:sep} depends on the separable structure. If the outputs are modeled by independent GPs, the same $g$ yields additional predictive information unless the two kernels assign identical kriging weights.
+
+\begin{proposition}[Independent GPs]\label{prop:indep}
+Let $h^{(1)}$ and $h^{(2)}$ be independent GPs with known means and kernels $k_1$ and $k_2$ whose Gram matrices $K_1$ and $K_2$ on the design are positive definite, let $g(y)=\varphi(y_1+y_2)$ with $\varphi:\R\to\R$ Borel and injective, and write $w_j=K_j^{-1}k_j(X,x)$ for $j=1,2$. Then Composite and BlackBox-Induced exhibit posterior equivalence at $x$ if and only if $w_1=w_2$.
+\end{proposition}
+
+\begin{example}[Squared-exponential kernels]\label{ex:indep}
+Let $n=1$, so that $w_j=\rho_j=k_j(x,x_1)/k_j(x_1,x_1)$. For squared-exponential kernels with lengthscales $\ell_1\ne\ell_2$, $\rho_j=\exp(-\|x-x_1\|^2/(2\ell_j^2))$, and these differ whenever $x\ne x_1$. By Proposition~\ref{prop:indep}, Composite provides additional predictive information for $g(y)=y_1+y_2$ at every such $x$.
+\end{example}
+
+\subsection{Noisy Observations}
+
+The results above assume noiseless observations. With noise, injectivity of $g$ is no longer sufficient for posterior equivalence.
+
+\begin{proposition}[Affine outer functions with noise]\label{prop:noise}
+Let $g(z)=\alpha z+\beta$ with $\alpha\ne0$. Suppose that Composite observes $\tilde H=H+\varepsilon_h$ and BlackBox-Induced observes $\tilde F=g(H)+\varepsilon_y$, where $\varepsilon_h\sim N(0,\sigma_h^2I)$ and $\varepsilon_y\sim N(0,\sigma_y^2I)$ are independent of each other and of $h$. Let $s^2=\sigma_y^2/\alpha^2-\sigma_h^2$.
+\begin{enumerate}
+\item[(a)] If $s^2\ge0$, the BlackBox-Induced data are a garbling of the Composite data: $(h,(\tilde F-\beta)/\alpha)\overset{d}{=}(h,\tilde H+\varepsilon')$ with $\varepsilon'\sim N(0,s^2I)$ independent of everything else. Consequently, for every decision problem, the Bayes risk of Composite is at most that of BlackBox-Induced.
+\item[(b)] If $s^2>0$ and $k_h\ne0$, then $\operatorname{Var}(f(x)\mid\tilde H)<\operatorname{Var}(f(x)\mid\tilde F)$ for every realization, so Composite provides additional predictive information at $x$ although $g$ is injective.
+\item[(c)] If $s^2<0$, the roles are reversed and BlackBox-Induced is the more informative model.
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}
+For a differentiable injective $g$ observed with noise, the Fisher information about $h(x_i)$ carried by $\tilde f(x_i)=g(h(x_i))+\varepsilon_{y,i}$ is $g'(h(x_i))^2/\sigma_y^2$, against $1/\sigma_h^2$ for $\tilde h(x_i)$. For saturating functions such as $g(z)=\tanh(z)$ or a logistic soft constraint, $g'$ decays exponentially away from the transition, so a noisy objective observation far from the transition reveals little beyond which side of it $h(x_i)$ lies on. The \emph{No} entries of Table~\ref{tab:summary} therefore rely on the noiseless assumption.
+\end{remark}
+
+\subsection{Summary of Results}
+
+Table~\ref{tab:summary} summarizes the preceding results for a scalar intermediate function, noiseless observations, and at least two nonzero entries of $\w$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+Outer mapping $g(z)$ & Additional information from Composite\\
+\midrule
+$z$ & No\\
+$z^3$ & No\\
+$\exp(z)$ & No\\
+$\tanh(z)$ & No\\
+$c$ & No\\
+\midrule
+$z^2$ & Yes\\
+$z^4$ & Yes\\
+$(z-a)^2$ & Yes\\
+$z^3-z$ & Yes\\
+$|z|$ & Yes\\
+$\max(0,z)$ & Yes\\
+$\sin(z)$ & Yes\\
+$\cos(z)$ & Yes\\
+$z\sin(z)$ & Yes\\
+$\exp(-z^2)$ & Yes\\
+$\1\{z>0\}$ & Yes\\
+\midrule
+$z-\lfloor z\rfloor$ & Yes iff $\w\notin\Z^n$\\
+\bottomrule
+\end{tabular}
+\caption{Characterization of the additional predictive information provided by Composite under a shared GP prior, for scalar $h$ and noiseless observations. For vector-valued $h$, see Propositions~\ref{prop:sep} and~\ref{prop:indep}; with noise, see Proposition~\ref{prop:noise}.}
+\label{tab:summary}
+\end{table}
+
+\section{Proofs}
+
+Each proof is split into short steps that can be checked separately. The proof of Theorem~\ref{thm:diff} is self-contained apart from the setup below. Theorems~\ref{thm:general} and~\ref{thm:phase} also use Lemma~\ref{lem:avg}.
+
+The proofs use basic probability (conditional expectation, the tower property, Gaussian vectors) and the following standard facts. ``Null set'' means a set of Lebesgue measure zero, and ``almost every'' means outside a null set.
+\begin{enumerate}
+\item[(T1)] \emph{Fubini.} If a statement holds for almost every $z\in\R^n$, then for almost every value of one coordinate it holds for almost every value of the remaining coordinates.
+\item[(T2)] \emph{Moment generating functions.} Two finite measures on $\R$ whose moment generating functions are finite and equal on all of $\R$ are equal.
+\item[(T3)] \emph{Differentiable maps preserve null sets.} A differentiable $g:\R\to\R$ maps null sets to null sets (Lusin's property~N; see Rudin, \emph{Real and Complex Analysis}, Chapter~7).
+\item[(T4)] \emph{Inverses of one-to-one maps.} A one-to-one Borel function on $\R$ has a Borel image and a Borel inverse (Lusin--Souslin theorem). For continuous $g$ this is elementary: $g$ is strictly monotone and its inverse is continuous on the interval $g(\R)$. It is also elementary for every one-to-one function used in our examples.
+\item[(T5)] \emph{Separation.} Used only for the general Borel case of Theorem~\ref{thm:general}: if $G$ is a Borel map and $A,B$ are Borel sets with $G(A)\cap G(B)=\emptyset$, some Borel set contains $G(A)$ and misses $G(B)$ (Lusin's separation theorem). A function measurable with respect to $\sigma(G)$ is then a Borel function of $G$ (Doob--Dynkin lemma).
+\end{enumerate}
+
+
+\subsection{Setup}
+
+Write $\mu_h(x;z)=m_h(x)+\w^\top(z-m_h(X))$ and $G(z)=(g(z_1),\dots,g(z_n))^\top$, so $F=G(H)$ and $\mu_h(x;z)-\mu_h(x;z')=\w^\top(z-z')$.
+
+\emph{Gaussian residual.} The residual $\epsilon=h(x)-\mu_h(x;H)$ is a linear image of the Gaussian vector $(H,h(x))$, and $\operatorname{Cov}(\epsilon,h(x_j))=k_h(x_j,x)-(K_hK_h^{-1}k_h)_j=0$. Hence $\epsilon\sim N(0,v_h(x))$ is independent of $H$, and with $M_t(s)=\Prob(g(s+\epsilon)\le t)$,
+\begin{equation}\label{eq:Mt}
+  \Prob(f(x)\le t\mid H)=M_t(\mu_h(x;H)).
+\end{equation}
+
+\emph{Equivalence is factorization.} Since $\sigma(F)\subseteq\sigma(H)$, the tower property gives $\Prob(f(x)\le t\mid F)=\E[M_t(\mu_h(x;H))\mid F]$. So posterior equivalence holds iff for every $t$ there is a Borel $q_t$ with
+\begin{equation}\label{eq:fact}
+  M_t(\mu_h(x;H))=q_t(G(H))\quad\text{almost surely.}
+\end{equation}
+The same argument shows that $\Law(f'\mid H)=\Law(f'\mid F)$ a.s., for any $f'$ that is a function of $h$, iff each $\Prob(f'\in S\mid H)$ has a $\sigma(F)$-measurable version.
+
+\emph{Almost surely means almost everywhere.} As $K_h\succ0$, the law of $H$ has a positive density, so ``almost surely'' in~\eqref{eq:fact} is the same as ``for Lebesgue-almost every $H\in\R^n$''.
+
+\emph{Any random input with a density.} Consequently, if $Z$ is any random vector in $\R^n$ whose law has a density, then $M_t(\mu_h(x;Z))=q_t(G(Z))$ almost surely. Several proofs below use this to compare two random inputs $Z,Z'$ that give the same objective observations.
+
+\subsection{Proof of Theorem~\ref{thm:diff}}
+
+\begin{proof}
+The proof uses only that $g$ is continuous and maps null sets to null sets, which holds for differentiable $g$ by (T3). It therefore also proves the Remark after Theorem~\ref{thm:diff}, and it does not need Theorem~\ref{thm:general}.
+
+\emph{Backward direction ($\Leftarrow$).} If $g$ is injective, it is continuous and strictly monotone, so $H_i=g^{-1}(F_i)$ for every $i$. Thus $H$ and $F$ determine each other and give identical posteriors. If $g$ is constant, both posteriors put probability one on that constant.
+
+\emph{Forward direction ($\Rightarrow$).} Assume posterior equivalence, and suppose that $g$ is nonconstant and non-injective. We derive a contradiction.
+
+\emph{Step 1: find a prediction that changes with the posterior mean.} Choose $t$ strictly between two values of $g$, let $A=\{g\le t\}$, and put $M(s)=\Prob(g(s+\epsilon)\le t)=\Prob(s+\epsilon\in A)$. By continuity of $g$, both $A$ and its complement contain intervals. With $\gamma=N(0,v_h(x))$, completing the square gives
+\[
+  M(s)=e^{-s^2/2v_h(x)}\int_Ae^{sz/v_h(x)}\,\gamma(dz).
+\]
+If $M$ were constant, equal to $c$, then $\1_A\,d\gamma$ and $c\,d\gamma$ would have the same moment generating function and so would be equal by (T2), which is impossible because $\gamma(A)$ and $\gamma(A^c)$ are both positive. The formula also shows that $M$ is infinitely differentiable, by differentiating under the integral sign. A nonconstant differentiable function has a nonzero derivative somewhere, so $M$ is strictly monotone on some open interval $J$.
+
+\emph{Step 2: construct indistinguishable observations.} We claim that for every $\delta>0$ there are random variables $U,U'$, each with a density, such that $g(U)=g(U')$ and $0<|U-U'|<\delta$ always. If $g$ is constant on some interval, take two independent uniform draws on a subinterval of length less than $\delta$. Otherwise, take $a<b$ with $g(a)=g(b)$. Since $g$ is not constant on $[a,b]$, it has an extremum at an interior point $m$ with $g(m)\ne g(a)$; say a maximum, otherwise replace $g$ by $-g$. As $g$ is constant on no interval, there are $\ell\in(m-\delta/2,m)$ and $r\in(m,m+\delta/2)$ in $(a,b)$ with $g(\ell),g(r)<g(m)$. Let $B=(\max\{g(\ell),g(r)\},g(m))$, draw $Y$ uniformly on $B$, and let $U$ and $U'$ be the smallest and the largest solution of $g(z)=Y$ in $[\ell,r]$. By the intermediate value theorem there are solutions in $(\ell,m)$ and in $(m,r)$, so $\ell<U<m<U'<r$. To see that $U$ has a density, let $N$ be a null set. If $U\in N$ then $Y\in g(N)$, and $g(N)$ is null, so $\Prob(U\in N)=0$. A law that gives probability zero to every null set has a density. The same holds for $U'$.
+
+\emph{Step 3: derive a contradiction.} Choose $i\ne j$ with $(\w)_i\ne0$ and $(\w)_j\ne0$, and take $\delta$ with $|(\w)_i|\delta$ smaller than the length of $J$. Build $Z$ and $Z'$ by putting $U$, respectively $U'$, in coordinate $i$, and the same independent standard Gaussian draws in all other coordinates, independent of $(U,U')$. Both vectors have densities and give the same objective observations, $G(Z)=G(Z')$. By the Setup, $M(\mu_h(x;Z))=q(G(Z))=q(G(Z'))=M(\mu_h(x;Z'))$ almost surely. Yet
+\[
+  \mu_h(x;Z)-\mu_h(x;Z')=(\w)_i(U-U')\ne0,
+\]
+and its size is less than the length of $J$. Given $(U,U')$, coordinate $j$ adds the same Gaussian shift, with variance at least $(\w)_j^2>0$, to both means. So with positive probability both means lie in $J$, where $M$ is strictly monotone and the two predictions differ. This contradicts posterior equivalence, so $g$ is injective.
+\end{proof}
+
+\subsection{Gaussian Averaging and Essential Periods}
+
+\begin{lemma}[Gaussian averaging preserves essential periods]\label{lem:avg}
+Let $g:\R\to\R$ be Borel measurable and $\epsilon\sim N(0,v)$ with $v>0$. Then every $M_t(s)=\Prob(g(s+\epsilon)\le t)$ is continuous, and $d\in P_g$ iff $M_t(s+d)=M_t(s)$ for all $s\in\R$ and $t\in\Q$. The forward implication holds for every $t\in\R$.
+\end{lemma}
+
+\begin{proof}
+\emph{Continuity.} For Borel $S$, $P_S(s)=\Prob(s+\epsilon\in S)=\int\1_S(z)\phi_v(z-s)\,dz$ is continuous by dominated convergence.
+
+\emph{A set is determined up to null sets by $P_S$.} With $\gamma=N(0,v)$, $P_S(s)=e^{-s^2/2v}\int_Se^{sz/v}\gamma(dz)$, a multiple of the moment generating function of $\gamma|_S$, which is finite on $\R$. So, by (T2), $P_S=P_T$ iff $\gamma|_S=\gamma|_T$ iff $S$ and $T$ differ by a null set.
+
+\emph{Apply to level sets.} With $S_t=\{g\le t\}$ we have $M_t=P_{S_t}$ and $M_t(\cdot+d)=P_{S_t-d}$, where $S_t-d=\{g(\cdot+d)\le t\}$. So $M_t(\cdot+d)=M_t$ iff $\1\{g(z+d)\le t\}=\1\{g(z)\le t\}$ for a.e.\ $z$. These hold for all $t\in\Q$ iff $g(z+d)=g(z)$ for a.e.\ $z$, because rational thresholds separate real numbers.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:general}}
+
+\begin{proof}
+Write $\Phi_t(z)=M_t(\mu_h(x;z))$, which is continuous by Lemma~\ref{lem:avg}.
+
+\emph{Necessity, step 1: a good set.} Suppose~\eqref{eq:fact} holds for a.e.\ $z$ and all $t\in\Q$. Fix $i$. By (T1) there is a full-measure $E_i\subseteq\R$ such that, for $u\in E_i$, the identity $\Phi_t(z)=q_t(G(z))$ holds for all $t\in\Q$ and a.e.\ $z$ with $z_i=u$. Put $E=\bigcap_iE_i$.
+
+\emph{Necessity, step 2: equal observations force an essential period.} Let $u,u'\in E$ with $g(u)=g(u')$, and let $z,z'$ agree except that $z_i=u$ and $z'_i=u'$. Then $G(z)=G(z')$, so $M_t(\mu_h(x;z')+(\w)_i(u-u'))=M_t(\mu_h(x;z'))$ for a.e.\ choice of the other coordinates, and hence for all of them by continuity. Varying $z_j$ for some $j\ne i$ with $(\w)_j\ne0$, $\mu_h(x;z')$ takes every real value. So $M_t(s+(\w)_i(u-u'))=M_t(s)$ for all $s$ and $t\in\Q$, and $(\w)_i(u-u')\in P_g$ by Lemma~\ref{lem:avg}.
+
+\emph{Sufficiency, step 1: constant on level sets of $G$.} Shrink $E$ to a countable union of compact sets that still has full measure, which is possible because every set of full measure contains one. If $z,z'\in E^n$ and $G(z)=G(z')$, then $\w^\top(z-z')=\sum_i(\w)_i(z_i-z'_i)\in P_g$, since $P_g$ is closed under addition. So $\Phi_t(z)=\Phi_t(z')$ by Lemma~\ref{lem:avg}.
+
+\emph{Sufficiency, step 2: the function $q_t$.} By step 1 we may define $q_t(y)=\Phi_t(z)$ for any $z\in E^n$ with $G(z)=y$. Then $\Phi_t=q_t\circ G$ on $E^n$, which has full measure, so~\eqref{eq:fact} holds once $q_t$ can be taken Borel measurable.
+
+\emph{Sufficiency, step 3: measurability, elementary case.} Suppose $g$ is \emph{piecewise monotone}: apart from a countable set, $\R$ is covered by countably many intervals on each of which $g$ is continuous and strictly monotone. Nonconstant polynomials, $\cos$, $|z|$, the fractional part and every example in this note are of this kind. Shrinking $E$ once more, we may assume that it misses the countable set and is still a countable union of compact sets of full measure. Then $E^n$ is a countable union of compact sets $C_1,C_2,\dots$, each inside a product of compact subintervals of those intervals. On each $C_k$, $G$ is continuous and one-to-one, so $G(C_k)$ is compact and $G$ has a continuous inverse on it. Put $q_t(y)=\Phi_t\big((G|_{C_k})^{-1}(y)\big)$ for the first $k$ with $y\in G(C_k)$, and $q_t(y)=0$ if there is none. This agrees with step 2 and is Borel, being continuous on each of countably many Borel pieces.
+
+\emph{Sufficiency, step 3$'$: measurability, general Borel $g$.} Here the sets $G(C_k)$ need not be Borel, and we use (T5). For rational $r$, the sets $G(E^n\cap\{\Phi_t<r\})$ and $G(E^n\cap\{\Phi_t\ge r\})$ are disjoint by step 1, so a Borel $B_r$ satisfies $\Phi_t(z)<r\iff G(z)\in B_r$ for $z\in E^n$. So $\Phi_t$ restricted to $E^n$ is measurable with respect to $\sigma(G)$, and the Doob--Dynkin lemma gives a Borel $q_t$ with $\Phi_t=q_t\circ G$ on $E^n$.
+\end{proof}
+
+\subsection{Proofs of Corollaries~\ref{cor:periodic} and~\ref{cor:aperiodic}}
+
+A nonconstant periodic $g$ is not injective, so Corollary~\ref{cor:periodic} follows from Theorem~\ref{thm:diff}. If $P_g=\{0\}$ and $(\w)_i\ne0$, condition~\eqref{eq:cond} reads $g(u)=g(u')\Rightarrow u=u'$ on $E$, which gives Corollary~\ref{cor:aperiodic}.
+
+\subsection{Proof of Theorem~\ref{thm:phase} and Corollary~\ref{cor:frac}}
+
+\begin{proof}
+\emph{The essential periods.} By hypothesis, $g(z+d)=g(z)$ for even one $z$ forces $d\in T\Z$, so $P_g=T\Z$, and every element of $T\Z$ is a period of $g$ everywhere.
+
+\emph{Necessity: two inputs one period apart.} Fix $i$ with $(\w)_i\ne0$; the claim is trivial if $(\w)_i=0$. Let $Z$ be a standard Gaussian vector and $Z'=Z+Te_i$. Both have densities and give the same objective observations, $G(Z)=G(Z')$, while $\mu_h(x;Z')=\mu_h(x;Z)+T(\w)_i$. By the Setup, $M_t(\mu_h(x;Z)+T(\w)_i)=M_t(\mu_h(x;Z))$ almost surely. Since $\mu_h(x;Z)$ has a positive density on $\R$ and $M_t$ is continuous, this holds at every point, so Lemma~\ref{lem:avg} gives $T(\w)_i\in P_g=T\Z$, that is $(\w)_i\in\Z$.
+
+\emph{Sufficiency: an explicit factorization.} Two points of $[0,T)$ differ by less than $T$, so $g$ is injective on $[0,T)$, and $g([0,T))=g(\R)$. By (T4), its inverse $\iota:g(\R)\to[0,T)$ is Borel. For the fractional part, $\iota$ is the identity on $[0,1)$. Put $\zeta(F)=(\iota(F_1),\dots,\iota(F_n))$. Then $z-\zeta(G(z))\in T\Z^n$ for every $z$. If $\w\in\Z^n$, then $\mu_h(x;z)-\mu_h(x;\zeta(G(z)))\in T\Z$, which is a period of $g$. So $M_t(\mu_h(x;z))=M_t(\mu_h(x;\zeta(G(z))))$ for every $z$ and $t$, and $q_t=M_t\circ\mu_h(x;\cdot)\circ\zeta$ satisfies~\eqref{eq:fact} everywhere. No condition on the number of nonzero weights is needed.
+
+Corollary~\ref{cor:frac} is the case $T=1$.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:weights} and Corollary~\ref{cor:se}}
+
+\begin{proof}
+\emph{The weights are analytic and not identically zero.} Each $w_i(x)=(\w)_i$ is a linear combination of the functions $k_h(x_j,\cdot)$, so it is real-analytic on $\mathcal X$. Also $w_i(x_j)=(K_h^{-1}K_h)_{ij}=\delta_{ij}$.
+
+\emph{Zero sets of analytic functions are null.} Let $f\not\equiv0$ be analytic on the connected open $\mathcal X$. For $d=1$ its zeros are isolated, hence countable. For $d>1$, by the identity theorem $f$ vanishes identically on no open box, and $\mathcal X$ is a countable union of boxes $I\times J$ with $I\subseteq\R$. Write $x=(t,y)$. If $f(\cdot,y)\equiv0$ on $I$ for $y$ in a set of positive measure, then each analytic $\partial_t^kf(t_0,\cdot)$, for a fixed $t_0\in I$, vanishes on that set, hence on all of $J$ by the induction hypothesis in dimension $d-1$. Then every $t$-derivative of $f$ at $t_0$ vanishes, so $f\equiv0$ on $I\times J$ by analyticity in $t$, which is impossible. So for a.e.\ $y$ the slice $f(\cdot,y)$ has a null zero set, and Fubini completes the induction.
+
+\emph{Positive variance.} If $k_h$ is strictly positive definite and $x\notin X$, then $\operatorname{Cov}(H,h(x))\succ0$, and its Schur complement $v_h(x)$ is positive.
+
+\emph{The squared-exponential kernel.} It is analytic. It is also strictly positive definite: for distinct $x_j$ and $c\ne0$, $\sum c_ic_jk(x_i,x_j)=\sigma^2\int|\sum_jc_je^{\mathrm i\omega^\top x_j}|^2p(\omega)\,d\omega$ with a Gaussian density $p>0$, and on a line $\omega=su$ along which the $u^\top x_j$ are distinct the integrand is a nonzero trigonometric polynomial. Corollary~\ref{cor:se} follows from Theorem~\ref{thm:diff} at every $x$ outside the null set $Z\cup X$, where $Z$ is the union of the zero sets of the $w_i$. The sufficiency part of Theorem~\ref{thm:diff} does not use the weights.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:joint}}
+
+\begin{proof}
+\emph{(a) Injective $g$ loses nothing.} By (T4), $g^{-1}$ is Borel on the Borel set $g(\R)$, so $H=G^{-1}(F)$ and $\sigma(H)=\sigma(F)$.
+
+\emph{(b) Marginals.} Marginals of equal joint laws are equal.
+
+\emph{(c) Same runs.} Argue by induction. If both runs have evaluated the same $X_t$, BlackBox-Induced holds $F_t=G(H_t)$, and with the version from (a) its posterior is Composite's posterior at $G^{-1}(F_t)=H_t$. Same posterior, rule, tie-breaking and random numbers give the same next point.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:sep}}
+
+\begin{proof}
+\emph{Reduce to one direction.} Let $z=a^\top h$ and $Z=z(X)$. By (T4) applied to $\varphi$, $\sigma(F)=\sigma(Z)$, so it suffices to treat $Z'=(z(x'_k))_k$. If $a^\top Ba=0$, $z$ is deterministic.
+
+\emph{Split off an independent part.} Otherwise, put $c=Ba/a^\top Ba$ and $w=h-m_h-c(z-a^\top m_h)$. Separability gives $\operatorname{Cov}(w(x),z(x'))=k(x,x')(Ba-c\,a^\top Ba)=0$, so the Gaussian process $w$ is independent of $z$.
+
+\emph{Sandwich.} With $W=w(X)$, $\sigma(Z)\subseteq\sigma(H)\subseteq\sigma(Z,W)$, and $W$ is independent of $(Z,Z')$. So $\Prob(Z'\in S\mid H)=\E[\Prob(Z'\in S\mid Z,W)\mid H]=\E[\Prob(Z'\in S\mid Z)\mid H]=\Prob(Z'\in S\mid Z)$, which is $\sigma(F)$-measurable.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:indep}}
+
+\begin{proof}
+\emph{Reduce to the sum.} By (T4) applied to $\varphi$, it suffices to compare the laws of $z=h^{(1)}+h^{(2)}$ given $H=(H_1,H_2)$ and given $Z=H_1+H_2$. Write $\tilde H_j=H_j-m_j$.
+
+\emph{Both posteriors are Gaussian with fixed variance.} Conditioning the independent GPs separately, $z(x)\mid H$ has mean $m(x)+w_1^\top\tilde H_1+w_2^\top\tilde H_2$, and $z(x)\mid Z$ has mean $m(x)+u^\top(\tilde H_1+\tilde H_2)$. Both variances are constants.
+
+\emph{If.} When $w_1=w_2$, the first law is a function of $Z$, and the tower property gives equivalence.
+
+\emph{Only if.} If the laws agree, so do the means. The law of $(\tilde H_1,\tilde H_2)$ has a positive density, so $w_1^\top u_1+w_2^\top u_2=u^\top(u_1+u_2)$ for a.e.\ $(u_1,u_2)$. The measure-preserving shift $(u_1,u_2)\mapsto(u_1+e_i,u_2-e_i)$ fixes $u_1+u_2$. Subtracting the identity at a point and at its shift gives $(w_1)_i=(w_2)_i$.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:noise}}
+
+\begin{proof}
+\emph{(a) Garbling.} $(\tilde F-\beta)/\alpha=H+\varepsilon_y/\alpha$ and $\varepsilon_y/\alpha\overset{d}{=}\varepsilon_h+\varepsilon'$, with all noises independent of $h$. Let $X$ collect the target and $\tilde H$. A BlackBox-Induced rule $\delta$ has loss $\psi(X,\varepsilon')$. By Fubini, $\E\psi(X,\varepsilon')=\int R(e)\,N(0,s^2I)(de)$ with $R(e)=\E\psi(X,e)$, so some $e$ has $R(e)\le\E\psi(X,\varepsilon')$. Then $\tilde H\mapsto\delta(\tilde H+e)$ is a Composite rule with no larger risk.
+
+\emph{(b) Strictly smaller variance.} With noise variance $v$, the conditional variance of $h(x)$ is $k_h(x,x)-k_h^\top(K_h+vI)^{-1}k_h$, whatever the data. If $k_h\ne0$, it is strictly increasing in $v$, because $(K_h+v_1I)^{-1}-(K_h+v_2I)^{-1}\succ0$ for $v_1<v_2$. Composite has $v=\sigma_h^2$, BlackBox-Induced has $v=\sigma_h^2+s^2$, and $\operatorname{Var}(f(x)\mid\cdot)=\alpha^2\operatorname{Var}(h(x)\mid\cdot)$.
+
+\emph{(c)} Exchange the roles in (a) and (b).
+\end{proof}
+
+\section{Special Cases}
+
+\subsection{No Nonzero Entries of $\w$}
+
+Suppose that $\w=0$. Then $\E[h(x)\mid H]=m_h(x)$. Furthermore, the posterior covariance is independent of the observed intermediate values. Consequently, the posterior distribution of $h(x)$ is independent of $H$, and for any measurable outer function $g$,
+\[
+  \Prob(f(x)\le t\mid H)=\Prob(f(x)\le t\mid F)\quad\text{almost surely.}
+\]
+
+\subsection{Exactly One Nonzero Entry of $\w$}
+
+Suppose there exists a unique index $i$ such that $(\w)_i\ne0$. Then
+\[
+  \E[h(x)\mid H]=m_h(x)+(\w)_i\,(h(x_i)-m_h(x_i)).
+\]
+In this case, posterior equivalence holds if and only if, for every $t\in\R$, there exists a full-measure set $E_t$ such that for every $u,u'\in E_t$ satisfying $g(u)=g(u')$,
+\[
+  M_t\big(m_h(x)+(\w)_i(u-m_h(x_i))\big)=M_t\big(m_h(x)+(\w)_i(u'-m_h(x_i))\big).
+\]
+This follows from the same measurable factorization and Fubini arguments used in Theorem~\ref{thm:general}.
+
+For example, suppose that $m_h=0$ and $g(z)=z^2$. Then $h(x)\mid H\sim N\big((\w)_ih(x_i),v_h(x)\big)$. Since the Gaussian residual is symmetric about zero,
+\[
+  \big((\w)_ih(x_i)+\epsilon\big)^2\overset{d}{=}\big(-(\w)_ih(x_i)+\epsilon\big)^2 .
+\]
+Therefore, the posterior distribution of $f(x)$ depends on $h(x_i)$ only through $h(x_i)^2$, which is already observed through $f(x_i)$. Consequently, posterior equivalence holds despite $g$ being non-injective. This demonstrates why the assumption that at least two entries of $\w$ are nonzero is required for Theorem~\ref{thm:diff}. It also shows that the conclusion depends on the prior mean: for a general mean the same argument with $u'=-u$ shows that the displayed condition holds if and only if $m_h(x)=(\w)_i\,m_h(x_i)$, so a constant nonzero mean breaks the symmetry unless $(\w)_i=1$.
+
+\section{Strict Improvement in Prediction Error}
+
+We now establish that posterior inequivalence implies a strict improvement in expected squared prediction error for at least one threshold event, and more generally under every strictly proper scoring rule.
+
+\begin{proposition}[Strict improvement in threshold prediction]\label{prop:brier}
+Suppose that Composite and BlackBox-Induced do not exhibit posterior equivalence at $x$. Then there exists some $t\in\R$ such that, defining $Y_t=\1\{f(x)\le t\}$, $p_H(t)=\Prob(f(x)\le t\mid H)$ and $p_F(t)=\Prob(f(x)\le t\mid F)$, we have
+\[
+  \E[(Y_t-p_H(t))^2]<\E[(Y_t-p_F(t))^2].
+\]
+\end{proposition}
+
+\begin{proof}
+Since $p_F(t)=\E[p_H(t)\mid F]$ and $p_H(t)-p_F(t)$ is $\sigma(H)$-measurable while $\E[Y_t-p_H(t)\mid H]=0$, the cross term vanishes and
+$\E[(Y_t-p_F(t))^2]-\E[(Y_t-p_H(t))^2]=\E[(p_H(t)-p_F(t))^2]$. Inequivalence gives a $t$ with $\Prob(p_H(t)\ne p_F(t))>0$, so the right-hand side is positive.
+\end{proof}
+
+\begin{proposition}[Strict improvement under proper scoring rules]\label{prop:proper}
+Let $S(P,y)$ be a negatively oriented scoring rule that is strictly proper relative to a class $\mathcal P$ of distributions on $\R$, and suppose that the conditional laws $P_H=\Law(f(x)\mid H)$ and $P_F=\Law(f(x)\mid F)$ lie in $\mathcal P$ almost surely, with $\E|S(P_H,f(x))|$ and $\E|S(P_F,f(x))|$ finite. Then
+\[
+  \E[S(P_H,f(x))]\le\E[S(P_F,f(x))],
+\]
+with strict inequality if and only if Composite provides additional predictive information at $x$.
+\end{proposition}
+
+\begin{proof}
+Write $\bar S(P,Q)=\int S(P,y)\,Q(dy)$. Given $H$, $f(x)\sim P_H$ and $P_F$ is $\sigma(H)$-measurable, so $\E[S(P_F,f(x))-S(P_H,f(x))\mid H]=\bar S(P_F,P_H)-\bar S(P_H,P_H)\ge0$, with equality exactly when $P_F=P_H$ by strict propriety. Taking expectations, the gap is positive iff $\Prob(P_F\ne P_H)>0$.
+\end{proof}
+
+Proposition~\ref{prop:proper} applies, for example, to the continuous ranked probability score $\mathrm{CRPS}(P,y)=\int(P(-\infty,t]-\1\{y\le t\})^2\,dt$ on distributions with finite first moment, which integrates the threshold errors of Proposition~\ref{prop:brier} over all $t$.
+
+\section{Illustrative Examples}
+
+\subsection{Cosine Function}
+
+Consider the outer function $g(z)=\cos(z)$. Suppose that $m_h=0$ and $\w=(1,1)^\top$. Consider two possible intermediate observation vectors
+\[
+  H=\begin{pmatrix}\pi/3\\\pi/3\end{pmatrix},\qquad H'=\begin{pmatrix}-\pi/3\\\pi/3\end{pmatrix}.
+\]
+Both produce identical objective observations, $F=F'=(1/2,1/2)^\top$. However, the posterior means of the intermediate function are
+\[
+  \mu_h(x;H)=k_h^\top K_h^{-1}H=\frac{2\pi}{3}
+  \qquad\text{and}\qquad
+  \mu_h(x;H')=k_h^\top K_h^{-1}H'=0 .
+\]
+Since $\E[\cos(s+\epsilon)]=e^{-v_h(x)/2}\cos(s)$, the corresponding posterior means of the objective are
+\[
+  \E[f(x)\mid H]=-\tfrac12e^{-v_h(x)/2}
+  \qquad\text{and}\qquad
+  \E[f(x)\mid H']=e^{-v_h(x)/2}.
+\]
+Thus, two intermediate observation vectors producing identical objective observations can yield different posterior predictions.
+
+\subsection{Fractional-Part Function}
+
+Consider $g(z)=z-\lfloor z\rfloor$. Suppose first that $\w=(1,1)^\top$. For a zero-mean GP prior, $\E[h(x)\mid H]=h(x_1)+h(x_2)$. Since the objective observations determine each intermediate response up to an integer, we may write $h(x_i)=f(x_i)+k_i$ with $k_i\in\Z$. Consequently, $h(x)=f(x_1)+f(x_2)+k_1+k_2+\epsilon$. Applying $g$ gives
+\[
+  f(x)=g(f(x_1)+f(x_2)+k_1+k_2+\epsilon)=g(f(x_1)+f(x_2)+\epsilon).
+\]
+Thus, the unknown integer components have no effect on the posterior distribution of the objective.
+
+Now suppose instead that $\w=(1/2,1/2)^\top$. Then
+\[
+  h(x)=\frac{f(x_1)+f(x_2)}{2}+\frac{k_1+k_2}{2}+\epsilon .
+\]
+Since $(k_1+k_2)/2$ need not be an integer, the unknown integer components can affect the posterior distribution after applying $g$. Theorem~\ref{thm:phase} establishes that Composite provides additional predictive information in this case.
+
+\subsection{Sum of Two Intermediate Responses}
+
+Consider $g(y)=y_1+y_2$ with $h=(h^{(1)},h^{(2)})$. Although $g$ is non-injective, Proposition~\ref{prop:sep} shows that Composite provides no additional predictive information under a separable prior, for every design. Under independent priors, Proposition~\ref{prop:indep} shows that it does exactly when the two kernels give different kriging weights, which by Example~\ref{ex:indep} happens at every location other than the evaluated one for squared-exponential kernels with different lengthscales. The same outer function can therefore lead to either conclusion, depending only on how the intermediate responses are modeled.
+
+\section{Discussion}
+
+The preceding results establish necessary and sufficient conditions for posterior equivalence in single-objective Bayesian optimization with scalar intermediate responses. For nonconstant differentiable outer functions, injectivity completely characterizes posterior equivalence whenever at least two entries of $\w$ are nonzero, which for the squared-exponential kernel holds at almost every location once $n\ge2$. For general measurable outer functions, posterior equivalence depends jointly on the information discarded by the outer mapping and the covariance structure of the intermediate GP. In particular, information discarded by periodic functions may remain irrelevant after GP conditioning when the resulting changes in the posterior mean are essential periods of the outer mapping.
+
+Three qualifications apply. First, with vector-valued intermediate responses, non-injectivity is not sufficient: a non-injective outer function that depends on $h$ only through a linear combination gives no additional information under a separable prior, while under independent priors on the outputs it gives additional information exactly when the two kernels assign different kriging weights. Second, with observation noise, injectivity is not sufficient: even an affine outer function gives Composite an advantage whenever the objective noise, rescaled by $g$, exceeds the intermediate noise. Third, for injective outer functions the equivalence holds for joint posteriors and Bayesian optimization runs, but posterior inequivalence at a location does not by itself imply that the two methods select different locations.
+
+Propositions~\ref{prop:brier} and~\ref{prop:proper} further establish that posterior inequivalence yields a strict reduction in expected loss under every strictly proper scoring rule. These results concern posterior inference under a shared prior at fixed evaluation locations. Establishing corresponding improvements in sequential Bayesian optimization regret requires additional analysis.
+
+\section*{Formal Verification}
+
+Every result in this note has been formalized in Lean~4 using Mathlib, with no unproved steps and no axioms beyond Lean's standard ones. This covers Theorems~\ref{thm:diff}, \ref{thm:general} and~\ref{thm:phase}, Corollaries~\ref{cor:periodic}--\ref{cor:frac}, Lemmas~\ref{lem:weights} and~\ref{lem:avg}, Propositions~\ref{prop:joint}--\ref{prop:proper}, and Example~\ref{ex:indep}.
+
+The Gaussian conditional representation is proved rather than assumed. For a jointly Gaussian vector $(H,h(x))$ with $K_h$ positive definite, the kriging residual is proved uncorrelated with and independent of $H$, its variance is $v_h(x)$, and $\E[\psi(h(x))\mid H]=\int\psi(\mu_h(x;H)+e)\,d(\mathrm{law}\ \epsilon)(e)$ for bounded Borel $\psi$. Theorems~\ref{thm:diff}, \ref{thm:general} and~\ref{thm:phase} and Corollaries~\ref{cor:periodic}, \ref{cor:aperiodic} and~\ref{cor:frac} are then proved end to end, starting from the joint Gaussian law of $(H,h(x))$ with $K_h$ positive definite and $v_h(x)>0$, and ending at posterior equivalence for every threshold $t$. The measurable factorization step in the sufficiency direction of Theorem~\ref{thm:general} is carried out by Lusin's separation theorem for analytic sets.
+
+Lemma~\ref{lem:weights} is proved on an arbitrary open connected $\mathcal X\subseteq\R^d$, in every dimension, and the squared-exponential kernel is proved strictly positive definite. Corollary~\ref{cor:se} is proved end to end for a GP on $\R^d$ with squared-exponential covariance, given by its finite-dimensional Gaussian laws. The nondegenerate Gaussian law in Proposition~\ref{prop:indep} is proved equivalent to Lebesgue measure. In Proposition~\ref{prop:joint}(c) the acquisition rule is modelled as a deterministic function of the history, with initial designs, tie-breaking and random numbers part of the rule. In Proposition~\ref{prop:sep} the step $\sigma(Z)\subseteq\sigma(H)\subseteq\sigma(Z,W)$ is stated as part of the setting. In Proposition~\ref{prop:noise}(b) the formalization proves that $k_h^\top(K_h+vI)^{-1}k_h$ is strictly decreasing in $v$; the identification of $k_h(x,x)-k_h^\top(K_h+vI)^{-1}k_h$ with the posterior variance given noisy data is the Gaussian conditional representation above applied to $(H+\varepsilon,h(x))$, which is not written out as a separate Lean statement. The Fisher-information expression in the remark after Proposition~\ref{prop:noise}, together with the exponential bound for the logistic soft constraint, is also formalized.
+
+The Lean development found no errors in the written proofs. The code is in the \texttt{lean/} directory of the project repository, where \texttt{EXTENSIONS.md} maps each result to its Lean theorem.
+
+\end{document}
