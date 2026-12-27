@@ -13,3 +13,9 @@ import Leanproj.Extensions11
 import Leanproj.Extensions12
 import Leanproj.Extensions13
 import Leanproj.Props2
+import Leanproj.Quantify
+import Leanproj.QuantifyAlg
+import Leanproj.QuantifyNear
+import Leanproj.QuantifyGate
+import Leanproj.QuantifyVar
+import Leanproj.QuantifyGateExact
