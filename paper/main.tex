@@ -1465,8 +1465,10 @@ Proposition~\ref{prop:indep} & Checked from the GPs. \\
 Proposition~\ref{prop:sym} & Checked, by a different last step than the one printed. \\
 Proposition~\ref{prop:noise} & (a), (d) and the monotonicity in (b) checked; the identification of the posterior variance in (b) is by hand. \\
 Corollaries~\ref{cor:aligned}, \ref{cor:noise} & Not checked. \\
-Theorem~\ref{thm:borel}, Corollary~\ref{cor:plateau} & For $m\ge2$, necessity for real-valued $g$ and the corollary are checked, taking as given~\eqref{eq:condvec}, a positive density for $H$, and that ``does not help'' makes the conditional distribution functions depend on $F$ only. Sufficiency is by hand. \\
-Corollary~\ref{cor:cases}, Lemma~\ref{lem:W} & Not checked for $m\ge2$. \\
+Theorem~\ref{thm:borel} & Checked in both directions for real-valued $g$, taking~\eqref{eq:condvec} and a positive density for $H$ as given. Vector-valued $g$ is by hand for $m\ge2$. \\
+Corollary~\ref{cor:plateau} & Checked, taking in addition as given that ``does not help'' makes the conditional distribution functions depend on $F$ only. \\
+Corollary~\ref{cor:cases} & (a) and (b) checked, with the inputs of Theorem~\ref{thm:vec} and the form of the weight matrices; (c) by hand. \\
+Lemma~\ref{lem:W} & Checked. \\
 \midrule
 Equations~\eqref{eq:gain}, \eqref{eq:id}; Propositions~\ref{prop:range}, \ref{prop:err}, \ref{prop:dec}; Example~\ref{ex:loss} & Checked. \\
 Proposition~\ref{prop:proper} & Checked. \\
@@ -1474,7 +1476,10 @@ Example~\ref{ex:power} & Checked for every $b$, taking the GP conditioning formu
 Example~\ref{ex:product} & Not checked. \\
 Theorem~\ref{thm:size} & Checked from the GPs, including the Hermite series and~\eqref{eq:explained}. \\
 Theorem~\ref{thm:rates}(b) (Theorem~\ref{thm:gateN}) & Checked for any number of observations and checks: the limit, its positivity and the $29\%$ bound. Taken as given: the predicted mean and the residual of $(h(x)-h(x_1))/\varepsilon$ converge, which follows from the smoothness of the covariance. \\
-Theorem~\ref{thm:rates}(a) (Theorem~\ref{thm:smooth}); Propositions~\ref{prop:one}, \ref{prop:gated}, \ref{prop:noisydata} & Not checked. \\
+Theorem~\ref{thm:rates}(a) (Theorem~\ref{thm:smooth}) & Checked: both limits, with the same inputs as for (b), and when $\Gamma=0$. \\
+Proposition~\ref{prop:one} & Checked, starting from the conditional law of $h(x)$ given one observation. \\
+Proposition~\ref{prop:gated} & Checked. \\
+Proposition~\ref{prop:noisydata} & Not checked. \\
 Proposition~\ref{prop:hurt} & Checked: constants exist for which the example holds. The values $0.85$ and $0.78$ are numerical. \\
 Theorem~\ref{thm:std} & Checked: (a) as a case of Proposition~\ref{prop:err}; (b) in both directions, taking~\eqref{eq:condvec} and a positive density for $H$ as given; (c) in standardized coordinates. \\
 Theorem~\ref{thm:near} & Checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. \\
