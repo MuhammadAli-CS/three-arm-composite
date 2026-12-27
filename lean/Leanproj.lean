@@ -32,3 +32,6 @@ import Leanproj.Hermite2
 import Leanproj.Hermite3
 import Leanproj.Vector9
 import Leanproj.Vector10
+import Leanproj.Vector11
+import Leanproj.Vector12
+import Leanproj.Vector13
