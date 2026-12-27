@@ -48,7 +48,7 @@ def square_gain(theta):
 
 
 def main():
-    plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+    plt.rcParams.update({"font.family": "DejaVu Sans", "pdf.fonttype": 42, "font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
     fig, ax = plt.subplots(1, 3, figsize=(10.5, 3.1))
     blue, light, orange = "#0b4f8a", "#3c8dc5", "#e07b39"
 
