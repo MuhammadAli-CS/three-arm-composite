@@ -56,7 +56,7 @@ def main():
     for p, k, ls in zip((0.5, 0.2, 0.05), (blue, light, orange), ("-", "--", "-.")):
         ax[0].plot(th, [gate_gain(p, t) / (p * (1 - p)) for t in th], ls, color=k, label=f"{p:.0%} pass")
     ax[0].set(xlabel=r"correlation $\theta$ of $h(x)$ with $h(x_1)$", ylabel=r"gain $\Delta(x)\,/\,\mathrm{Var}\,f(x)$",
-              title="A: gate, far to near")
+              title="A")
     ax[0].legend(frameon=False)
 
     eps = np.logspace(-2, 0, 25)
@@ -73,13 +73,13 @@ def main():
     ax[1].loglog(eps, gate_lim, "--", color="0.35", lw=0.9, label="limit")
     ax[1].loglog(eps, sq_lim, "--", color="0.35", lw=0.9)
     ax[1].set(xlabel=r"distance $\varepsilon$ to the measured point (lengthscales)", ylabel=r"gain $\Delta(x)$",
-              title="B: close to the data")
+              title="B")
     ax[1].legend(frameon=False)
 
     ps = np.logspace(-3, np.log10(0.5), 40)
     for t, k, ls in zip((0.3, 0.5, 0.8), (blue, light, orange), ("-", "--", "-.")):
         ax[2].loglog(ps, [np.divide(*gate_variances(q, t)) for q in ps], ls, color=k, label=rf"$\theta$ = {t}")
-    ax[2].set(xlabel="pass rate $p$", ylabel="explained variance,\nComposite / Induced", title="C: rare passes")
+    ax[2].set(xlabel="pass rate $p$", ylabel="explained variance,\nComposite / Induced", title="C")
     ax[2].set_yticks([1, 2, 4, 8], ["1", "2", "4", "8"])
     ax[2].minorticks_off()
     ax[2].legend(frameon=False)

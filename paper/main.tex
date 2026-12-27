@@ -4,9 +4,8 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{enumitem}
-% The official style loads hyperref options of its own; load hyperref first.
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
-\IfFileExists{icml2027.sty}{\usepackage{icml2027}}{\input{icml_layout_standin}}
+\usepackage{icml2027}
 
 \newcommand{\pending}[1]{\textcolor{red!70!black}{\textbf{[PENDING: #1]}}}
 \newcommand{\todo}[1]{\textcolor{orange!80!black}{\textbf{[TODO: #1]}}}
@@ -46,7 +45,7 @@
 
 \begin{document}
 \twocolumn[
-\icmltitle{When Does Composite Bayesian Optimization Pay?\\Information, Prior, and Binding Constraints}
+\icmltitle{When Does Composite Bayesian Optimization Pay? \\ Information, Prior, and Binding Constraints}
 \begin{icmlauthorlist}
 \icmlauthor{Anonymous Author(s)}{anon}
 \end{icmlauthorlist}
@@ -346,7 +345,7 @@ Composite beat BlackBox-GP on all six problems whose checks bind at the optimum 
 \item Estimate the pass rate. Near 1\% feasible, expect large gains from rare feasibility alone.
 \item Check whether the constraints bind: what share of the best-performing designs pass? If few do, expect a gain even when passing is common. If most do \emph{and} passing is common, expect little.
 \item Check that $h$ is modeled well. A poor model of $h$ can cost more than observing $h$ is worth.
-\item Weigh the cost: $m$ GP fits instead of one, and every intermediate must be measured.
+\item Weigh the cost: $m$ GP fits instead of one (0.7 vs.\ 0.2\,s per run on shampoo, 4.3 vs.\ 0.5\,s on warehouse), and every intermediate must be measured.
 \end{enumerate}
 
 \textbf{Prior versus information.} Where observing $h$ cannot help, Composite can still beat a direct GP through the prior: by $1.3$--$1.5$ decades of regret for a nonlinear bijection, with both models fitting their hyperparameters, and not at all for $\varphi=\mathrm{id}$. Whether Composite beats direct BO therefore depends on both channels.
@@ -361,7 +360,7 @@ This paper aims to make expensive experiments more efficient by showing when int
 \section*{AI Disclosure Statement}
 \todo{required by ICML 2027; the authors must check and complete this.} Generative AI (Claude, Anthropic) was used substantially in this work: to draft and edit text, to develop proofs and formalize them in Lean, and to write experiment code and run experiments.
 
-\IfFileExists{icml2027.bst}{\bibliographystyle{icml2027}}{\bibliographystyle{plainnat}}
+\bibliographystyle{icml2027}
 \bibliography{references}
 
 \newpage
@@ -850,6 +849,8 @@ For the fractional part $g(z)=z-\lfloor z\rfloor$, $T=1$: observing $h$ adds not
 If $\w=0$, the posterior of $h(x)$ does not depend on $H$, so the two posteriors agree for every $g$. If exactly one weight $(\w)_i$ is nonzero, the outcome depends on the prior mean. Take $g(z)=z^2$. Given $h(x_i)=u$, $h(x)$ is normal with mean $c+(\w)_iu$, where $c=m_h(x)-(\w)_im_h(x_i)$, and fixed variance. The law of its square depends on the absolute value of that mean only, so equivalence requires $|c+(\w)_iu|=|c-(\w)_iu|$ for almost every $u$, that is, $c=0$. A zero prior mean gives equivalence, while a constant nonzero mean does not unless $(\w)_i=1$.
 
 \begin{table}[h]
+\caption{Common rules, for scalar $h$, noiseless observations, a shared GP prior and at least two nonzero kriging weights. With several intermediates see Theorem~\ref{thm:gauss} and Proposition~\ref{prop:indep}; with noise see Proposition~\ref{prop:noise}.}
+\label{tab:rules}
 \centering\small
 \begin{tabular}{@{}p{7.6cm}l@{}}
 \toprule
@@ -861,8 +862,6 @@ $\sin(z)$,\ \ $\cos(z)$,\ \ $z\sin(z)$,\ \ $\exp(-z^2)$,\ \ $\1\{z>0\}$ & Yes \\
 $z-\lfloor z\rfloor$ & Yes, unless all weights are integers \\
 \bottomrule
 \end{tabular}
-\caption{Common rules, for scalar $h$, noiseless observations, a shared GP prior and at least two nonzero kriging weights. With several intermediates see Theorem~\ref{thm:gauss} and Proposition~\ref{prop:indep}; with noise see Proposition~\ref{prop:noise}.}
-\label{tab:rules}
 \end{table}
 
 \section{Proofs for the size of the gain}
@@ -1137,6 +1136,8 @@ $b\ge0$. Take expectations and use independence.
 Table~\ref{tab:lean} lists the coverage in Lean~4 with Mathlib. The checked statements use no unproved steps (\texttt{sorry}) and no axioms beyond Lean's three standard ones. A checked \emph{statement} does not mean that the printed \emph{proof} is the one Lean follows, and we say so where they differ.
 
 \begin{table}[h]
+\caption{Lean coverage. ``By hand'' means proved in this paper but not formalized.}
+\label{tab:lean}
 \centering\small
 \begin{tabular}{@{}p{4.6cm}p{10.9cm}@{}}
 \toprule
@@ -1163,8 +1164,6 @@ Proposition~\ref{prop:rare} & (i) and (ii) checked for each fixed value of the m
 Proposition~\ref{prop:bind}, Lemma~\ref{lem:cei} & (ii), the EI identity in (i) and the lemma checked; the mixture form in (i) and part (iii) by hand. \\
 \bottomrule
 \end{tabular}
-\caption{Lean coverage. ``By hand'' means proved in this paper but not formalized.}
-\label{tab:lean}
 \end{table}
 
 
@@ -1176,6 +1175,8 @@ Where the condition holds, the two posteriors agree to $10^{-14}$ in KL, and the
 Breaking separability with independent intermediates at lengthscale ratio $r=2$ opens a gap of $+0.59\pm0.22$ decades, although $g$ is a plain sum. For the logistic soft constraint, the gap grows monotonically as $\tau$ shrinks, from $+0.08\pm0.33$ at $\tau=3$ to $+2.02\pm0.47$ at $\tau=0.1$, matching the posterior-variance ratio (1.07 at $\tau=3$ against 150--170 for $\tau\le0.1$).
 
 \begin{table}[h]
+\caption{Mean final $\log_{10}$ regret and paired differences (selected rows; full table in Appendix~\ref{app:full}). ``observe $h$'' is Induced minus Composite. ``Prior (exact)'' is BlackBox-GP minus Induced with the generator's kernel; ``prior (fit)'' is BlackBox-GP minus Induced with hyperparameters fitted by maximum likelihood, as BlackBox-GP's are (separable rows, where $\varphi$ is a bijection). Positive favors the richer model; 10 seeds.}
+\label{tab:bo}
 \centering\small
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrrrr}
@@ -1190,8 +1191,6 @@ Soft, $\tau=1$, noisy & $-3.59$ & -- & $-3.16$ & $-4.09$ & $+0.93\pm0.23$ & -- &
 Soft, $\tau=0.1$, noisy & $-3.53$ & -- & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & -- & $+1.08\pm0.63$ \\
 \bottomrule
 \end{tabular}}
-\caption{Mean final $\log_{10}$ regret and paired differences (selected rows; full table in the appendix). ``observe $h$'' is Induced minus Composite. ``Prior (exact)'' is BlackBox-GP minus Induced with the generator's kernel; ``prior (fit)'' is BlackBox-GP minus Induced with hyperparameters fitted by maximum likelihood, as BlackBox-GP's are (separable rows, where $\varphi$ is a bijection). Positive favors the richer model; 10 seeds.}
-\label{tab:bo}
 \end{table}
 
 \subsection{Rare feasibility (S5, S6)}
@@ -1203,6 +1202,8 @@ With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, C
 We minimize a GP draw $h_0$ subject to constraints $h_i=-c\,h_0+\sqrt{1-c^2}\,z_i\le a_i$, so $c$ sets how strongly the objective and the constraints compete ($c=0$ is a non-competing control), and the thresholds set the feasible fraction.
 
 \begin{table}[h]
+\caption{Constrained optimization with a competing objective, fitted Composite with common random numbers against BlackBox-GP. Upper block: 1\% feasible, budget 60. $\rho$ is the Spearman correlation between the objective and the binding slack on a reference set. ``Pairs'' counts the (draw, design) pairs whose initial design is infeasible; hit rate and $\Delta T$ use these. $\Delta$nAUC (paired, $\pm$ SE) and wins use all 20 pairs.}
+\label{tab:comp}
 \centering\small
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -1224,8 +1225,6 @@ $I=3$, $c=0.5$ & $-0.59$ & 7 & 1.00 / 1.00 & -- & $+0.148\pm0.036$ & 16/20 \\
 $I=3$, $c=0.8$ & $-0.86$ & 6 & 1.00 / 1.00 & -- & $+0.109\pm0.036$ & 17/20 \\
 \bottomrule
 \end{tabular}
-\caption{Constrained optimization with a competing objective, fitted Composite with common random numbers against BlackBox-GP. Upper block: 1\% feasible, budget 60. $\rho$ is the Spearman correlation between the objective and the binding slack on a reference set. ``Pairs'' counts the (draw, design) pairs whose initial design is infeasible; hit rate and $\Delta T$ use these. $\Delta$nAUC (paired, $\pm$ SE) and wins use all 20 pairs.}
-\label{tab:comp}
 \end{table}
 
 At 1\% feasible the gain is $+0.19$ to $+0.45$ nAUC at every competition level, including the $c=0$ controls ($+0.19\pm0.10$ for $I=1$, $+0.43\pm0.07$ for $I=3$): finding the feasible set is most of the work. The smallest gain is at $c=0$ for $I=1$ but $c=0$ for $I=3$ is among the largest, so there is no consistent trend in $c$. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.065$ to $+0.148$, 12--17 wins of 20) and again shows no trend in $c$. Competition makes the problem harder for every method without changing the gap.
@@ -1283,6 +1282,8 @@ The manufacturing and process benchmarks above (injection molding, barrier coati
 BlackBox-Induced conditions the prior on $h$ on the observed scores only, which has no closed form for a gate, so we sample the latent $h$ at the evaluated points by elliptical slice sampling (2 chains, burn-in 500 then 150 per refit, 200 kept draws, thinning 2, observation noise $10^{-2}$). To check the sampler, we rerun the S9 setting with the threshold set to $+\infty$, so the gate never fails and $f=h_0$. Both models then observe $h_0$ exactly, and the true Composite $-$ Induced gap is zero.
 
 \begin{table}[h]
+\caption{Paired nAUC differences $\pm$ SE. ``Heavy'' uses 4 chains, three times the burn-in and six times the thinning, with the same 200 kept draws.}
+\label{tab:null}
 \centering\small
 \begin{tabular}{lrrr}
 \toprule
@@ -1294,13 +1295,12 @@ Never fails (truth 0), 96 pairs & $-0.001\pm0.002$ & -- & -- \\
 \textbf{outside $-$ slack} & $\mathbf{+0.056\pm0.023}$ & $\mathbf{+0.048\pm0.025}$ & $+0.008\pm0.030$ \\
 \bottomrule
 \end{tabular}
-\caption{Paired nAUC differences $\pm$ SE. ``Heavy'' uses 4 chains, three times the burn-in and six times the thinning, with the same 200 kept draws.}
-\label{tab:null}
 \end{table}
 
 On the null the gap per function draw ranges from $-0.005$ to $+0.004$ and shows no trend in design clustering (slope on mean nearest-neighbour distance $+0.003\pm0.009$ over 0.25--1.10 lengthscales). The rerun of the S9 conditions reproduces the stored traces exactly. The heavier sampler raises BlackBox-Induced slightly and equally in both conditions, so the binding $-$ slack contrast survives and the levels carry a caveat of about $0.02$. At 50\% feasible only the default sampler was run (contrast $+0.060\pm0.019$). Two limits remain. In S9 the prior channel (Induced $-$ BlackBox-GP) gives Induced the generator's kernel while BlackBox-GP fits its own, so it is an upper bound on the value of knowing $g$; S2 shows this advantage is worth $0.5$--$1.1$ decades of final regret there. And S6 was not rerun under this control, although it uses the same sampler.
 
 \section{Full tables}
+\label{app:full}
 \todo{Exact-posterior Table 1 and full BO Table 3 from PR 2; constraint grid, GP classifier and Induced summaries from PR 3; Table 4 of the gated-objectives draft.}
 
 \end{document}
