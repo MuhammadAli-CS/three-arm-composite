@@ -1469,21 +1469,23 @@ Result & Status in Lean \\
 \midrule
 Theorem~\ref{thm:suff}, Corollary~\ref{cor:runs} & Checked. \\
 Theorem~\ref{thm:gauss} & Checked; (b) for every matrix $A$, every mean function and several query points. \\
-Theorem~\ref{thm:vec} & Case $m=1$ checked (Theorem~\ref{thm:diff}). The case $m\ge2$ is \textbf{not} checked. \\
+Theorem~\ref{thm:vec} & Case $m=1$ checked (Theorem~\ref{thm:diff}). For $m\ge2$, only the forward direction is checked, following the printed proof and taking as given~\eqref{eq:condvec}, a positive density for $H$, and that ``does not help'' makes the conditional distribution functions depend on $F$ only. The backward direction is by hand. \\
 Theorem~\ref{thm:diff}, Lemma~\ref{lem:weights} & Checked from the joint Gaussian law, in every input dimension. Lean follows the printed coupling proof, except that Step~1 uses shift invariance instead of moment generating functions. \\
 Theorems~\ref{thm:general}, \ref{thm:phase} & Statements checked. Several printed steps differ from those Lean follows and are by hand. \\
 Proposition~\ref{prop:indep} & Checked from the GPs. \\
 Proposition~\ref{prop:sym} & Checked, by a different last step than the one printed. \\
 Proposition~\ref{prop:noise} & (a), (d) and the monotonicity in (b) checked; the identification of the posterior variance in (b) is by hand. \\
 Corollaries~\ref{cor:aligned}, \ref{cor:noise} & Not checked. \\
-Theorem~\ref{thm:borel}, Corollaries~\ref{cor:cases}, \ref{cor:plateau}, Lemma~\ref{lem:W} & Not checked for $m\ge2$. \\
+Theorem~\ref{thm:borel}, Corollary~\ref{cor:plateau} & For $m\ge2$, necessity for real-valued $g$ and the corollary are checked, from the same inputs. Sufficiency is by hand. \\
+Corollary~\ref{cor:cases}, Lemma~\ref{lem:W} & Not checked for $m\ge2$. \\
 \midrule
 Equations~\eqref{eq:gain}, \eqref{eq:id}; Propositions~\ref{prop:range}, \ref{prop:err}, \ref{prop:dec}; Example~\ref{ex:loss} & Checked. \\
 Proposition~\ref{prop:proper} & Checked. \\
 Example~\ref{ex:power} & Checked for every $b$, taking the GP conditioning formula as given (it is checked separately). \\
 Example~\ref{ex:product} & Not checked. \\
 Theorem~\ref{thm:size} & Checked from the GPs, including the Hermite series and~\eqref{eq:explained}. \\
-Theorem~\ref{thm:rates} (Theorems~\ref{thm:smooth}, \ref{thm:gateN}); Propositions~\ref{prop:one}, \ref{prop:gated}, \ref{prop:noisydata}; Theorem~\ref{thm:std}; Proposition~\ref{prop:hurt} & Not checked, except Theorem~\ref{thm:std}(a), which is a case of Proposition~\ref{prop:err}. \\
+Theorem~\ref{thm:rates} (Theorems~\ref{thm:smooth}, \ref{thm:gateN}); Propositions~\ref{prop:one}, \ref{prop:gated}, \ref{prop:noisydata}, \ref{prop:hurt} & Not checked. \\
+Theorem~\ref{thm:std} & (a) checked (a case of Proposition~\ref{prop:err}). (b) checked that $g$ must be affine almost everywhere, taking continuity and integrability of $\bar M$ as given; the condition on $a$ and the converse are by hand. (c) not checked. \\
 Theorem~\ref{thm:near} & Checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. \\
 Proposition~\ref{prop:gate} & Checked from the GPs: Composite's part for every $n$ and any number of checks, the gain for $n=1$, and both limits. \\
 \midrule
