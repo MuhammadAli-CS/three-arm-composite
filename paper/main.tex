@@ -56,7 +56,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Expensive experiments often return several measurements $h(x)$ but are judged by one score $f(x)=g(h(x))$ with a known rule $g$. Composite Bayesian optimization models $h$ instead of $f$, and we ask when observing $h$ adds anything beyond knowing $g$. For Gaussian process priors we give necessary and sufficient conditions for it to add nothing; for a differentiable $g$, that happens only when $g$ is a one-to-one function of a single linear combination of the measurements that the covariance does not mix with the others. We also bound how much it lowers the prediction error: near a measured point the gain is far larger for a pass/fail gate than for a smooth rule, and for a gate it is at least $29\%$ of the error left without $h$, but errors in the model of $h$ can outweigh it. In controlled experiments on gated objectives, the optimization gain comes from rare feasibility and from constraints that bind at the optimum, not from competition between performance and the checks. On ten engineering benchmarks, Composite found better designs sooner on all six whose checks bind at the optimum, and gained little on the others.
+Expensive experiments often return several measurements $h(x)$ but are judged by one score $f(x)=g(h(x))$ with a known rule $g$. Composite Bayesian optimization models $h$ instead of $f$, and we ask when observing $h$ adds anything beyond knowing $g$. For Gaussian process priors and noiseless observations we give necessary and sufficient conditions for it to add nothing; for a differentiable $g$ and all but degenerate designs, that happens only when $g$ is a one-to-one function of a single linear combination of the measurements that the covariance does not mix with the others. We also bound how much it lowers the prediction error: close to a measured point the gain shrinks linearly with distance for a pass/fail gate and at least quadratically for a smooth rule, and for a gate it stays at least $29\%$ of the error left without $h$, but errors in the model of $h$ can outweigh it. In controlled experiments on gated objectives the gain is large when feasible designs are rare, and the part due to observing $h$ tends to be larger when the constraints bind at the optimum. On ten engineering benchmarks, Composite found better designs sooner on all six whose checks bind at the optimum, with about two thirds or more of the gain due to observing $h$ on five of them, and it gained little on the other four.
 \end{abstract}
 
 \section{Introduction}
@@ -71,8 +71,8 @@ Composite can beat a direct Gaussian process (GP) on $f$ for two reasons. It kno
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=0pt]
 \item Exact conditions under which observing $h$ adds nothing, with a converse for any number of measurements (Section~\ref{sec:theory}).
 \item Bounds on the prediction gain, its rate close to a measured point for smooth rules and for gates, and its balance against modeling error (Section~\ref{sec:quant}).
-\item Controlled experiments showing that on gated objectives the gain follows rare feasibility and binding constraints, while competition between performance and the checks does not matter (Section~\ref{sec:synthetic}).
-\item Ten engineering benchmarks with physical units and acceptance rules, and a checklist for practitioners (Sections~\ref{sec:apps} and~\ref{sec:discussion}).
+\item Controlled experiments on gated objectives: the gain is large when feasible designs are rare, the part due to observing $h$ tends to be larger when the constraints bind at the optimum, and competition between performance and the checks shows no consistent effect (Section~\ref{sec:synthetic}).
+\item Ten engineering benchmarks with physical units and acceptance rules, with the gain split into knowing $g$ and observing $h$, and a checklist for practitioners (Sections~\ref{sec:apps} and~\ref{sec:discussion}).
 \end{itemize}
 
 \section{Setup and Related Work}
@@ -197,7 +197,7 @@ Let $x=x_1+\varepsilon v$ with $\|v\|=1$, and let the covariance have continuous
 \end{enumerate}
 \end{theorem}
 
-Composite's own remaining error is of order $\varepsilon^2$ in (a) and $\varepsilon$ in (b). The leading term of its prediction is $g(h(x_1))$, which the score already reports. For a smooth rule the gain comes from the slope of $h$. With $n\ge2$, the limit in (a) is generically positive for a rule that folds or combines measurements (Theorem~\ref{thm:smooth}). A single observation says nothing about the slope of independent stationary GPs, so the limit is $0$ and the gain is only $O(\varepsilon^4)$. Near a gate's threshold, a small step can flip the outcome, and only $h$ shows how close the threshold is. Observing $h$ then removes at least $29\%$ of BlackBox-Induced's error, for any number of checks and observations. (For one check, \citet{bevilacqua2026kriging} already give Composite's own error.) For one check the gain vanishes at the data and far away, and peaks in between (Figure~\ref{fig:quant}). Gated objectives inherit the gain of their gate (Proposition~\ref{prop:gated}).
+Composite's own remaining error is of order $\varepsilon^2$ in (a) and $\varepsilon$ in (b). The leading term of its prediction is $g(h(x_1))$, which the score already reports. For a smooth rule the gain comes from the slope of $h$. With $n\ge2$, the limit in (a) is generically positive for a rule that folds or combines measurements (Theorem~\ref{thm:smooth}). A single observation says nothing about the slope of independent stationary GPs, so the limit is $0$ and the gain is only $O(\varepsilon^4)$. Near a gate's threshold, a small step can flip the outcome, and only $h$ shows how close the threshold is. Observing $h$ then removes at least $29\%$ of BlackBox-Induced's error, for any number of checks and observations. A smooth rule can lose as large a share, but has no such floor: for $z^2$ with a second observation one lengthscale away the limit is $26\%$, and at two lengthscales it is $7\%$ (zero-mean squared-exponential GP). (For one check, \citet{bevilacqua2026kriging} already give Composite's own error.) For one check the gain vanishes at the data and far away, and peaks in between (Figure~\ref{fig:quant}). Gated objectives inherit the gain of their gate (Proposition~\ref{prop:gated}).
 
 These limits hold for a fixed design. For smooth $g$ and latent GPs with a common Mat\'ern-type correlation, \citet{bevilacqua2026kriging} show that the advantage becomes a vanishing share of the error as the design fills the domain. Their result does not cover gates.
 
@@ -234,7 +234,7 @@ Two results concern optimization itself. Call a method \emph{$y$-only} if each q
 Let $T$ be the index of the first feasible evaluation of a $y$-only method. (i) Until then the method evaluates a fixed sequence $\xi_1,\xi_2,\dots$ that depends only on its random numbers. (ii) If $p(x)\le\bar p$ for all $x$, then $\Prob(T\le t)\le t\bar p$ and $\E[T]\ge\frac12(1+\lfloor1/\bar p\rfloor)\ge 1/(2\bar p)$. (iii) Before the first pass the BlackBox-Induced posterior is the prior conditioned on $\{h(\xi_s)\notin\mathcal P,\ s\le t\}$, whatever the values $h(\xi_s)$.
 \end{proposition}
 
-So before the first pass knowing $g$ cannot help, and all of Composite's early advantage is information. Methods that observe $h$ escape the bound: Example~\ref{ex:cap} gives a problem in $\R^d$ where they pass by evaluation $d+1$ for every $p$.
+So before the first pass, knowing $g$ can improve the order of evaluations but cannot beat this bound. Only observing $h$ can. Example~\ref{ex:cap} gives a problem in $\R^d$ where a method that observes $h$ passes by evaluation $d+1$ for every $p$.
 
 Now minimize $h_0$ subject to $h_1\le a$, with $f=h_0$ if feasible and $f=M\ge\sup h_0$ otherwise, independent priors on $h_0$ and $h_1$, and $\Prob(h_0(x)=M)=0$. Let $q_H(x')=\Prob(h_1(x')>a\mid H)$ and $q_F(x')=\Prob(h_1(x')>a\mid F)$, and let $\mathrm{EI}_0$ be the EI of $h_0$ alone.
 
@@ -251,46 +251,25 @@ By (ii), the channel is open only where the model is unsure whether $x'$ passes.
 \section{Synthetic Experiments}
 \label{sec:synthetic}
 
-Table~\ref{tab:synth} ties each experiment to a statement above; details and full tables are in Appendix~\ref{app:synth}. We report normalized area under the best-so-far curve (nAUC) and paired differences $\Delta$nAUC, $\pm$ one standard error.
+We label the experiments S1--S9. Table~\ref{tab:synth} in Appendix~\ref{app:synth} ties each to a statement above, and full tables follow there. S1--S4 use exact, correctly specified priors, S5--S8 fitted GPs, and S9 both. For S7--S9 we report the normalized area under the best-so-far curve, nAUC: one minus the average over evaluations of $(\text{best score so far}-h_0^\star)/(M-h_0^\star)$, where $h_0^\star$ is the best feasible value on a dense reference set and $M=\max h_0$ is the score of a failing design. $\Delta$nAUC is a paired difference. S5--S9 repeat several initial designs on each of a few function draws, so their standard errors ($\pm$) are clustered by draw, as are the $t$-tests.
 
-\begin{table*}[t]
-\caption{Synthetic experiments. S1--S4 use exact, correctly specified priors (S2 also with fitted hyperparameters); S5--S8 use fitted GPs; S9 uses both.}
-\label{tab:synth}
-\centering\small
-\begin{tabular}{@{}p{0.5cm}p{5.0cm}p{3.0cm}p{7.1cm}@{}}
-\toprule
-& Experiment & Supports & Result \\
-\midrule
-S1 & Exact posteriors, 40 designs per row & Thm~\ref{thm:suff}, \ref{thm:gauss}, Prop~\ref{prop:sym} & Predicted zeros hold to KL $10^{-14}$; clear gaps where it fails. \\
-S2 & BO with (C) holding ($\varphi=\mathrm{id},\exp$, soft $\tau=0.3$) & Cor~\ref{cor:runs} & Induced and Composite take the same 30 points in 10/10 seeds (to $3\times10^{-7}$). With hyperparameters fitted on both sides, knowing $g$ is worth $0$ (identity, exactly), $+1.46$ ($\exp$) and $+1.31$ (soft) decades of regret. \\
-S3 & Lengthscale ratio $r$, $g=y_1+y_2$ & Thm~\ref{thm:gauss}, Prop~\ref{prop:indep}, mechanism (ii) & Information gap $+0.59\pm0.22$ decades at $r=2$, for an affine $g$. \\
-S4 & Soft constraint, $\tau=3\to0.1$, 1\% noise & Prop~\ref{prop:noise} & Gap rises from $+0.08$ to $+2.02\pm0.47$ decades as $\tau$ shrinks. \\
-S5 & Constraint grid, 1--3 constraints, 1\% and 0.2\% feasible & rare feasibility & Composite finds a feasible point in 90--100\% of runs vs.\ 0--74\% for BlackBox-GP and a GP classifier. \\
-S6 & Channel split on S5 & two channels & Hard gate: all of the gain is from observing $h$. \\
-S7 & Constrained opt., 1\% feasible, $c\in\{0,0.5,0.8\}$ & rarity vs.\ competition & $\Delta$nAUC $+0.19$ to $+0.45$ at every $c$, including $c=0$; no consistent trend in $c$. \\
-S8 & Same, 20\% feasible & competition alone & $\Delta$nAUC $+0.065$ to $+0.148$ at every $c$; no trend in $c$. \\
-S9 & Optimum outside vs.\ inside the feasible set, pass rate fixed at 20\% and 50\% & Prop~\ref{prop:bind}, binding & Information channel $+0.12\to+0.07$ (20\%) and $+0.08\to+0.02$ (50\%) as the constraint goes slack; total gain $\approx+0.09$ unless passing is common and the constraint slack ($+0.054$). \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\textbf{Checks of the theory (S1--S4).} Where condition (C) holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Knowing $g$ is then the only advantage. With hyperparameters fitted on both sides it is worth nothing for $\varphi=\mathrm{id}$, $+1.46\pm0.38$ decades of regret for $\varphi=\exp$ and $+1.31\pm0.33$ for a soft constraint. Independent intermediates with lengthscale ratio $2$ open a gap of $+0.59\pm0.22$ decades although $g$ is a plain sum; at ratio $4$ the gap is $+0.17\pm0.31$, which is inconclusive. For a noisy soft constraint the gap grows from $+0.08\pm0.33$ at $\tau=3$ to $+2.02\pm0.47$ at $\tau=0.1$.
 
-\textbf{Checks of the theory (S1--S4).} Where condition (C) holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Knowing $g$ is then the only advantage. With hyperparameters fitted on both sides it is worth nothing for $\varphi=\mathrm{id}$, $+1.46\pm0.38$ decades of regret for $\varphi=\exp$ and $+1.31\pm0.33$ for a soft constraint. Independent intermediates with lengthscale ratio $2$ open a gap of $+0.59\pm0.22$ decades although $g$ is a plain sum. For a noisy soft constraint the gap grows from $+0.08\pm0.33$ at $\tau=3$ to $+2.02\pm0.47$ at $\tau=0.1$.
-
-\textbf{Rare feasibility (S5, S6).} With one to three hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point in 90--100\% of runs, against 0--74\% for BlackBox-GP or a GP classifier (Figure~\ref{fig:hard}). In the split for one constraint at 1\%, knowing $g$ contributes nothing measurable to the time to the first pass ($-2.2\pm3.7$ evaluations), while observing $h$ saves $22.4\pm3.1$. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers the final regret by about one decade.
+\textbf{Rare feasibility (S5, S6).} With one to three hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point in 90--100\% of runs, against 0--74\% for BlackBox-GP or a GP classifier (Figure~\ref{fig:hard}; 4 function draws, 5 initial designs each). BlackBox-GP is a weak baseline here: in 4 of the 10 settings random search finds a feasible point more often (for three constraints at 1\%, in 42\% of runs against 11\%). While all scores are equal, its EI follows only the predictive variance. Random search itself never exceeds 42\%. We split the gain for one constraint at 1\% (5 draws, 6 designs each). Knowing $g$ contributes nothing measurable to the time to the first pass ($-2.2\pm5.5$ evaluations), while observing $h$ saves $22.4\pm4.3$. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set. Observing $h$ then lowers the final regret by about one decade, but with 3 draws this is only suggestive.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/feasible_rate.pdf}
-\caption{Share of runs that have found a feasible point, for 1--3 hard constraints with 1\% (top) or 0.2\% (bottom) of the domain feasible. Each constraint depends on all inputs or on its own subset. The first five columns show 19--20 paired runs each, with fitted models. The last panel splits the channels on 29 separate runs with one constraint at 1\%, where BlackBox-Induced and Composite are given the generating prior. Runs whose initial design is already feasible are dropped.}
+\caption{Share of runs that have found a feasible point, for 1--3 hard constraints with 1\% (top) or 0.2\% (bottom) of the domain feasible. Each constraint depends on all inputs or on its own subset. The first five columns show 19--20 paired runs each, over 4 function draws, with fitted models. The last panel splits the channels on 29 separate runs with one constraint at 1\%, where BlackBox-Induced and Composite are given the generating prior. Runs whose initial design is already feasible are dropped.}
 \label{fig:hard}
 \end{figure*}
 
-\textbf{Competition (S7, S8).} We minimize a GP draw $h_0$ subject to $h_i=-c\,h_0+\sqrt{1-c^2}\,z_i\le a_i$, so $c$ sets how strongly the objective and the constraints compete. At 1\% feasible the gain over BlackBox-GP is $+0.19$ to $+0.45$ nAUC at every $c$, including $c=0$. At 20\% feasible it is $+0.065$ to $+0.148$. Neither shows a consistent trend in $c$ (Table~\ref{tab:comp}). Competition makes the problem harder for every method without changing the gap.
+\textbf{Competition (S7, S8).} We minimize a GP draw $h_0$ subject to $h_i=-c\,h_0+\sqrt{1-c^2}\,z_i\le a_i$, so $c$ sets how strongly the objective and the constraints compete (4 objective draws, 5 initial designs each). At 1\% feasible the gain over BlackBox-GP is $+0.19$ to $+0.45$ nAUC, and at 20\% feasible it is $+0.065$ to $+0.148$. Neither shows a consistent trend in $c$ (Table~\ref{tab:comp}). At 20\% feasible, changing $c$ moves the gain by at most $0.052\pm0.026$. At 1\% feasible the standard errors of these changes ($0.13$ to $0.24$) are as large as many of the gains, so an effect of competition there cannot be excluded. The constraints usually bind at the optimum at every $c$, including $c=0$, so S7 and S8 vary competition while binding stays on.
 
-\textbf{Binding at a fixed pass rate (S9).} We hold the objective draw and the pass rate fixed and move only the constraint, so that the optimum lies outside the feasible set (the constraint binds) or well inside it (slack). Table~\ref{tab:bind} shows that the information channel follows binding, as Proposition~\ref{prop:bind} suggests. Composite's lead over BlackBox-Induced is larger by $+0.056\pm0.023$ nAUC when the constraint binds at 20\% feasible, and by $+0.060\pm0.019$ at 50\%. When the constraint is slack, knowing $g$ makes up part of the difference. The total gain is therefore about $+0.09$ in all conditions at 20\% feasible. At 50\% it is $+0.095$ when the constraint binds and $+0.054$ when it is slack; that difference, $+0.042\pm0.027$, is only suggestive. Rare feasibility and binding thus act as substitutes. BlackBox-Induced is computed by MCMC here; a control with no true gap shows no bias, and a heavier sampler lowers the information column by up to about $0.02$ (Appendix~\ref{app:null}).
+\textbf{Binding at a fixed pass rate (S9).} We hold the objective draw and the pass rate fixed and move only the constraint, so that the optimum lies outside the feasible set (the constraint binds) or well inside it (slack), with 8 objective draws and 4 initial designs each. Observing $h$ helps in every condition (Table~\ref{tab:bind}). It helps more when the constraint binds, as Proposition~\ref{prop:bind} suggests: by $+0.056\pm0.026$ nAUC at 20\% feasible and $+0.060\pm0.028$ at 50\%. With 8 draws both are suggestive, not conclusive ($p=0.07$ each). The \emph{total} gain over BlackBox-GP does not follow binding at 20\% feasible (binding minus slack $+0.004\pm0.028$), because knowing $g$ makes up the difference when the constraint is slack. At 50\% the total is $+0.095$ when it binds and $+0.054$ when it is slack ($+0.042\pm0.019$, $p=0.07$). So the total gain was smallest when passing was common \emph{and} the constraint slack. BlackBox-Induced is computed by MCMC here; a control with no true gap shows no bias, and a heavier sampler lowers the information column by up to about $0.02$ (Appendix~\ref{app:null}).
 
 \begin{table*}[t]
-\caption{Binding at a fixed pass rate (S9). ``Total'' is fitted Composite minus BlackBox-GP; ``information'' is Composite minus BlackBox-Induced with the same exact prior; ``prior'' is BlackBox-Induced minus BlackBox-GP. Paired nAUC differences $\pm$ SE over 32 pairs, wins in parentheses.}
+\caption{Binding at a fixed pass rate (S9). ``Total'' is fitted Composite minus BlackBox-GP; ``information'' is Composite minus BlackBox-Induced with the same exact prior; ``prior'' is BlackBox-Induced minus BlackBox-GP. Paired nAUC differences over 32 pairs (8 objective draws, 4 initial designs each) $\pm$ SE clustered by draw, wins in parentheses.}
 \label{tab:bind}
 \centering\small
 \resizebox{\linewidth}{!}{%
@@ -299,11 +278,11 @@ S9 & Optimum outside vs.\ inside the feasible set, pass rate fixed at 20\% and 5
  & & Top 1\% & \multicolumn{4}{c}{nAUC} & \multicolumn{3}{c}{$\Delta$nAUC} \\
 Pass rate & Optimum & pass & BB-GP & BB-Ind. & Comp.\ (fit) & Comp.\ (prior) & Total & Information & Prior \\
 \midrule
-50\% & inside, most slack & 98\% & 0.864 & 0.913 & 0.918 & 0.937 & $+0.054\pm0.021$ (22/32) & $+0.024\pm0.010$ (20/32) & $+0.049\pm0.021$ (22/32) \\
-50\% & outside & 2\% & 0.794 & 0.795 & 0.889 & 0.879 & $+0.095\pm0.015$ (27/32) & $+0.084\pm0.017$ (27/32) & $+0.002\pm0.017$ (14/32) \\
-20\% & inside, most slack & 84\% & 0.793 & 0.829 & 0.882 & 0.894 & $+0.089\pm0.025$ (27/32) & $+0.065\pm0.014$ (26/32) & $+0.036\pm0.028$ (20/32) \\
-20\% & inside, near boundary & 50\% & 0.767 & 0.783 & 0.862 & 0.884 & $+0.095\pm0.026$ (25/32) & $+0.101\pm0.024$ (28/32) & $+0.016\pm0.024$ (17/32) \\
-20\% & outside & 0\% & 0.771 & 0.767 & 0.864 & 0.888 & $+0.093\pm0.019$ (27/32) & $+0.121\pm0.018$ (29/32) & $-0.004\pm0.021$ (17/32) \\
+50\% & inside, most slack & 98\% & 0.864 & 0.913 & 0.918 & 0.937 & $+0.054\pm0.015$ (22/32) & $+0.024\pm0.009$ (20/32) & $+0.049\pm0.016$ (22/32) \\
+50\% & outside & 2\% & 0.794 & 0.795 & 0.889 & 0.879 & $+0.095\pm0.011$ (27/32) & $+0.084\pm0.024$ (27/32) & $+0.002\pm0.013$ (14/32) \\
+20\% & inside, most slack & 84\% & 0.793 & 0.829 & 0.882 & 0.894 & $+0.089\pm0.033$ (27/32) & $+0.065\pm0.025$ (26/32) & $+0.036\pm0.037$ (20/32) \\
+20\% & inside, near boundary & 50\% & 0.767 & 0.783 & 0.862 & 0.884 & $+0.095\pm0.036$ (25/32) & $+0.101\pm0.020$ (28/32) & $+0.016\pm0.032$ (17/32) \\
+20\% & outside & 0\% & 0.771 & 0.767 & 0.864 & 0.888 & $+0.093\pm0.021$ (27/32) & $+0.121\pm0.015$ (29/32) & $-0.004\pm0.018$ (17/32) \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -311,33 +290,43 @@ Pass rate & Optimum & pass & BB-GP & BB-Ind. & Comp.\ (fit) & Comp.\ (prior) & T
 \section{Engineering Benchmarks}
 \label{sec:apps}
 
-We built ten benchmarks with physical units, published relationships and fixed acceptance rules (Appendix~\ref{app:bench}). Every evaluation returns all $m$ measurements, including on rejected runs. Composite fits one Mat\'ern-5/2 GP per measurement, and BlackBox-GP fits one to the score, including zeros. All methods share five initial designs, 1,024 Sobol candidates and 128-sample Monte Carlo EI, over 30 paired trials of 45 evaluations. PassValue, a scalar baseline, multiplies a GP classifier's pass probability by a GP on passing scores. On a 4,096-point scan (512 for warehouse) we record the pass rate and the \emph{binding test}: the share of the best-performing 1\% of designs, by score if passed, that pass every check.
+We built ten benchmarks with physical units, published relationships and fixed acceptance rules (Appendix~\ref{app:bench}). Every evaluation returns all $m$ measurements, including on rejected runs. Composite fits one Mat\'ern-5/2 GP per measurement, and BlackBox-GP fits one to the score, including zeros. All methods share five initial designs, 1,024 Sobol candidates and 128-sample Monte Carlo EI, over 30 paired trials of 45 evaluations. PassValue, a scalar baseline, multiplies a GP classifier's pass probability by a GP on passing scores. We also ran random search. Here nAUC averages the best score so far over the evaluations, scaled so that $0$ is the median score of a scan of the design space and $1$ the best score seen by any method, and clipped to $[0,1]$. On the scan (4,096 points, 512 for warehouse) we record the pass rate and the \emph{binding test}: the share of the best-performing 1\% of designs, by score if passed, that pass every check.
 
 \begin{table*}[t]
-\caption{Default configurations, 30 paired trials. $\Delta$ entries are mean paired nAUC differences (Composite minus named method) $\pm$ paired SE; Composite wins out of 30 in parentheses. Top 1\% pass is the share of the best 1\% of scanned designs that pass (binding test). Upper block: checks bind at the optimum. Lower block: checks do not bind, and the affine equivalence control. Scan of 4,096 Sobol points (512 for warehouse), so the top 1\% is 40 designs (5 for warehouse).}
+\caption{Ten benchmarks, 30 paired trials. Top 1\% pass is the binding test. $\Delta$nAUC is Composite minus the named method, $\pm$ paired SE, with Composite's wins out of 30 in parentheses. The last two columns split the gain with BlackBox-Induced: knowing $g$ is BlackBox-Induced minus BlackBox-GP, observing $h$ is Composite minus BlackBox-Induced. The split uses separate runs with hyperparameters fixed on an offline 256-point scan, so the two parts do not add up to the $\Delta$nAUC column. Upper block: the checks bind at the optimum. Lower block: they do not, and an affine control (dryer).}
 \label{tab:bench}
 \centering\small
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llrrrrrrr}
+\begin{tabular}{lrrrrrrrrr}
 \toprule
-Benchmark & Mech. & Pass & Top 1\% pass & $\rho$ & nAUC BB & nAUC Comp & $\Delta$nAUC vs BB & vs PassValue \\
+ & & Top 1\% & \multicolumn{3}{c}{nAUC} & \multicolumn{2}{c}{$\Delta$nAUC of Composite} & \multicolumn{2}{c}{Split of the gain} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}
+Benchmark & Pass & pass & Random & BB-GP & Composite & vs BB-GP & vs PassValue & Knowing $g$ & Observing $h$ \\
 \midrule
-Electronics cooling & M2 & 38.0\% & 0\% & $-0.62$ & 0.659 & 0.863 & $+0.204\pm0.015$ (30) & $+0.166\pm0.013$ \\
-Barrier coating & M2, M4 & 35.0\% & 12.5\% & $-0.25$ & 0.678 & 0.846 & $+0.168\pm0.023$ (29) & $+0.184\pm0.022$ \\
-Wastewater & M2 & 23.9\% & 0\% & $-0.51$ & 0.748 & 0.897 & $+0.149\pm0.012$ (30) & $+0.080\pm0.011$ \\
-Injection molding & M2 & 38.6\% & 0\% & $-0.13$ & 0.804 & 0.916 & $+0.112\pm0.011$ (29) & $+0.060\pm0.006$ \\
-Microgrid dispatch & M2 & 7.5\% & 0\% & $-0.39$ & 0.798 & 0.870 & $+0.072\pm0.010$ (28) & $+0.078\pm0.015$ \\
-Shampoo & M2 & 20.5\% & 0\% & $-0.27$ & 0.876 & 0.929 & $+0.053\pm0.008$ (29) & $+0.069\pm0.020$ \\
+Electronics cooling & 38.0\% & 0\% & 0.691 & 0.659 & 0.863 & $+0.204\pm0.015$ (30) & $+0.166\pm0.013$ & $+0.060\pm0.013$ & $+0.170\pm0.017$ \\
+Barrier coating & 35.0\% & 12.5\% & 0.599 & 0.678 & 0.846 & $+0.168\pm0.023$ (29) & $+0.184\pm0.022$ & $+0.057\pm0.023$ & $+0.129\pm0.016$ \\
+Wastewater & 23.9\% & 0\% & 0.747 & 0.748 & 0.897 & $+0.149\pm0.012$ (30) & $+0.080\pm0.011$ & $+0.063\pm0.017$ & $+0.124\pm0.016$ \\
+Injection molding & 38.6\% & 0\% & 0.788 & 0.804 & 0.916 & $+0.112\pm0.011$ (29) & $+0.060\pm0.006$ & $+0.036\pm0.010$ & $+0.079\pm0.007$ \\
+Microgrid dispatch & 7.5\% & 0\% & 0.680 & 0.798 & 0.870 & $+0.072\pm0.010$ (28) & $+0.078\pm0.015$ & $-0.052\pm0.033$ & $+0.160\pm0.036$ \\
+Shampoo & 20.5\% & 0\% & 0.886 & 0.876 & 0.929 & $+0.053\pm0.008$ (29) & $+0.069\pm0.020$ & $+0.049\pm0.009$ & $+0.026\pm0.006$ \\
 \midrule
-Warehouse dispatch & M2 & 70.3\% & 100\% & $+0.78$ & 0.859 & 0.893 & $+0.035\pm0.015$ (20) & $-0.007\pm0.007$ \\
-Heat treatment & M2, M4 & 34.8\% & 72.5\% & $-0.00$ & 0.960 & 0.966 & $+0.006\pm0.006$ (29) & $+0.007\pm0.004$ \\
-Lettuce irrigation & M2 & 69.7\% & 97.5\% & $+0.69$ & 0.970 & 0.965 & $-0.006\pm0.005$ (2) & $-0.010\pm0.007$ \\
-Dryer energy & affine & -- & -- & -- & 0.778 & 0.783 & $+0.005\pm0.003$ (15) & -- \\
+Warehouse dispatch & 70.3\% & 100\% & 0.748 & 0.859 & 0.893 & $+0.035\pm0.015$ (20) & $-0.007\pm0.007$ & $+0.025\pm0.008$ & $+0.011\pm0.006$ \\
+Heat treatment & 34.8\% & 72.5\% & 0.956 & 0.960 & 0.966 & $+0.006\pm0.006$ (29) & $+0.007\pm0.004$ & $+0.022\pm0.011$ & $+0.003\pm0.002$ \\
+Lettuce irrigation & 69.7\% & 97.5\% & 0.974 & 0.970 & 0.965 & $-0.006\pm0.005$ (2) & $-0.010\pm0.007$ & $-0.001\pm0.001$ & $+0.002\pm0.002$ \\
+Dryer energy & -- & -- & 0.587 & 0.778 & 0.783 & $+0.005\pm0.003$ (15) & -- & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30 (Table~\ref{tab:bench}). It gained little on the three gated problems where most top performers pass (Figure~\ref{fig:gain}A). All three also pass often (35--70\%), the regime in which S9 shows the smallest gain. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). At the loosest level the checks still bind at the optimum, so binding alone does not guarantee a large gain. PassValue does not close the gap: Composite beats it by $+0.06$ to $+0.18$ on every problem in the upper block. The gain therefore comes from the measurements, not from a zero-inflated predictive shape. Constrained EI matches Composite within $0.005$ nAUC, as Section~\ref{sec:setup} predicts. The Spearman correlation $\rho$ between score if passed and passing also tracks the gain (rank correlation $-0.71$), but it misorders individual problems: heat treatment ($\rho=0.00$) barely gains while injection molding ($\rho=-0.13$) gains $+0.112$ (Table~\ref{tab:bench}).
+Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30 (Table~\ref{tab:bench}). It gained little on the three gated problems where most top performers pass (Figure~\ref{fig:gain}A).
+
+\textbf{Where the gain comes from.} Splitting the gain with BlackBox-Induced, observing $h$ accounts for 66--74\% of it on four of the six upper-block problems and all of it on microgrid dispatch, but only 35\% on shampoo, where knowing $g$ matters more. In the lower block it adds at most $0.011$, and nothing on the affine control, as Theorem~\ref{thm:gauss} predicts. Constrained EI matches Composite within $0.005$ nAUC, as Section~\ref{sec:setup} predicts.
+
+\textbf{Baselines.} BlackBox-GP is no better than random search on cooling, shampoo, wastewater, heat treatment and irrigation, so beating it alone would say little. Composite also beats random search on all six upper-block problems (by $+0.04$ to $+0.25$) and PassValue, which treats zeros separately (by $+0.06$ to $+0.18$).
+
+\textbf{Binding or headroom?} We chose the binding test after seeing these gains, and then designed S9 to test it. The benchmarks alone cannot separate it from a simpler reading: random search already reaches $0.956$ on heat treatment and $0.974$ on irrigation, which leaves little room for any method. Over the nine gated problems the gain has rank correlation $-0.80$ with random search's nAUC and $-0.64$ with the binding test. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). At the loosest level the checks still bind at the optimum, so binding alone does not guarantee a large gain.
+
+\textbf{Beyond gates.} With other scoring rules on the same simulators, Composite gains $+0.070\pm0.009$ for a target film thickness, $+0.053\pm0.007$ for an expected yield and $+0.013\pm0.002$ for a maximum of temperatures, and observing $h$ contributes $+0.048\pm0.007$, $+0.053\pm0.006$ and $+0.035\pm0.003$ (Appendix~\ref{app:moreapps}).
 
 \begin{figure*}[t]
 \centering
@@ -354,17 +343,17 @@ Composite beat BlackBox-GP on all six problems whose checks bind at the optimum 
 \textbf{When to use Composite.}
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=0pt]
 \item Does $g$ fold many responses onto one score (gate, maximum, target), or combine measurements that vary on different scales? If $g$ is a one-to-one function of one linear combination and the prior is separable, observing $h$ adds nothing, although knowing a nonlinear $g$ may still help.
-\item Estimate the pass rate. Near 1\% feasible, expect large gains from rare feasibility alone.
-\item Check whether the constraints bind: what share of the best-performing designs pass? If few do, expect a gain even when passing is common. If most do \emph{and} passing is common, expect little.
+\item Estimate the pass rate. Near 1\% feasible, Composite gained most in our experiments.
+\item Check whether the constraints bind: what share of the best-performing designs pass? If most do \emph{and} passing is common, expect little. If few do, a gain is more likely, though not certain. We computed this share from a dense scan, which a user will not have, so in practice it is a judgment from process knowledge or earlier data.
 \item Check that $h$ is modeled well. A poor model of $h$ can cost more than observing $h$ is worth.
 \item Weigh the cost: $m$ GP fits instead of one (0.7 vs.\ 0.2\,s per run on shampoo, 4.3 vs.\ 0.5\,s on warehouse), and every intermediate must be measured.
 \end{enumerate}
 
 \textbf{Prior versus information.} Where observing $h$ cannot help, Composite can still beat a direct GP through the prior: by $1.3$--$1.5$ decades of regret for a nonlinear bijection, with both models fitting their hyperparameters, and not at all for $\varphi=\mathrm{id}$. Whether Composite beats direct BO therefore depends on both channels.
 
-\textbf{Limitations.} The benchmarks are simulators built on published relationships, not laboratory runs. The theory covers prediction at a fixed design, not a full BO run, and assumes the prior on $h$ is correct. It mostly assumes noise-free or noise-matched intermediates, and the bounds of Theorem~\ref{thm:size} assume independent GPs. The pass rate and binding test use a dense scan that a user would not have. Measurement costs are not modeled.
+\textbf{Limitations.} The benchmarks are simulators built on published relationships, not laboratory runs. The theory covers prediction at a fixed design, not a full BO run, and assumes the prior on $h$ is correct. It mostly assumes noise-free or noise-matched intermediates, and the bounds of Theorem~\ref{thm:size} assume independent GPs. The pass rate and binding test use a dense scan that a user would not have. Measurement costs are not modeled. S5--S9 rest on 3 to 8 function draws each, too few to rule out moderate effects, and BlackBox-GP is a weak baseline when most scores are zero.
 
-\textbf{Conclusion.} Composite BO gains from knowing the scoring rule and from observing the intermediates. We gave exact conditions under which the second adds nothing, and bounds on the drop in prediction error when it does. On gated objectives it matters most when few designs pass or when the constraints bind at the optimum. Bounding regret, and extending the conditions to function networks and channel-specific noise, are natural next steps.
+\textbf{Conclusion.} Composite BO gains from knowing the scoring rule and from observing the intermediates. We gave exact conditions under which the second adds nothing, and bounds on the drop in prediction error when it does. In controlled experiments on gated objectives the gain is large when feasible designs are rare, and the part due to observing $h$ tends to be larger when the constraints bind at the optimum. Bounding regret, and extending the conditions to function networks and channel-specific noise, are natural next steps.
 
 \section*{Impact Statement}
 This paper aims to make expensive experiments more efficient by showing when intermediate measurements are worth modeling. We see no societal consequences specific to this work beyond those of experimental design in general. \todo{authors to confirm.}
@@ -1498,6 +1487,29 @@ Proposition~\ref{prop:bind}, Lemma~\ref{lem:cei} & (ii), the EI identity in (i) 
 
 \section{Synthetic experiments in detail}
 \label{app:synth}
+Table~\ref{tab:synth} lists the experiments. In S5--S9 every standard error is computed over function-draw means, because runs that share a draw are not independent: 4 draws in S5, S7 and S8, 5 or 3 in S6 and 8 in S9.
+
+\begin{table*}[h]
+\caption{Synthetic experiments. S1--S4 use exact, correctly specified priors (S2 also with fitted hyperparameters); S5--S8 use fitted GPs; S9 uses both.}
+\label{tab:synth}
+\centering\small
+\begin{tabular}{@{}p{0.5cm}p{5.0cm}p{3.0cm}p{7.1cm}@{}}
+\toprule
+& Experiment & Supports & Result \\
+\midrule
+S1 & Exact posteriors, 40 designs per row & Thm~\ref{thm:suff}, \ref{thm:gauss}, Prop~\ref{prop:sym} & Predicted zeros hold to KL $10^{-14}$; clear gaps where it fails. \\
+S2 & BO with (C) holding ($\varphi=\mathrm{id},\exp$, soft $\tau=0.3$) & Cor~\ref{cor:runs} & Induced and Composite take the same 30 points in 10/10 seeds (to $3\times10^{-7}$). With hyperparameters fitted on both sides, knowing $g$ is worth $0$ (identity, exactly), $+1.46$ ($\exp$) and $+1.31$ (soft) decades of regret. \\
+S3 & Lengthscale ratio $r$, $g=y_1+y_2$ & Thm~\ref{thm:gauss}, Prop~\ref{prop:indep}, mechanism (ii) & Information gap $+0.59\pm0.22$ decades at $r=2$, for an affine $g$; $+0.17\pm0.31$ at $r=4$. \\
+S4 & Soft constraint, $\tau=3\to0.1$, 1\% noise & Prop~\ref{prop:noise} & Gap rises from $+0.08$ to $+2.02\pm0.47$ decades as $\tau$ shrinks. \\
+S5 & Constraint grid, 1--3 constraints, 1\% and 0.2\% feasible & rare feasibility & Composite finds a feasible point in 90--100\% of runs vs.\ 0--74\% for BlackBox-GP and a GP classifier and 5--42\% for random search, which beats BlackBox-GP in 4 of 10 settings. \\
+S6 & Channel split on S5 & two channels & Hard gate: observing $h$ saves $22.4\pm4.3$ evaluations; no measurable effect of knowing $g$. \\
+S7 & Constrained opt., 1\% feasible, $c\in\{0,0.5,0.8\}$ & rarity vs.\ competition & $\Delta$nAUC $+0.19$ to $+0.45$; no consistent trend in $c$, with wide errors. \\
+S8 & Same, 20\% feasible & competition alone & $\Delta$nAUC $+0.065$ to $+0.148$; no consistent trend in $c$. \\
+S9 & Optimum outside vs.\ inside the feasible set, pass rate fixed at 20\% and 50\% & Prop~\ref{prop:bind}, binding & Observing $h$ is worth $+0.12$ (binds) vs.\ $+0.07$ (slack) at 20\%, and $+0.08$ vs.\ $+0.02$ at 50\% ($p=0.07$ each). Total gain about $+0.09$, except $+0.054$ when passing is common and the constraint slack. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \subsection{Checks of the theory (S1--S4)}
 Where the condition holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate identical points. One implementation detail matters: the numerical jitter must itself be separable ($\epsilon B\otimes I$); otherwise the runs drift apart after about 10 iterations, which is Corollary~\ref{cor:runs}'s noise condition appearing as a numerical artifact. The prior channel needs a fair comparison: the exact-prior arms are given the generator's kernel, while BlackBox-GP fits its own by maximum likelihood. For a bijective $\varphi$, BlackBox-Induced with fitted hyperparameters is a GP fitted to $\varphi^{-1}(y)$ by maximum likelihood, exactly as BlackBox-GP is fitted to $y$, with samples pushed through $\varphi$. With both sides fitted, knowing $g$ is worth exactly nothing for $\varphi=\mathrm{id}$ (the two models coincide and take the same points in 10/10 seeds), $+1.46\pm0.38$ decades for $\varphi=\exp$ and $+1.31\pm0.33$ for the soft constraint (Table~\ref{tab:bo}). Knowing the kernel on top is worth a further $+1.14$, $+1.09$ and $+0.51$ decades, so the exact-prior column overstates the prior channel by about that much. The prior channel alone can therefore be large, but only when $g$ is nonlinear.
 
@@ -1523,7 +1535,7 @@ Soft, $\tau=0.1$, noisy & $-3.53$ & -- & $-4.61$ & $-6.63$ & $+2.02\pm0.47$ & --
 \end{table}
 
 \subsection{Rare feasibility (S5, S6)}
-With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point far sooner than BlackBox-GP or a Laplace GP classifier (Figure~\ref{fig:hard}): it succeeds in 90--100\% of runs against 0--74\% for either alternative, and saves $9$--$43$ evaluations on average. The classifier is not consistently better than the GP on $f$ (Table~\ref{tab:hard}). Splitting the gain with BlackBox-Induced ($I=1$, 1\% feasible, 29 pairs) shows that knowing $g$ contributes nothing measurable (time to first feasible $-2.2\pm3.7$ evaluations) while observing $h$ contributes $+22.4\pm3.1$ evaluations and $7.0\pm1.3$ decades of final regret. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers final regret by about one decade. BlackBox-Induced is computed by MCMC (elliptical slice sampling on the latent $h$). On a gate that never fails, where Composite and BlackBox-Induced must agree, the sampler shows no bias: Composite $-$ Induced $=-0.001\pm0.002$ nAUC over 96 paired runs, with no trend in how clustered the design is (Appendix~\ref{app:null}). That control uses the S9 setting; S6 uses the same sampler and settings, and its split ($+22$ of $40$ evaluations) is far larger than any sampler effect we measured.
+With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point far sooner than BlackBox-GP or a Laplace GP classifier (Figure~\ref{fig:hard}): it succeeds in 90--100\% of runs against 0--74\% for either alternative, and saves $9$--$43$ evaluations on average. The classifier is not consistently better than the GP on $f$, and random search passes more often than the GP on $f$ in 4 of the 10 settings (Table~\ref{tab:hard}). Before the first pass all scores are equal, so the GP's EI follows only the predictive variance and favors designs far from the data. Splitting the gain with BlackBox-Induced ($I=1$, 1\% feasible, 29 pairs) shows that knowing $g$ contributes nothing measurable (time to first feasible $-2.2\pm5.5$ evaluations) while observing $h$ contributes $+22.4\pm4.3$ evaluations. Composite passes within the budget in 29 of 29 runs, BlackBox-Induced in 14 and BlackBox-GP in 15. The score here is only pass or fail, so final regret carries no further information. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set, and observing $h$ still lowers final regret by about one decade ($p$ between $0.07$ and $0.13$ over 3 draws). BlackBox-Induced is computed by MCMC (elliptical slice sampling on the latent $h$). On a gate that never fails, where Composite and BlackBox-Induced must agree, the sampler shows no bias: Composite $-$ Induced $=-0.001\pm0.001$ nAUC over 96 paired runs, with no trend in how clustered the design is (Appendix~\ref{app:null}). That control uses the S9 setting; S6 uses the same sampler and settings, and its split ($+22$ of $40$ evaluations) is far larger than any sampler effect we measured.
 
 
 
@@ -1531,36 +1543,36 @@ With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, C
 We minimize a GP draw $h_0$ subject to constraints $h_i=-c\,h_0+\sqrt{1-c^2}\,z_i\le a_i$, so $c$ sets how strongly the objective and the constraints compete ($c=0$ is a non-competing control), and the thresholds set the feasible fraction.
 
 \begin{table}[h]
-\caption{Constrained optimization with a competing objective, fitted Composite with common random numbers against BlackBox-GP. Upper block: 1\% feasible, budget 60. $\rho$ is the Spearman correlation between the objective and the binding slack on a reference set. ``Pairs'' counts the (draw, design) pairs whose initial design is infeasible; hit rate and $\Delta T$ use these. $\Delta$nAUC (paired, $\pm$ SE) and wins use all 20 pairs.}
+\caption{Constrained optimization with a competing objective, fitted Composite with common random numbers against BlackBox-GP. Upper block: 1\% feasible, budget 60. $\rho$ is the Spearman correlation between the objective and the binding slack on a reference set. ``Pairs'' counts the (draw, design) pairs whose initial design is infeasible; hit rate and $\Delta T$ use these. $\Delta$nAUC and wins use all 20 pairs (4 objective draws, 5 initial designs each). Standard errors are clustered by draw.}
 \label{tab:comp}
 \centering\small
 \begin{tabular}{lrrrrrr}
 \toprule
 Setting & $\rho$ & pairs & hit BB / Comp & $\Delta T$ (BB$-$Comp) & $\Delta$nAUC & wins \\
 \midrule
-$I=1$, $c=0$ & $+0.12$ & 18 & 0.67 / 1.00 & $+10.3\pm7.2$ & $+0.190\pm0.096$ & 12/20 \\
-$I=1$, $c=0.5$ & $-0.39$ & 20 & 0.60 / 1.00 & $+26.0\pm6.3$ & $+0.430\pm0.081$ & 17/20 \\
-$I=1$, $c=0.8$ & $-0.75$ & 18 & 0.56 / 1.00 & $+28.2\pm6.9$ & $+0.347\pm0.081$ & 14/20 \\
-$I=3$, $c=0$ & $+0.03$ & 19 & 0.58 / 1.00 & $+31.9\pm5.1$ & $+0.430\pm0.069$ & 17/20 \\
-$I=3$, $c=0.5$ & $-0.60$ & 20 & 0.65 / 1.00 & $+27.1\pm6.2$ & $+0.449\pm0.068$ & 17/20 \\
-$I=3$, $c=0.8$ & $-0.86$ & 19 & 0.79 / 1.00 & $+17.9\pm5.4$ & $+0.283\pm0.059$ & 17/20 \\
+$I=1$, $c=0$ & $+0.12$ & 18 & 0.67 / 1.00 & $+10.3\pm12.6$ & $+0.190\pm0.147$ & 12/20 \\
+$I=1$, $c=0.5$ & $-0.39$ & 20 & 0.60 / 1.00 & $+26.0\pm6.2$ & $+0.430\pm0.076$ & 17/20 \\
+$I=1$, $c=0.8$ & $-0.75$ & 18 & 0.56 / 1.00 & $+28.2\pm11.7$ & $+0.347\pm0.108$ & 14/20 \\
+$I=3$, $c=0$ & $+0.03$ & 19 & 0.58 / 1.00 & $+31.9\pm7.0$ & $+0.430\pm0.105$ & 17/20 \\
+$I=3$, $c=0.5$ & $-0.60$ & 20 & 0.65 / 1.00 & $+27.1\pm10.3$ & $+0.449\pm0.103$ & 17/20 \\
+$I=3$, $c=0.8$ & $-0.86$ & 19 & 0.79 / 1.00 & $+17.9\pm9.3$ & $+0.283\pm0.073$ & 17/20 \\
 \midrule
 \multicolumn{7}{l}{\emph{20\% feasible, budget 40 (most runs start feasible)}} \\
-$I=1$, $c=0$ & $+0.12$ & 4 & 1.00 / 1.00 & -- & $+0.065\pm0.033$ & 12/20 \\
-$I=1$, $c=0.5$ & $-0.39$ & 1 & 1.00 / 1.00 & -- & $+0.117\pm0.026$ & 17/20 \\
-$I=1$, $c=0.8$ & $-0.75$ & 2 & 1.00 / 1.00 & -- & $+0.066\pm0.020$ & 14/20 \\
-$I=3$, $c=0$ & $+0.03$ & 5 & 1.00 / 1.00 & -- & $+0.105\pm0.032$ & 12/20 \\
-$I=3$, $c=0.5$ & $-0.59$ & 7 & 1.00 / 1.00 & -- & $+0.148\pm0.036$ & 16/20 \\
-$I=3$, $c=0.8$ & $-0.86$ & 6 & 1.00 / 1.00 & -- & $+0.109\pm0.036$ & 17/20 \\
+$I=1$, $c=0$ & $+0.12$ & 4 & 1.00 / 1.00 & -- & $+0.065\pm0.029$ & 12/20 \\
+$I=1$, $c=0.5$ & $-0.39$ & 1 & 1.00 / 1.00 & -- & $+0.117\pm0.029$ & 17/20 \\
+$I=1$, $c=0.8$ & $-0.75$ & 2 & 1.00 / 1.00 & -- & $+0.066\pm0.018$ & 14/20 \\
+$I=3$, $c=0$ & $+0.03$ & 5 & 1.00 / 1.00 & -- & $+0.105\pm0.036$ & 12/20 \\
+$I=3$, $c=0.5$ & $-0.59$ & 7 & 1.00 / 1.00 & -- & $+0.148\pm0.025$ & 16/20 \\
+$I=3$, $c=0.8$ & $-0.86$ & 6 & 1.00 / 1.00 & -- & $+0.109\pm0.017$ & 17/20 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-At 1\% feasible the gain is $+0.19$ to $+0.45$ nAUC at every competition level, including the $c=0$ controls ($+0.19\pm0.10$ for $I=1$, $+0.43\pm0.07$ for $I=3$): finding the feasible set is most of the work. The smallest gain is at $c=0$ for $I=1$ but $c=0$ for $I=3$ is among the largest, so there is no consistent trend in $c$. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.065$ to $+0.148$, 12--17 wins of 20) and again shows no trend in $c$. Competition makes the problem harder for every method without changing the gap.
+At 1\% feasible the gain is $+0.19$ to $+0.45$ nAUC across competition levels, including the $c=0$ controls ($+0.190\pm0.147$ for $I=1$, $+0.430\pm0.105$ for $I=3$): finding the feasible set is most of the work. The smallest gain is at $c=0$ for $I=1$, but $c=0$ for $I=3$ is among the largest, so there is no consistent trend in $c$. The changes from $c=0$ are $+0.240\pm0.175$ and $+0.158\pm0.243$ for $I=1$, and $+0.019\pm0.126$ and $-0.147\pm0.146$ for $I=3$, too noisy to exclude an effect. At 20\% feasible, where every method finds a feasible point within a few evaluations, the gain is smaller ($+0.065$ to $+0.148$, 12--17 wins of 20). The changes from $c=0$ are $+0.052\pm0.026$ and $+0.001\pm0.015$ for $I=1$, and $+0.043\pm0.047$ and $+0.004\pm0.028$ for $I=3$, which suggests that any effect of $c$ is small. The unconstrained minimizer of $h_0$ is usually infeasible at every $c$, so the constraints bind throughout, and these runs say nothing about binding.
 
-\paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. The information channel follows binding as Proposition~\ref{prop:bind} predicts. The paired contrast is the result: Composite's lead over BlackBox-Induced is larger by $+0.056\pm0.023$ nAUC when the constraint binds than when it is slack at 20\% feasible, and by $+0.060\pm0.019$ at 50\%. The levels behind these contrasts are $+0.121$ (outside) against $+0.065$ (slack) at 20\%, and $+0.084$ against $+0.024$ at 50\%. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore about the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$). At 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack; that difference, $+0.042\pm0.027$, is suggestive rather than significant. Rare feasibility and binding therefore act as substitutes: the gain stays near $+0.09$ if either holds, and is smallest when passing is common and the constraint is slack.
+\paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. Observing $h$ helps in all five conditions ($p<0.04$ each, $t$-tests over the 8 draws). The paired contrast tests Proposition~\ref{prop:bind}: Composite's lead over BlackBox-Induced is larger by $+0.056\pm0.026$ nAUC when the constraint binds than when it is slack at 20\% feasible, and by $+0.060\pm0.028$ at 50\% ($p=0.07$ each). The levels behind these contrasts are $+0.121$ (outside) against $+0.065$ (slack) at 20\%, and $+0.084$ against $+0.024$ at 50\%. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore about the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$; outside minus slack $+0.004\pm0.028$). At 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack ($+0.042\pm0.019$, $p=0.07$). One reading is that rare feasibility and binding act as substitutes: the gain stays near $+0.09$ if either holds, and is smallest when passing is common and the constraint slack. Eight draws are too few to settle this.
 
-\paragraph{Sampler check.} The information and prior columns of Table~\ref{tab:bind} use BlackBox-Induced computed by MCMC. On the never-failing gate of the S6 paragraph above, the Composite $-$ Induced gap is $-0.001\pm0.002$, so the sampler adds no measurable bias where $h$ is recoverable from $y$. On the gated problems a heavier sampler (twice the chains, three times the burn-in, six times the thinning) raises BlackBox-Induced by $0.01$--$0.02$ nAUC (within noise) in the binding and slack conditions alike: the binding $-$ slack contrast at 20\% becomes $+0.048\pm0.025$, and the information-channel levels may be about $0.02$ lower than reported. The total column does not use MCMC (Appendix~\ref{app:null}).
+\paragraph{Sampler check.} The information and prior columns of Table~\ref{tab:bind} use BlackBox-Induced computed by MCMC. On the never-failing gate of the S6 paragraph above, the Composite $-$ Induced gap is $-0.001\pm0.001$, so the sampler adds no measurable bias where $h$ is recoverable from $y$. On the gated problems a heavier sampler (twice the chains, three times the burn-in, six times the thinning) raises BlackBox-Induced by $0.01$--$0.02$ nAUC (within noise) in the binding and slack conditions alike: the binding $-$ slack contrast at 20\% becomes $+0.048\pm0.024$ ($p=0.09$), and the information-channel levels may be about $0.02$ lower than reported. The total column does not use MCMC (Appendix~\ref{app:null}).
 
 
 
@@ -1571,7 +1583,32 @@ All fitted-Composite results in this section use the same Monte Carlo normals at
 \label{app:moreapps}
 We tag each problem by how $g$ hides information: M1, flat at the optimum (a target); M2, flat on the way to the optimum (a gate); M3, saturating (a product of logistic pass probabilities); M4, aggregating (a maximum or grade rule).
 
-Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30, and gained little on the three where they do not (72.5\% heat treatment, 100\% warehouse, 97.5\% irrigation). The binding test separates the two groups here, but Section~\ref{sec:synthetic} shows that binding alone moves the total gain only when passing is common; all three low-gain problems combine common passing (35--70\%) with slack checks, which is the one regime where the controlled runs show a drop. Spearman $\rho$ is correlated with the gain (rank correlation $-0.71$ over the twelve gated configurations) because $\rho\ge0$ usually means a gate that never binds, but it misorders individual problems: heat treatment ($\rho=0.00$) barely gains while injection molding ($\rho=-0.13$) gains $+0.112$. We keep $\rho$ as a screen for benchmark design and report the binding test. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). PassValue does not close the gap (Composite beats it by $+0.06$ to $+0.18$ on every competing problem), so the gain comes from the measurements, not from a zero-inflated predictive shape. Constrained EI matched Composite within $\pm0.005$ nAUC everywhere, as Section~\ref{sec:setup} predicts.
+Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30, and gained little on the three where they do not (72.5\% heat treatment, 100\% warehouse, 97.5\% irrigation). The binding test separates the two groups here, but we adopted it after seeing these gains, and in S9 binding moved the total gain only when passing was common. All three low-gain problems combine common passing (35--70\%) with slack checks, the regime where the controlled runs show the smallest gain. Two of them are also nearly solved by random search, so headroom explains the grouping at least as well (Section~\ref{sec:apps}). The Spearman correlation $\rho$ between score if passed and passing (Table~\ref{tab:split}) is correlated with the gain (rank correlation $-0.71$ over the twelve gated configurations) because $\rho\ge0$ usually means a gate that never binds, but it misorders individual problems: heat treatment ($\rho=0.00$) barely gains while injection molding ($\rho=-0.13$) gains $+0.112$. We keep $\rho$ as a screen for benchmark design. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). PassValue does not close the gap: Composite beats it by $+0.06$ to $+0.18$ on every upper-block problem. Constrained EI matched Composite within $\pm0.005$ nAUC everywhere, as Section~\ref{sec:setup} predicts.
+
+\begin{table}[h]
+\caption{More on the benchmarks of Table~\ref{tab:bench}. $\rho$ is the Spearman correlation between score if passed and passing. The nAUC columns and the share are from the runs behind the split, 30 paired trials with hyperparameters fixed per trial on an offline 256-point scan. The share is the part of the total gain that comes from observing $h$. It can exceed 100\% when knowing $g$ alone does not help, and is omitted when the total is at most $0.001$.}
+\label{tab:split}
+\centering\small
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & & \multicolumn{3}{c}{nAUC, fixed hyperparameters} & Total & Share from \\
+\cmidrule(lr){4-6}
+Benchmark & Mech. & $\rho$ & BB-GP & BB-Induced & Composite & gain & observing $h$ \\
+\midrule
+Electronics cooling & M2 & $-0.62$ & 0.659 & 0.719 & 0.889 & $+0.230\pm0.014$ & 74\% \\
+Barrier coating & M2, M4 & $-0.25$ & 0.672 & 0.729 & 0.858 & $+0.186\pm0.017$ & 69\% \\
+Wastewater & M2 & $-0.51$ & 0.719 & 0.782 & 0.906 & $+0.187\pm0.016$ & 66\% \\
+Injection molding & M2 & $-0.13$ & 0.814 & 0.850 & 0.928 & $+0.115\pm0.008$ & 69\% \\
+Microgrid dispatch & M2 & $-0.39$ & 0.783 & 0.731 & 0.891 & $+0.108\pm0.013$ & 148\% \\
+Shampoo & M2 & $-0.27$ & 0.868 & 0.917 & 0.943 & $+0.075\pm0.010$ & 35\% \\
+\midrule
+Warehouse dispatch & M2 & $+0.78$ & 0.834 & 0.859 & 0.870 & $+0.036\pm0.010$ & 30\% \\
+Heat treatment & M2, M4 & $-0.00$ & 0.942 & 0.964 & 0.968 & $+0.025\pm0.011$ & 14\% \\
+Lettuce irrigation & M2 & $+0.69$ & 0.973 & 0.972 & 0.974 & $+0.001\pm0.001$ & -- \\
+Dryer energy & affine & -- & 0.800 & 0.800 & 0.800 & $+0.001\pm0.001$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 New scoring rules on the same simulators extend coverage beyond M2: molding expected yield (M3, $+0.053\pm0.007$, 27/30), coating film target (M1, $+0.070\pm0.009$, 30/30), ungated cooling (M4, $+0.013\pm0.002$, 24/30). The dryer's two affine variants act as an equivalence check: in the separable case the posteriors agree to $4\times10^{-16}$, and BO differences are within noise.
 
@@ -1583,7 +1620,7 @@ New scoring rules on the same simulators extend coverage beyond M2: molding expe
 \subsection{Further discussion}
 \paragraph{Prior versus information.} Inside the region where observing $h$ cannot help, Composite can still beat a direct GP through the prior: by $1.3$--$1.5$ decades of regret for a nonlinear bijection, with both models fitting their hyperparameters, and not at all for $\varphi=\mathrm{id}$ (Table~\ref{tab:bo}). ``When does BOCF beat direct BO'' therefore needs both channels.
 
-\paragraph{Competition is not the mechanism.} Making performance and the checks compete makes the problem harder for every method but leaves the gap unchanged (S7, S8). The benchmark correlation with $\rho$ arises because $\rho\ge0$ usually means a gate that never binds.
+\paragraph{Competition shows no consistent effect.} Making performance and the checks compete made the problem harder without a consistent change in the gap (S7, S8), although at 1\% feasible the runs are too noisy to exclude one. The benchmark correlation with $\rho$ arises because $\rho\ge0$ usually means a gate that never binds.
 
 \paragraph{One GP per intermediate is not neutral.} Unless the kernels agree up to scale, it breaks separability and opens the information channel even for an affine $g$ (S3). For a sum, the gain has a closed form and vanishes only when the kriging weights agree (Proposition~\ref{prop:indep}). This may explain gains on earlier affine benchmarks.
 
@@ -1597,22 +1634,22 @@ New scoring rules on the same simulators extend coverage beyond M2: molding expe
 BlackBox-Induced conditions the prior on $h$ on the observed scores only, which has no closed form for a gate, so we sample the latent $h$ at the evaluated points by elliptical slice sampling (2 chains, burn-in 500 then 150 per refit, 200 kept draws, thinning 2, observation noise $10^{-2}$). To check the sampler, we rerun the S9 setting with the threshold set to $+\infty$, so the gate never fails and $f=h_0$. Both models then observe $h_0$ exactly, and the true Composite $-$ Induced gap is zero.
 
 \begin{table}[h]
-\caption{Paired nAUC differences $\pm$ SE. ``Heavy'' uses 4 chains, three times the burn-in and six times the thinning, with the same 200 kept draws.}
+\caption{Paired nAUC differences $\pm$ SE clustered by objective draw (8 draws). ``Heavy'' uses 4 chains, three times the burn-in and six times the thinning, with the same 200 kept draws.}
 \label{tab:null}
 \centering\small
 \begin{tabular}{lrrr}
 \toprule
 Condition & Comp $-$ Ind (default) & Comp $-$ Ind (heavy) & Ind (heavy) $-$ Ind \\
 \midrule
-Never fails (truth 0), 96 pairs & $-0.001\pm0.002$ & -- & -- \\
-20\%, outside (binds), 32 pairs & $+0.121\pm0.018$ & $+0.102\pm0.020$ & $+0.019\pm0.027$ \\
-20\%, inside, most slack, 32 pairs & $+0.065\pm0.014$ & $+0.054\pm0.022$ & $+0.011\pm0.022$ \\
-\textbf{outside $-$ slack} & $\mathbf{+0.056\pm0.023}$ & $\mathbf{+0.048\pm0.025}$ & $+0.008\pm0.030$ \\
+Never fails (truth 0), 96 pairs & $-0.001\pm0.001$ & -- & -- \\
+20\%, outside (binds), 32 pairs & $+0.121\pm0.015$ & $+0.102\pm0.014$ & $+0.019\pm0.014$ \\
+20\%, inside, most slack, 32 pairs & $+0.065\pm0.025$ & $+0.054\pm0.020$ & $+0.011\pm0.016$ \\
+\textbf{outside $-$ slack} & $\mathbf{+0.056\pm0.026}$ & $\mathbf{+0.048\pm0.024}$ & $+0.008\pm0.021$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On the null the gap per function draw ranges from $-0.005$ to $+0.004$ and shows no trend in design clustering (slope on mean nearest-neighbour distance $+0.003\pm0.009$ over 0.25--1.10 lengthscales). The heavier sampler raises BlackBox-Induced slightly and equally in both conditions, so the binding $-$ slack contrast survives and the levels carry a caveat of about $0.02$. At 50\% feasible only the default sampler was run (contrast $+0.060\pm0.019$). Two limits remain. In S9 the prior channel (Induced $-$ BlackBox-GP) gives Induced the generator's kernel while BlackBox-GP fits its own, so it is an upper bound on the value of knowing $g$; S2 shows this advantage is worth $0.5$--$1.1$ decades of final regret there. And S6 was not rerun under this control, although it uses the same sampler.
+On the null the gap per function draw ranges from $-0.005$ to $+0.004$ and shows no trend in design clustering (slope on mean nearest-neighbour distance $+0.003\pm0.009$ over 0.25--1.10 lengthscales). The heavier sampler raises BlackBox-Induced slightly and equally in both conditions, so the binding $-$ slack contrast survives and the levels carry a caveat of about $0.02$. At 50\% feasible only the default sampler was run (contrast $+0.060\pm0.028$). Two limits remain. In S9 the prior channel (Induced $-$ BlackBox-GP) gives Induced the generator's kernel while BlackBox-GP fits its own, so it is an upper bound on the value of knowing $g$; S2 shows this advantage is worth $0.5$--$1.1$ decades of final regret there. And S6 was not rerun under this control, although it uses the same sampler.
 
 \section{Full tables}
 \label{app:full}
@@ -1719,39 +1756,39 @@ Condition & BlackBox-GP & Induced & Composite & observe $h$ & prior (exact) & sa
 \end{table}
 
 \begin{table}[htbp]
-\caption{Hard feasibility (S5), 19--20 paired runs per row, budget 40 at 1\% feasible and 60 at 0.2\%. $I$ is the number of constraints. $\Delta T$ is the evaluations to the first feasible point, BlackBox-GP minus Composite. A miss counts as the budget plus one, and runs that start feasible are dropped.}
+\caption{Hard feasibility (S5), 19--20 paired runs per row, budget 40 at 1\% feasible and 60 at 0.2\%. $I$ is the number of constraints. $\Delta T$ is the evaluations to the first feasible point, BlackBox-GP minus Composite. A miss counts as the budget plus one, and runs that start feasible are dropped. Standard errors are clustered by function draw (4 draws).}
 \label{tab:hard}
 \centering\small
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{@{}lrrrrrrr@{}}\toprule
  & \multicolumn{4}{c}{Hit rate} & \multicolumn{2}{c}{Evaluations to first feasible} & \\ \cmidrule(lr){2-5}\cmidrule(lr){6-7}
 Problem & Random & BlackBox-GP & GP classifier & Composite & BlackBox-GP & Composite & $\Delta T$ \\ \midrule
-$I=1$, 0.2\%, all inputs & 0.05 & 0.10 & 0.00 & 0.90 & 58.4 & 29.6 & $+28.8\pm4.7$ \\
-$I=1$, 1\%, all inputs & 0.42 & 0.26 & 0.32 & 1.00 & 34.1 & 11.5 & $+22.6\pm2.8$ \\
-$I=2$, 0.2\%, all inputs & 0.05 & 0.05 & 0.00 & 0.95 & 60.9 & 22.5 & $+38.4\pm3.7$ \\
-$I=2$, 0.2\%, own inputs & 0.10 & 0.20 & 0.50 & 1.00 & 53.5 & 15.0 & $+38.5\pm4.2$ \\
-$I=2$, 1\%, all inputs & 0.30 & 0.50 & 0.45 & 0.95 & 29.1 & 14.6 & $+14.6\pm4.4$ \\
-$I=2$, 1\%, own inputs & 0.35 & 0.20 & 0.40 & 1.00 & 35.8 & 9.2 & $+26.6\pm2.9$ \\
-$I=3$, 0.2\%, all inputs & 0.15 & 0.00 & 0.00 & 1.00 & 61.0 & 18.4 & $+42.6\pm2.2$ \\
-$I=3$, 0.2\%, own inputs & 0.05 & 0.40 & 0.50 & 1.00 & 40.0 & 10.8 & $+29.2\pm6.1$ \\
-$I=3$, 1\%, all inputs & 0.42 & 0.11 & 0.05 & 1.00 & 37.9 & 10.3 & $+27.7\pm3.1$ \\
-$I=3$, 1\%, own inputs & 0.37 & 0.74 & 0.74 & 1.00 & 17.8 & 8.5 & $+9.3\pm3.5$ \\
+$I=1$, 0.2\%, all inputs & 0.05 & 0.10 & 0.00 & 0.90 & 58.4 & 29.6 & $+28.8\pm8.1$ \\
+$I=1$, 1\%, all inputs & 0.42 & 0.26 & 0.32 & 1.00 & 34.1 & 11.5 & $+22.6\pm2.4$ \\
+$I=2$, 0.2\%, all inputs & 0.05 & 0.05 & 0.00 & 0.95 & 60.9 & 22.5 & $+38.4\pm2.7$ \\
+$I=2$, 0.2\%, own inputs & 0.10 & 0.20 & 0.50 & 1.00 & 53.5 & 15.0 & $+38.5\pm5.3$ \\
+$I=2$, 1\%, all inputs & 0.30 & 0.50 & 0.45 & 0.95 & 29.1 & 14.6 & $+14.6\pm6.6$ \\
+$I=2$, 1\%, own inputs & 0.35 & 0.20 & 0.40 & 1.00 & 35.8 & 9.2 & $+26.6\pm1.9$ \\
+$I=3$, 0.2\%, all inputs & 0.15 & 0.00 & 0.00 & 1.00 & 61.0 & 18.4 & $+42.6\pm1.4$ \\
+$I=3$, 0.2\%, own inputs & 0.05 & 0.40 & 0.50 & 1.00 & 40.0 & 10.8 & $+29.2\pm12.6$ \\
+$I=3$, 1\%, all inputs & 0.42 & 0.11 & 0.05 & 1.00 & 37.9 & 10.3 & $+27.7\pm4.2$ \\
+$I=3$, 1\%, own inputs & 0.37 & 0.74 & 0.74 & 1.00 & 17.8 & 8.5 & $+9.3\pm6.7$ \\
 \bottomrule\end{tabular}}
 \end{table}
 
 \begin{table}[htbp]
-\caption{Channel split for one constraint at 1\% feasible (S6), budget 40, 18--30 paired runs per row. BlackBox-Induced and Composite are given the generating prior. Positive differences favor the second method of each pair.}
+\caption{Channel split for one constraint at 1\% feasible (S6), budget 40, 18--30 paired runs per row. BlackBox-Induced and Composite are given the generating prior. Positive differences favor the second method of each pair. Standard errors are clustered by function draw (5 draws for the first two rows, 3 for the others). No regret is given for the hard gate, where the score is only pass or fail.}
 \label{tab:induced}
 \centering\small
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{@{}lrrrrrr@{}}\toprule
  & \multicolumn{3}{c}{Evaluations to first feasible} & \multicolumn{3}{c}{Paired differences} \\ \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Gate & BlackBox-GP & BB-Induced & Composite & knowing $g$ ($\Delta T$) & observing $h$ ($\Delta T$) & observing $h$ ($\Delta\log_{10}$ regret) \\ \midrule
-hard & 28.7 & 30.9 & 8.5 & $-2.2\pm3.7$ & $+22.4\pm3.1$ & $+7.00\pm1.30$ \\
-$\tau=0.1$ & 18.3 & 24.4 & 5.6 & $-6.1\pm3.0$ & $+18.9\pm2.5$ & $+3.26\pm0.50$ \\
-$\tau=0.3$ & 9.9 & 5.4 & 5.1 & $+4.6\pm1.5$ & $+0.3\pm1.0$ & $+1.22\pm0.28$ \\
-$\tau=1$ & 7.3 & 4.9 & 5.1 & $+2.4\pm1.2$ & $-0.2\pm0.3$ & $+0.99\pm0.21$ \\
-$\tau=3$ & 5.8 & 5.3 & 5.9 & $+0.6\pm0.8$ & $-0.6\pm0.7$ & $+0.85\pm0.21$ \\
+hard & 28.7 & 30.9 & 8.5 & $-2.2\pm5.5$ & $+22.4\pm4.3$ & -- \\
+$\tau=0.1$ & 18.3 & 24.4 & 5.6 & $-6.1\pm4.9$ & $+18.9\pm3.4$ & $+3.31\pm0.39$ \\
+$\tau=0.3$ & 9.9 & 5.4 & 5.1 & $+4.6\pm2.3$ & $+0.3\pm1.2$ & $+1.22\pm0.36$ \\
+$\tau=1$ & 7.3 & 4.9 & 5.1 & $+2.4\pm1.0$ & $-0.2\pm0.4$ & $+0.99\pm0.40$ \\
+$\tau=3$ & 5.8 & 5.3 & 5.9 & $+0.6\pm0.5$ & $-0.6\pm0.3$ & $+0.85\pm0.32$ \\
 \bottomrule\end{tabular}}
 \end{table}
 
