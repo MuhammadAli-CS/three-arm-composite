@@ -19,3 +19,15 @@ import Leanproj.QuantifyNear
 import Leanproj.QuantifyGate
 import Leanproj.QuantifyVar
 import Leanproj.QuantifyGateExact
+import Leanproj.Hermite1
+import Leanproj.Hermite2
+import Leanproj.Hermite3
+import Leanproj.SizeGP
+import Leanproj.SumGP
+import Leanproj.GateGen
+import Leanproj.GateLimits
+import Leanproj.NearGP
+import Leanproj.EvenPower
+import Leanproj.Separable
+import Leanproj.Coupling
+import Leanproj.Boundary
