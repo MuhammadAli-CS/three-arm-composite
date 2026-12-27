@@ -19,3 +19,5 @@ import Leanproj.QuantifyNear
 import Leanproj.QuantifyGate
 import Leanproj.QuantifyVar
 import Leanproj.QuantifyGateExact
+import Leanproj.Vector1
+import Leanproj.Vector2

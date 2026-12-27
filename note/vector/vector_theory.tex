@@ -1,0 +1,322 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Law}{\mathcal L}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\T}{^\top}
+\title{\bfseries Several Measurements, Several Observations, and Standard BO}
+\author{}\date{}
+\begin{document}
+\maketitle
+\vspace{-4em}
+
+\noindent This note extends three results that were limited to a scalar $h$, to one observation, or to the comparison with BlackBox-Induced. In short:
+\begin{itemize}
+\item \textbf{Several measurements (Section~\ref{sec:vec}).} ``$g$ is injective'' becomes ``$g$ is a strictly monotone function of \emph{one} linear combination $a\T h$ that the covariance does not mix with the other directions''. With one squared-exponential GP per measurement and different lengthscales, seeing $h$ therefore helps for every continuous rule of the usual kind that really uses two or more measurements.
+\item \textbf{Several observations (Section~\ref{sec:near}).} The order-$\varepsilon$ rate for gates holds for any number of observations and checks, and the gain is always at least $29\%$ of BlackBox-Induced's error. The $\varepsilon^4$ rate for smooth rules is \emph{special to one observation}. With two or more it is $\varepsilon^2$.
+\item \textbf{Standard BO (Section~\ref{sec:std}).} For prediction, Composite beats every GP on $f$ with fixed hyperparameters unless $g$ is affine. For whole EI runs no such theorem can hold, and we give a counterexample.
+\end{itemize}
+
+\section{Setup}
+Let $h:\mathcal X\to\R^m$ be a GP with known mean and covariance and $f=g\circ h$ with $g:\R^m\to\R$. At fixed $x_1,\dots,x_n$, Composite sees $H=(H_1,\dots,H_n)$ with $H_i=h(x_i)\in\R^m$, and BlackBox-Induced sees $F=(g(H_1),\dots,g(H_n))$. Fix $x$. Assume $\Cov(H)\succ0$ and $V=\Var(h(x)\mid H)\succ0$. GP conditioning gives
+\begin{equation}\label{eq:cond}
+h(x)=\mu(H)+\epsilon,\qquad \mu(H)=c+\sum_{i=1}^nW_iH_i,\qquad \epsilon\sim N(0,V)\ \text{independent of }H,
+\end{equation}
+with \emph{weight matrices} $W_i\in\R^{m\times m}$. For $m=1$ they are the kriging weights. We assume throughout Sections~\ref{sec:vec} and~\ref{sec:std}
+\begin{equation}\tag{W}\label{eq:W}
+\text{at least two of the matrices } W_1,\dots,W_n \text{ are invertible.}
+\end{equation}
+Two cases matter most. For a \emph{separable} covariance $k(x,x')B$, $W_i=w_iI$ with $w=K^{-1}k(X,x)$. For \emph{independent} GPs, $W_i=\operatorname{diag}(w_{1i},\dots,w_{mi})$, where $w_{ji}$ is the $i$th kriging weight of $h_j$.
+
+``Seeing $h$ does not help at $x$'' means $\Law(f(x)\mid H)=\Law(f(x)\mid F)$ almost surely. We call $g$ \emph{regular} if it is continuous and, along every line, maps sets of length zero to sets of length zero. Every differentiable and every locally Lipschitz $g$ is regular, so sums, products, maxima, norms and soft gates are covered.
+
+\section{Several measurements}\label{sec:vec}
+
+\begin{theorem}[Vector converse]\label{thm:vec}
+Let $g:\R^m\to\R$ be regular and nonconstant, and assume \eqref{eq:W}. Seeing $h$ does not help at $x$ if and only if there are $a\ne0$ and a strictly monotone $\varphi$ with
+\begin{equation}\label{eq:align}
+g(y)=\varphi(a\T y)\qquad\text{and}\qquad a\T W_i=w_i\,a\T\ \text{ for some number }w_i,\quad i=1,\dots,n .
+\end{equation}
+\end{theorem}
+The second condition says that predicting $a\T h(x)$ from $H$ uses only the values $a\T H_i$. For $m=1$ it always holds, and the theorem is the scalar converse: no help iff $g$ is injective.
+
+\begin{corollary}[Two standard covariances]\label{cor:cases}
+Let $g$ be regular and nonconstant.
+\begin{enumerate}
+\item[(a)] \emph{Separable, $B\succ0$, two nonzero kriging weights.} Seeing $h$ does not help iff $g$ is a strictly monotone function of one linear combination of the measurements.
+\item[(b)] \emph{Independent GPs, \eqref{eq:W} holds.} Seeing $h$ does not help iff $g=\varphi(a\T y)$ with $\varphi$ strictly monotone and all measurements with $a_j\ne0$ have the same kriging weights at $x$.
+\item[(c)] \emph{Independent squared-exponential GPs with pairwise different lengthscales, $n\ge2$.} At almost every $x$, seeing $h$ does not help iff $g$ is a strictly monotone function of a single measurement.
+\end{enumerate}
+\end{corollary}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lcc}
+\toprule
+Rule $g(y)$ & separable & independent, different lengthscales\\
+\midrule
+$y_1$, $\ e^{y_1}$ & no & no\\
+$y_1+2y_2$, $\ \exp(y_1+y_2)$, $\ \tanh(y_1-y_2)$ & no & \textbf{yes}\\
+$(y_1+y_2)^2$, $\ |y_1-y_2|$ & \textbf{yes} & \textbf{yes}\\
+$y_1y_2$, $\ \max(y_1,y_2)$, $\ \|y-y^\star\|$, $\ y_1^3+y_2$ & \textbf{yes} & \textbf{yes}\\
+soft gates $\prod_j\sigma((a_j-y_j)/\tau)$, two or more checks & \textbf{yes} & \textbf{yes}\\
+any hard gate (Corollary~\ref{cor:plateau}) & \textbf{yes} & \textbf{yes}\\
+\bottomrule
+\end{tabular}
+\caption{Does seeing $h$ help, at almost every $x$ for squared-exponential kernels and $n\ge2$?}
+\end{table}
+
+Regular rules exclude hard gates, so we also need the version for discontinuous $g$. Let $P_g=\{d\in\R^m: g(y+d)=g(y)\text{ for almost every }y\}$ be the essential periods of $g$.
+
+\begin{theorem}[Every Borel rule]\label{thm:borel}
+Let $g:\R^m\to\R^q$ be Borel and assume \eqref{eq:W}. Seeing $h$ does not help at $x$ if and only if there is a set $E\subseteq\R^m$ of full measure such that
+\begin{equation}\label{eq:fibre}
+u,u'\in E,\ g(u)=g(u')\quad\Longrightarrow\quad W_i(u-u')\in P_g\ \text{ for every } i .
+\end{equation}
+\end{theorem}
+
+\begin{corollary}[Plateaus]\label{cor:plateau}
+Assume \eqref{eq:W}. If $g$ takes one value on a set of positive measure and is not almost everywhere constant, seeing $h$ helps at $x$. This covers every hard gate $Q(y)\1\{y\in\mathcal P\}+\kappa\1\{y\notin\mathcal P\}$ whose reject region has positive measure, unless it is almost everywhere constant.
+\end{corollary}
+
+When does \eqref{eq:W} hold? For common kernels, almost everywhere.
+\begin{lemma}\label{lem:W}
+Let $\mathcal X\subseteq\R^d$ be open and connected, $\Cov(H)\succ0$, and let $x\mapsto\Cov(h(x),h(x_i))$ be real-analytic. Then every $W_i$ is invertible for almost every $x$.
+\end{lemma}
+
+\paragraph{Limits.} (i) For vector-valued $g$, Theorem~\ref{thm:borel} still applies but Theorem~\ref{thm:vec} does not: $g(z)=(\cos z,\sin z)$ is regular and not injective, yet with integer kriging weights seeing $h$ does not help. (ii) \eqref{eq:W} is needed. With $m=n=1$, zero mean and $g(z)=|z|$, there is one nonzero weight and no gain. (iii) The theorem says \emph{whether} the posteriors differ, not by how much. For $g=y_1+y_2$ and nearly equal lengthscales the gain is positive but small.
+
+\subsection*{Proof of Theorem~\ref{thm:vec}}
+\emph{Backward direction.} Let $Z_i=a\T H_i$. By \eqref{eq:cond} and \eqref{eq:align}, $a\T h(x)=a\T c+\sum_iw_iZ_i+a\T\epsilon$, so the law of $f(x)=\varphi(a\T h(x))$ given $H$ depends on $H$ only through $Z$. As $\varphi$ is injective, $F$ determines $Z$.
+
+\emph{Forward direction.} Assume that seeing $h$ does not help.
+
+\emph{Step 1: equal scores move the prediction by a period.} We show \eqref{eq:fibre}. Put $M_t(s)=\Prob(g(s+\epsilon)\le t)$. Two facts hold, with the same proofs as for $m=1$. First, $M_t$ is continuous. Second, if $M_t(s+d)=M_t(s)$ for all $s$ and all rational $t$, then $d\in P_g$. (With $\gamma=N(0,V)$, $\Prob(s+\epsilon\in S)=e^{-s\T V^{-1}s/2}\int_Se^{s\T V^{-1}z}\gamma(dz)$. So these probabilities determine the moment generating function of $\gamma$ restricted to $S$, hence $S$ up to a null set.)
+
+No help means $M_t(\mu(H))=q_t(F)$ almost surely for some function $q_t$. As $H$ has a positive density, this holds for almost every $H\in(\R^m)^n$. Fix $i$. By Fubini there is a full-measure $E_i$ such that for $u\in E_i$ the identity holds with $H_i=u$, for all rational $t$ and almost every choice of the other $H_l$. Let $u,u'\in E=\bigcap_iE_i$ with $g(u)=g(u')$. Changing $H_i$ from $u'$ to $u$ leaves $F$ unchanged and moves $\mu(H)$ by $d=W_i(u-u')$. So $M_t(s+d)=M_t(s)$ for $s=\mu(H)$ with $H_i=u'$, for almost every choice of the other $H_l$, and by continuity for every choice. By \eqref{eq:W} some $W_l$ with $l\ne i$ is invertible, so varying $H_l$ makes $s$ take every value in $\R^m$. Hence $d\in P_g$. As $g$ is continuous, $g(y+d)=g(y)$ for \emph{every} $y$.
+
+\emph{Step 2: the directions that $g$ ignores.} Let $L$ be the set of $l\in\R^m$ such that $g(y+tl)=g(y)$ for all $y$ and all $t\in\R$. It is a linear subspace of $P_g$, and $L\ne\R^m$ because $g$ is not constant. Two properties:
+\begin{itemize}
+\item \emph{$W_iL\subseteq L$ for every $i$.} Let $l\in L$ and $t\in\R$. For almost every $u$, both $u$ and $u+tl$ are in $E$. They have the same score, so $tW_il\in P_g$ by Step 1. As $t$ is arbitrary, $W_il\in L$.
+\item \emph{Short periods lie in $L$.} There is $\delta>0$ such that $d\in P_g$ and $\|d\|<\delta$ imply $d\in L$. Otherwise, after subtracting the component in $L$, there are nonzero periods $d_k\perp L$ with $d_k\to0$. Along a subsequence $d_k/\|d_k\|\to e$. For every $t$, the periods $\lfloor t/\|d_k\|\rfloor d_k$ converge to $te$, and $P_g$ is closed, so $e\in L$. But $e\perp L$ and $\|e\|=1$, a contradiction.
+\end{itemize}
+
+\emph{Step 3: close points with equal scores differ by an ignored direction.} Let $W_i$ be invertible. Then $W_iL=L$, so $W_iv\in L$ implies $v\in L$. By Steps 1 and 2 there is $\delta'>0$ such that
+\begin{equation}\label{eq:sep}
+u,u'\in E,\ \|u-u'\|<\delta',\ g(u)=g(u')\quad\Longrightarrow\quad u-u'\in L .
+\end{equation}
+
+\emph{Step 4: $g$ sees only one direction.} Suppose $a,b\perp L$ are linearly independent. By Fubini there is a $y$ such that, for almost every $t$, the point $y+tb+sa$ is in $E$ for almost every $s$. Take $s,t$ in a short interval $I$, so that all these points are within $\delta'$ of each other, and let $\ell_t=\{y+tb+sa:s\in I\}$. Since $sa+tb\in L$ only for $s=t=0$, \eqref{eq:sep} says that $g$ takes \emph{different values at any two points of $E$ on these segments}. We show that this is impossible.
+
+For almost every $t$, $g$ is not constant on $\ell_t$, so $g(\ell_t)$ contains an open interval $J_t$. The part of $\ell_t$ outside $E$ has length zero, so by regularity its image has length zero. Hence almost every value in $J_t$ is taken at a point of $\ell_t\cap E$. Each $J_t$ contains a rational number. There are uncountably many $t$ and only countably many rationals, so $J_t$ and $J_{t'}$ share a rational for some $t\ne t'$, and then they overlap in an interval. Almost every value in that overlap is taken on $\ell_t\cap E$ and also on $\ell_{t'}\cap E$, a contradiction.
+
+\emph{Step 5: conclusion.} So the orthogonal complement of $L$ is spanned by one vector $a\neq0$, and $g(y)=\varphi(a\T y)$ with $\varphi$ continuous. As $W_iL\subseteq L$, $a\T W_il=0$ whenever $a\T l=0$, which means $a\T W_i=w_ia\T$.
+
+It remains to show that $\varphi$ is injective. By Fubini and \eqref{eq:sep} there are $\delta''>0$ and a set $E'\subseteq\R$ of full measure on which $\varphi$ takes different values at different points closer than $\delta''$. In particular $\varphi$ is constant on no interval. If $\varphi(r)=\varphi(r')$ with $r<r'$, then $\varphi$ has an interior extremum $z_0$ in $(r,r')$. Just left and just right of $z_0$, $\varphi$ covers two intervals that end at $\varphi(z_0)$ on the same side, so they overlap. As in Step 4, almost every value in the overlap is taken at a point of $E'$ on each side of $z_0$, a contradiction. A continuous injective function on $\R$ is strictly monotone. \qed
+
+\subsection*{Proofs of the other statements}
+\emph{Theorem~\ref{thm:borel}.} Necessity is Step 1, which did not use continuity of $g$ before its last sentence. (For $q>1$ read $g\le t$ componentwise, with $t\in\mathbb Q^q$.) For sufficiency, suppose \eqref{eq:fibre}. We may shrink $E$ to a countable union of compact sets of full measure. If $H,H'\in E^n$ give the same scores, then $\mu(H)-\mu(H')=\sum_iW_i(H_i-H_i')\in P_g$, because $P_g$ is closed under addition, so $M_t(\mu(H))=M_t(\mu(H'))$. Thus $M_t(\mu(H))$ is a function of $F$ on a set of probability one. That it can be chosen measurable follows as for $m=1$ (Lusin's separation theorem and the Doob--Dynkin lemma). This direction does not use \eqref{eq:W}. \qed
+
+\emph{Corollary~\ref{cor:plateau}.} Let $S=\{g=\kappa\}$ have positive measure. If seeing $h$ does not help, \eqref{eq:fibre} gives $W_i(u-u')\in P_g$ for $u,u'\in S\cap E$. The differences of a set of positive measure contain a ball around $0$ (Steinhaus). For an invertible $W_i$, $P_g$ then contains a ball around $0$. Since $P_g$ is closed under addition, $P_g=\R^m$, so $g$ is almost everywhere constant. \qed
+
+\emph{Lemma~\ref{lem:W}.} The entries of $W_i(x)$ are linear combinations of the functions $\Cov(h(x),h(x_l))$, so $\det W_i(x)$ is analytic. At $x=x_i$ the prediction is $H_i$ itself, so $W_i(x_i)=I$ and the determinant is $1$. An analytic function on a connected set that is not identically zero vanishes only on a null set. \qed
+
+\emph{Corollary~\ref{cor:cases}.} (a) $W_i=w_iI$, so every $a$ satisfies \eqref{eq:align}. (b) $a\T W_i=w_ia\T$ reads $a_jw_{ji}=w_ia_j$, so $w_{ji}=w_i$ whenever $a_j\ne0$. (c) \eqref{eq:W} holds almost everywhere by Lemma~\ref{lem:W}, and $V\succ0$ at every $x$ that is not a design point. By (b) it is enough that for two components $j\ne l$ with lengthscales $\lambda_j>\lambda_l$, the weights $w_{ji}(x)$ and $w_{li}(x)$ differ at almost every $x$. Their difference is analytic. If it were zero on a set of positive measure it would be zero on all of $\R^d$: with $c$ and $c'$ the $i$th rows of $K_j^{-1}$ and $K_l^{-1}$,
+\[
+\sum_pc_p\,k_j(x_p,x)=\sum_pc'_p\,k_l(x_p,x)\qquad\text{for all }x .
+\]
+Take $x=rv$, where the numbers $v\T x_p$ are all different, and let $r\to\infty$. Multiplied by $e^{r^2/(2\lambda_j^2)}$, the left side behaves like a nonzero multiple of $e^{r\max v\T x_p/\lambda_j^2}$, the maximum being over $p$ with $c_p\ne0$. The right side is at most $e^{O(r)}e^{-r^2(1/\lambda_l^2-1/\lambda_j^2)/2}$, which is smaller. This is a contradiction. \qed
+
+\section{Several observations: the gain near a measured point}\label{sec:near}
+The prediction gain is $\Delta(x)=\E\Var(f(x)\mid F)-\E\Var(f(x)\mid H)=\E\Var(\E[f(x)\mid H]\mid F)$. Let $x=x_1+\varepsilon v$ with $\|v\|=1$ and $\varepsilon\to0$. Assume that the covariance has continuous mixed second derivatives near $x_1$ (squared-exponential, or Mat\'ern with smoothness above $1$). Then $(h(x)-h(x_1))/\varepsilon$ converges to the directional derivative $\dot h=\partial_vh(x_1)$, jointly Gaussian with $H$. Write
+\[
+b(H)=\E[\dot h\mid H]=b_0+\sum_{i=1}^nD_iH_i,\qquad S=\Var(\dot h\mid H).
+\]
+
+\paragraph{Why one observation is special.} For a stationary prior, $\dot h$ is independent of $h(x_1)$ within each component. So with one observation and independent components $b\equiv0$: the data say nothing about the slope. A second observation does say something about the slope. This changes the rate for smooth rules.
+
+\begin{theorem}[Smooth rules]\label{thm:smooth}
+Let $g$ be $C^1$ with a gradient of at most polynomial growth. As $\varepsilon\to0$,
+\[
+\frac{\Delta(x)}{\varepsilon^2}\to\Gamma:=\E\Var\big(\nabla g(H_1)\T b(H)\mid F\big),\qquad
+\frac{\E\Var(f(x)\mid H)}{\varepsilon^2}\to\E\big[\nabla g(H_1)\T S\,\nabla g(H_1)\big].
+\]
+If $n\ge2$ and some $D_i$ with $i\ge2$ is invertible, then $\Gamma=0$ if and only if $g$ is constant, or $g(y)=\varphi(a\T y)$ with $\varphi$ strictly monotone and $a\T D_i=d_ia\T$ for every $i$.
+\end{theorem}
+So with two or more observations, a smooth rule that folds or that combines measurements has a gain of order $\varepsilon^2$, the \emph{same} order as Composite's remaining error. The $\varepsilon^4$ rate is the degenerate case $b\equiv0$:
+
+\begin{proposition}[One observation]\label{prop:one}
+Let $n=1$, let the components be independent with constant means $m_j$, variances $s_j^2$ and correlations with $1-\theta_j\sim\kappa_j\varepsilon^2$, and let $g$ be $C^2$ with second derivatives of at most polynomial growth. Then
+\[
+\frac{\Delta(x)}{\varepsilon^4}\to\E\Var\big(\mathcal Dg(H_1)\mid F\big),\qquad \mathcal Dg(y)=\sum_{j=1}^m\kappa_j\big[s_j^2\,\partial_{jj}g(y)+(m_j-y_j)\,\partial_jg(y)\big].
+\]
+\end{proposition}
+
+\begin{theorem}[Pass/fail gates]\label{thm:gate}
+Let $f=\1\{h_j(x)\le a_j,\ j=1,\dots,m\}$ and let $\pi_j$ be the density of $h_j(x_1)$ at $a_j$. For every $n$ and every covariance between the components,
+\begin{equation}\label{eq:gate}
+\frac{\Delta(x)}{\varepsilon}\to\sum_{j=1}^m\pi_j\,\E\Big[\Big(|\dot h_j|-\sqrt{S_{jj}/\pi}\Big)\1\{h_l(x_1)\le a_l\ \forall\,l\ne j\}\ \Big|\ h_j(x_1)=a_j\Big],
+\end{equation}
+where $\pi$ without an index is the number $3.14\ldots$ If $S_{jj}>0$ for some $j$, the limit is positive, and
+\[
+\lim_{\varepsilon\to0}\frac{\Delta(x)}{\E\Var(f(x)\mid F)}\ \ge\ 1-\frac1{\sqrt2}\approx0.29 .
+\]
+\end{theorem}
+Near a measured point, seeing $h$ thus removes at least $29\%$ of BlackBox-Induced's mean squared error for \emph{any} pass/fail gate. For one check and one observation, \eqref{eq:gate} is $\pi_1\sigma_{\dot h}(\sqrt2-1)/\sqrt\pi$, the constant found before, and the share is exactly $29\%$. More observations shrink $S_{jj}$ and leave the first term alone, so they \emph{raise} the gain.
+
+\begin{proposition}[From a gate to a gated objective]\label{prop:gated}
+Let $f=Q(h_0)\,G(h_1)$, where $h_0$ and $h_1$ are independent (each may be a vector), $G$ is a pass/fail gate and $\E Q(h_0(x))^2<\infty$. For every $x$ and every design,
+\[
+\Delta_f(x)\ \ge\ \E\big[\hat Q(x)^2\big]\,\Delta_G(x),\qquad \hat Q(x)=\E[Q(h_0(x))\mid h_0(X)] .
+\]
+\end{proposition}
+So a gated objective inherits the order-$\varepsilon$ gain of its gate.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}
+\toprule
+ & \multicolumn{2}{c}{gain $\Delta(x)$} & Composite's remaining error\\
+Rule & $n=1$ & $n\ge2$ & (any $n$)\\
+\midrule
+smooth, folds or combines measurements & $\varepsilon^4$ & $\varepsilon^2$ & $\varepsilon^2$\\
+pass/fail gate & $\varepsilon$ & $\varepsilon$ & $\varepsilon$\\
+\bottomrule
+\end{tabular}
+\caption{Orders near a measured point. The case $n=1$ assumes independent components with a stationary prior, and $n\ge2$ assumes an invertible $D_i$, $i\ge2$. For smooth rules that satisfy the exact condition the gain is $0$.}
+\end{table}
+
+\paragraph{Noise.} Suppose the \emph{measurement} is noisy, $Y_i=h(x_i)+\eta_i$, and the score is computed from it, $F_i=g(Y_i)$. Then $F$ is still a function of what Composite sees. Theorems~\ref{thm:vec}, \ref{thm:borel} and~\ref{thm:std} hold word for word with $Y$ in place of $H$ and the weights of the noisy regression, because the proofs only use \eqref{eq:cond}, a positive density for the data and $V\succ0$. Near the data, noise acts like distance:
+
+\begin{proposition}[Gain at a noisy observation]\label{prop:noise}
+Let $\eta_i\sim N(0,\sigma^2N)$ be independent with $N\succ0$, and predict at $x=x_1$ as $\sigma\to0$.
+\begin{enumerate}
+\item[(a)] For a gate, $\displaystyle\frac{\Delta(x_1)}\sigma\to\frac{\sqrt2-1}{\sqrt\pi}\sum_j\pi_j\sqrt{N_{jj}}\;\Prob\big(h_l(x_1)\le a_l\ \forall\,l\ne j\mid h_j(x_1)=a_j\big)$.
+\item[(b)] If $g$ is $C^2$ with second derivatives of at most polynomial growth, and $p$ is the density of $H$, then
+$\displaystyle\frac{\Delta(x_1)}{\sigma^4}\to\E\Var\Big(\tfrac12\operatorname{tr}\big(N\nabla^2g(H_1)\big)+\nabla g(H_1)\T N\,\nabla_{H_1}\!\log p(H)\ \Big|\ F\Big)$.
+\end{enumerate}
+\end{proposition}
+Noise that is added to the \emph{score} separately is not covered, because then $F$ is not a function of Composite's data.
+
+\subsection*{Proofs for Section~\ref{sec:near}}
+\emph{Theorem~\ref{thm:smooth}, limits.} Let $\delta=h(x)-H_1$. Given $H$, $\delta/\varepsilon$ is normal with mean $b_\varepsilon(H)\to b(H)$ and variance $S_\varepsilon\to S$. By the mean value theorem $\frac{f(x)-g(H_1)}\varepsilon=\int_0^1\nabla g(H_1+r\delta)\T\frac\delta\varepsilon\,dr$. As $\varepsilon\to0$ this has the same conditional mean and variance given $H$, up to a vanishing error in mean square, as $\nabla g(H_1)\T\zeta$ with $\zeta\sim N(b(H),S)$. (All terms are bounded by one polynomial in Gaussian variables, so limits pass through expectations.) The conditional variance gives the second limit. For the first, $g(H_1)$ is known from $F$ and drops out of $\Var(\cdot\mid F)$, so $\Delta(x)/\varepsilon^2=\E\Var\big((\E[f(x)\mid H]-g(H_1))/\varepsilon\mid F\big)\to\E\Var(\nabla g(H_1)\T b(H)\mid F)$. Removing a conditional mean never increases a root mean square, so convergence in mean square is enough.
+
+\emph{Theorem~\ref{thm:smooth}, when is $\Gamma=0$?} If $g=\varphi(a\T y)$ with $a\T D_i=d_ia\T$, then $\nabla g(H_1)\T b(H)=\varphi'(a\T H_1)(a\T b_0+\sum_id_ia\T H_i)$ is a function of the $a\T H_i$, which $F$ determines. So $\Gamma=0$. Conversely let $\Gamma=0$ and $g$ be nonconstant, so that $\nabla g(H_1)\T b(H)$ is a function of $F$ for almost every $H$. As in Step 1 above, fix $i\ge2$. For $u,u'$ in a set $E$ of full measure with $g(u)=g(u')$, changing $H_i$ from $u'$ to $u$ keeps $F$, so
+\[
+\nabla g(z)\T D_i(u-u')=0\qquad\text{for almost every, and by continuity every, }z .
+\]
+This says that $g$ is constant along $D_i(u-u')$, that is, $D_i(u-u')\in L$. Steps 2 to 5 of the proof of Theorem~\ref{thm:vec} now apply with $D_i$ in place of $W_i$, and are easier because no short periods are needed. They give $g=\varphi(a\T y)$ with $\varphi$ strictly monotone and $a\T D_i=d_ia\T$ for $i\ge2$. For $i=1$, the remaining term $\varphi'(a\T H_1)\,a\T D_1H_1$ must be a function of $a\T H_1$. Moving $H_1$ along a direction $l\perp a$ at a point with $\varphi'\ne0$ gives $a\T D_1l=0$. \qed
+
+\emph{Proposition~\ref{prop:one}.} Given $H_1$, the components of $\delta$ are independent and normal with means $(1-\theta_j)(m_j-H_{1j})$ and variances $s_j^2(1-\theta_j^2)\sim2s_j^2\kappa_j\varepsilon^2$. Taylor's formula to second order gives $(\E[f(x)\mid H]-g(H_1))/\varepsilon^2\to\mathcal Dg(H_1)$ in mean square. The rest is as above. \qed
+
+\emph{Theorem~\ref{thm:gate}.} The proof counts how often two nearly equal points disagree about passing. Let $G$ be the gate.
+
+\begin{lemma}[Flips]\label{lem:flip}
+Let $(B_\tau,\xi_\tau)\in\R^m\times\R^m$ be jointly Gaussian and converge in law to $(B,\xi)$ as $\tau\to0$, with $\Cov(B)\succ0$, and let $\pi_j$ be the density of $B_j$ at $a_j$. Then
+\[
+\tfrac1\tau\Prob\big(G(B_\tau)\ne G(B_\tau+\tau\xi_\tau)\big)\to\sum_j\pi_j\,\E\big[|\xi_j|\,\1\{B_l\le a_l\ \forall\,l\ne j\}\mid B_j=a_j\big].
+\]
+\end{lemma}
+\begin{proof}
+Let $T_j$ be the event that $a_j$ separates $B_{\tau,j}$ and $B_{\tau,j}+\tau\xi_{\tau,j}$. Write $\xi_\tau=C_\tau B_\tau+\zeta_\tau$ with $\zeta_\tau$ independent of $B_\tau$, which is possible for jointly Gaussian vectors. Condition on $\zeta_\tau$ and on the other coordinates of $B_\tau$, and substitute $B_{\tau,j}=a_j-\tau r$ in the density. Then $T_j$ says that $r$ lies between $0$ and $\xi_{\tau,j}$, an interval whose length tends to $|\xi_j|$. The factor $\tau$ comes from the substitution. On $T_j$, $|r|\le|\xi_{\tau,j}|$, which is bounded by a constant times $1+|\zeta_\tau|+\sum_{l\ne j}|B_{\tau,l}|$ for small $\tau$, so dominated convergence applies. The same substitution in two coordinates gives $\Prob(T_j\cap T_l)=O(\tau^2)$ for $j\neq l$. If only $T_j$ occurs, $G$ changes exactly when all other checks pass. Sum over $j$.
+\end{proof}
+
+\emph{Step 1: BlackBox-Induced.} $F$ takes finitely many values, and each has a probability that does not depend on $\varepsilon$ and is positive. Let $\rho(F)=\Prob(f(x)\ne F_1\mid F)$. Then $\Var(f(x)\mid F)=\rho(1-\rho)$, and $\rho(F)\le\Prob(f(x)\ne F_1)/\Prob(F)=O(\varepsilon)$ by the lemma. So $\E\Var(f(x)\mid F)=\Prob(f(x)\ne F_1)+O(\varepsilon^2)$. The lemma with $B=h(x_1)$ and $\xi=\dot h$ gives the first term of \eqref{eq:gate}.
+
+\emph{Step 2: Composite.} A yes/no variable has variance equal to half the probability that two independent draws differ. So $\E\Var(f(x)\mid H)=\frac12\Prob(f(x)\ne f'(x))$, where $h'(x)$ is a second draw of $h(x)$ given the same $H$. Apply the lemma with $B_\tau=h(x)$ and $\xi_\tau=(h'(x)-h(x))/\varepsilon$. In the limit $\xi$ is $N(0,2S)$ and independent of $H$, so $\frac12\E|\xi_j|=\frac12\sqrt{2S_{jj}}\sqrt{2/\pi}=\sqrt{S_{jj}/\pi}$. (If $\xi_\tau$ depends on $B_\tau=h(x)$, it does so through a term that vanishes with $\varepsilon$.) This gives the second term.
+
+\emph{Step 3: positivity.} Given $H$, $\dot h_j$ is normal with variance $S_{jj}$. A normal variable has the smallest mean absolute value when its mean is zero, so $\E[|\dot h_j|\mid H]\ge\sqrt{2S_{jj}/\pi}$. Each subtracted term is thus at most $1/\sqrt2$ times the matching first term. \qed
+
+\emph{Proposition~\ref{prop:gated}.} Let $H_0,H_1$ be the data on $h_0,h_1$ and let $\Gamma_1$ be the pass/fail results at the design. $F$ is a function of $(H_0,\Gamma_1)$, and conditioning on more never increases an expected conditional variance. So $\Delta_f(x)=\E\Var(\E[f(x)\mid H]\mid F)\ge\E\Var(\E[f(x)\mid H]\mid H_0,\Gamma_1)$. By independence $\E[f(x)\mid H]=\hat Q(x)\,\Prob(\text{pass at }x\mid H_1)$, where the first factor is known from $H_0$. The bound is therefore $\E[\hat Q(x)^2]\,\E\Var(\Prob(\text{pass at }x\mid H_1)\mid\Gamma_1)$, which is $\E[\hat Q(x)^2]\,\Delta_G(x)$. \qed
+
+\emph{Proposition~\ref{prop:noise}.} Given $Y$, $h(x_1)-Y_1$ is normal with mean $-\sigma^2N[\Cov(Y)^{-1}(Y-\E Y)]_1$ and variance $\sigma^2N+O(\sigma^4)$. (a) Repeat the proof of Theorem~\ref{thm:gate} with $\sigma$ in place of $\varepsilon$. The first use of the lemma has $B=Y_1$ and $\xi=-\eta_1/\sigma\sim N(0,N)$, the second has $S=N$, and the probabilities of the values of $F$ converge to positive limits. (b) Since $\nabla_{H_1}\log p(H)=-[\Cov(H)^{-1}(H-\E H)]_1$, Taylor's formula gives $(\E[f(x_1)\mid Y]-g(Y_1))/\sigma^2\to\frac12\operatorname{tr}(N\nabla^2g)+\nabla g\T N\nabla_{H_1}\log p$, evaluated at $Y$. The law of $Y$ now changes with $\sigma$, but its density converges to that of $H$ in total variation. For a bounded function $\ell$, $\E\Var(\ell(Y)\mid g(Y))$ is the smallest value of $\E(\ell(Y)-q(g(Y)))^2$ over bounded $q$, so it changes by at most a constant times the total variation distance. Truncation extends this to functions of polynomial growth. \qed
+
+\section{Standard BO}\label{sec:std}
+BlackBox-Induced is a theoretical comparator. What do the results say about standard BO, which fits a GP directly to $f$?
+
+\begin{theorem}[Prediction]\label{thm:std}
+Let $\E g(h(x_i))^2$ and $\E f(x)^2$ be finite, and let $\hat f_H=\E[f(x)\mid H]$ under the true prior.
+\begin{enumerate}
+\item[(a)] For \emph{every} predictor $D$ that uses only the scores $F$, including a GP on $f$ with fitted hyperparameters,
+\[
+\E(f(x)-D)^2-\E(f(x)-\hat f_H)^2=\Delta(x)+\E\big(D-\E[f(x)\mid F]\big)^2\ \ge\ \Delta(x) .
+\]
+\item[(b)] A GP on $f$ with \emph{fixed} hyperparameters predicts $\alpha+\sum_i\beta_iF_i$. Under \eqref{eq:W}, Composite's expected squared error is strictly smaller than that of every such predictor, unless $g(y)=a\T y+b$ almost everywhere with $a=0$ or $a\T W_i=w_ia\T$ for every $i$. In that case the best such predictor equals Composite's.
+\item[(c)] Let $n=1$ and $m=1$, let $h$ have constant mean and variance, and let $\theta=\operatorname{Corr}(h(x_1),h(x))\in(0,1)$. Let $c_q$ be the coefficients of $g$ in normalized Hermite polynomials of the standardized $h$, so that $\Var f(x)=\sum_{q\ge1}c_q^2$. Composite beats the best predictor of the form in (b) by exactly
+\[
+\Var(f(x))\cdot\Var(\theta^{T}),\qquad\Prob(T=q)=c_q^2/\Var f(x),\quad q\ge1 .
+\]
+\end{enumerate}
+\end{theorem}
+Part (a) turns every positive gain in Sections~\ref{sec:vec} and~\ref{sec:near} into an advantage over standard BO's predictions. Part (b) is stronger: for $g(z)=e^z$ seeing $h$ is worth nothing compared with BlackBox-Induced, but Composite still strictly beats every fixed GP on $f$. That part of the advantage comes from knowing $g$, and (c) measures it.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{ll}
+\toprule
+Composite has no advantage over \dots & if and only if ($g$ regular, nonconstant)\\
+\midrule
+BlackBox-Induced & $g=\varphi(a\T y)$, $\varphi$ strictly monotone, $a$ aligned\\
+the best fixed GP on $f$ (squared error) & $g=a\T y+b$, $a$ aligned\\
+\bottomrule
+\end{tabular}
+\caption{The two conditions side by side. ``Aligned'' means $a\T W_i=w_ia\T$ for every $i$. The first row compares whole posteriors; when they differ, $\Delta(x)$ can still be $0$ in special cases, because $\Delta$ compares only means.}
+\end{table}
+
+\begin{proof}
+\emph{(a)} A posterior mean leaves an error that is uncorrelated with every function of the data it used. So $\E(f(x)-D)^2=\E(f(x)-\E[f(x)\mid F])^2+\E(D-\E[f(x)\mid F])^2$. Subtract $\E(f(x)-\hat f_H)^2$ and use the definition of $\Delta$.
+
+\emph{(b) Step 1: what equality means.} For $D=\alpha+\sum_i\beta_iF_i$, the same argument with $H$ gives $\E(f(x)-D)^2-\E(f(x)-\hat f_H)^2=\E(\hat f_H-D)^2$. Suppose this is zero, and put $\bar M(s)=\E g(s+\epsilon)$. Then
+\begin{equation}\label{eq:add}
+\bar M\Big(c+\sum_iW_iH_i\Big)=\alpha+\sum_i\beta_i\,g(H_i)\qquad\text{for almost every }H .
+\end{equation}
+$\bar M$ is finite and continuous, because $V\prec\Var(h(x))$ when some $W_i$ is invertible.
+
+\emph{Step 2: a function of a sum that is a sum of functions.} Let $W_i,W_l$ be invertible, $i\ne l$. Change $H_i$ by $p$, change $H_l$ by $q$, and take the difference of differences of \eqref{eq:add}. The right side cancels, because no term contains both $H_i$ and $H_l$. As $\bar M$ is continuous and $W_i,W_l$ are onto, for all $s,p',q'\in\R^m$
+\[
+\bar M(s+p'+q')-\bar M(s+p')-\bar M(s+q')+\bar M(s)=0 .
+\]
+So $\bar M-\bar M(0)$ is additive and continuous, hence linear: $\bar M(s)=a\T s+b$.
+
+\emph{Step 3: back to $g$.} The function $\psi(y)=g(y)-a\T y-b$ satisfies $\E\psi(s+\epsilon)=0$ for every $s$. By the formula in Step 1 of the proof of Theorem~\ref{thm:vec}, its positive and negative parts, weighted by the density of $\epsilon$, have the same moment generating function, so $\psi=0$ almost everywhere. Now \eqref{eq:add} reads $a\T(c+\sum_iW_iH_i)+b=\alpha+\sum_i\beta_i(a\T H_i+b)$, so $a\T W_i=\beta_ia\T$. Conversely, for such $g$ Composite's prediction is $\alpha+\sum_iw_iF_i$. The best affine predictor exists (least squares), so if equality fails the advantage over all of them is bounded away from zero.
+
+\emph{(c)} Composite explains the variance $\sum_qc_q^2\theta^{2q}$, and the best affine predictor explains
+\[\Cov(f(x),F_1)^2/\Var F_1=\Big(\sum_qc_q^2\theta^q\Big)^2\Big/\sum_qc_q^2 .\]
+ The difference is the stated variance.
+\end{proof}
+
+\paragraph{From predictions to optimization.} For the \emph{last} evaluation of a run the comparison is clean. Given the same data so far, choosing the point with the largest expected improvement given $H$ gives an expected final best value at least as large as any choice based on $F$, whatever model that choice uses, because it maximizes exactly that expectation. The same holds for recommending the point with the largest posterior mean. For whole runs of a greedy rule such as EI it fails, even with a perfect model:
+
+\begin{proposition}[More information can hurt EI]\label{prop:hurt}
+There are a GP $h=(h_1,h_2)$ on four points, the rule $g(y)=y_1$, and one common initial observation such that, with two evaluations left and the true prior, EI given $H$ has a strictly smaller expected final best value than EI given $F$. Here EI given $F$ is also standard BO, since $f=h_1$ is itself a GP.
+\end{proposition}
+\begin{proof}
+\emph{The example.} Let $f(x_1)=0$ be the best value so far, and let the other points have $f(A)=Z\sim N(0,1)$, $f(C)=-\kappa Z$ with $\kappa<1$, and $f(B)\sim N(c_0-s,s^2)$ independent of $Z$, where $c_0=\phi(0)\approx0.399$ and $s$ is small. The hidden measurement at the observed point reveals $f(B)$: $h_2(x_1)=f(B)$.
+
+\emph{Without $h$.} The expected improvements are $c_0$ at $A$, $\kappa c_0$ at $C$ and about $c_0-s$ at $B$, so EI evaluates $A$. This also reveals $f(C)=-\kappa Z$. The second evaluation then goes to $C$ if $Z<0$ and $\kappa|Z|$ exceeds about $c_0$, and otherwise to $B$. As $s\to0$ and $\kappa\to1$, the expected final value tends to $\E\max(|Z|,c_0)$.
+
+\emph{With $h$.} EI knows $f(B)$. With probability $\Phi(-1)$ it exceeds $c_0$, EI takes this sure improvement first, and then evaluates $A$, the better of the two remaining points. The final value tends to $\E\max(Z,c_0)$. Otherwise EI starts with $A$ and also reaches $\E\max(|Z|,c_0)$ in the limit.
+
+\emph{Difference.} In the limit, seeing $h$ loses $\Phi(-1)\,\E(Z-c_0)^+\approx0.159\times0.231=0.037>0$. By continuity it also loses for small $s$ and $\kappa$ close to $1$.
+\end{proof}
+Seeing $h$ makes a small sure gain visible, EI takes it, and the evaluation that would have revealed more is postponed. A method that plans both evaluations could ignore $h$, so for optimal planning more information never hurts. The failure is due to greediness. With $f(B)\sim N(0.39,0.02^2)$ and $\kappa=0.99$ the expected final values, computed by numerical integration, are $0.854$ without $h$ and $0.781$ with $h$.
+
+\paragraph{What the paper can say.} (1) With the true prior and a fixed design, Composite predicts at least as well as standard BO, strictly better for every rule that is not affine, and by at least $\Delta(x)$. (2) No theorem of the form ``Composite EI beats standard-BO EI'' can hold in general, so the advantage over full runs is an empirical claim. (3) With a wrong or fitted prior on $h$, subtract Composite's own modeling error from every statement in this section.
+
+\section{What was checked}\label{sec:checks}
+\emph{Lean 4} (\texttt{lean/Leanproj/Vector1.lean}, \texttt{Vector2.lean}, no \texttt{sorry}): the forward direction of Theorem~\ref{thm:vec}, the necessity step of Theorem~\ref{thm:borel} for $q=1$, Corollary~\ref{cor:plateau}, and Steps 2 and 3 of Theorem~\ref{thm:std}(b), up to the alignment of $a$. Theorem~\ref{thm:std}(a) was checked earlier. These proofs start from \eqref{eq:cond} and the positive density of $H$, which are taken as given. \emph{Not} checked in Lean: the backward direction of Theorem~\ref{thm:vec}, sufficiency in Theorem~\ref{thm:borel}, Corollary~\ref{cor:cases}, Lemma~\ref{lem:W}, all of Section~\ref{sec:near}, Theorem~\ref{thm:std}(c) and Proposition~\ref{prop:hurt}. The table in \texttt{lean/VECTOR.md} gives the details.
+
+\emph{Numerically} (\texttt{three\_arm/check\_vector.py}): the limits in Theorem~\ref{thm:smooth} ($n=2,3$), Proposition~\ref{prop:one}, Theorem~\ref{thm:gate} ($n=2$ with one check, and $n=1$ with two correlated checks), Proposition~\ref{prop:noise} and Theorem~\ref{thm:std}(c), and the example in Proposition~\ref{prop:hurt}. For instance, with $g(z)=z^2$, unit lengthscale, observations at $0$ and $1$ and zero mean, $\Delta/\varepsilon^2=0.577$ at $\varepsilon=0.01$ against a predicted $0.579$. For a gate with $a=0.5$ and the same design, $\Delta/\varepsilon=0.152$ at $\varepsilon=0.003$ against $0.1525$, compared with $0.082$ for one observation.
+
+\emph{Open.} The gain as a function of distance away from the limit $\varepsilon\to0$ when $n\ge2$; noise added to the score separately from the measurement; vector-valued scores beyond Theorem~\ref{thm:borel}; and any statement about regret.
+\end{document}
