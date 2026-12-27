@@ -1448,7 +1448,7 @@ $b\ge0$. Take expectations and use independence.
 
 Table~\ref{tab:lean} lists the coverage in Lean~4 with Mathlib. The checked statements use no unproved steps (\texttt{sorry}) and no axioms beyond Lean's three standard ones. A checked \emph{statement} does not mean that the printed \emph{proof} is the one Lean follows, and we say so where they differ.
 
-\begin{table}[h]
+\begin{table}[!t]
 \caption{Lean coverage. ``By hand'' means proved in this paper but not formalized.}
 \label{tab:lean}
 \centering\small
@@ -1458,14 +1458,14 @@ Result & Status in Lean \\
 \midrule
 Theorem~\ref{thm:suff}, Corollary~\ref{cor:runs} & Checked. \\
 Theorem~\ref{thm:gauss} & Checked; (b) for every matrix $A$, every mean function and several query points. \\
-Theorem~\ref{thm:vec} & Case $m=1$ checked (Theorem~\ref{thm:diff}). For $m\ge2$, only the forward direction is checked, following the printed proof and taking as given~\eqref{eq:condvec}, a positive density for $H$, and that ``does not help'' makes the conditional distribution functions depend on $F$ only. The backward direction is by hand. \\
+Theorem~\ref{thm:vec} & Checked in both directions, taking~\eqref{eq:condvec} and a positive density for $H$ as given. Lean states it for continuous $g$ that map null sets to null sets along lines, which covers both cases in the theorem by a standard fact that is not checked. The case $m=1$ is also checked from the joint Gaussian law (Theorem~\ref{thm:diff}). \\
 Theorem~\ref{thm:diff}, Lemma~\ref{lem:weights} & Checked from the joint Gaussian law, in every input dimension. Lean follows the printed coupling proof, except that Step~1 uses shift invariance instead of moment generating functions. \\
 Theorems~\ref{thm:general}, \ref{thm:phase} & Statements checked. Several printed steps differ from those Lean follows and are by hand. \\
 Proposition~\ref{prop:indep} & Checked from the GPs. \\
 Proposition~\ref{prop:sym} & Checked, by a different last step than the one printed. \\
 Proposition~\ref{prop:noise} & (a), (d) and the monotonicity in (b) checked; the identification of the posterior variance in (b) is by hand. \\
 Corollaries~\ref{cor:aligned}, \ref{cor:noise} & Not checked. \\
-Theorem~\ref{thm:borel}, Corollary~\ref{cor:plateau} & For $m\ge2$, necessity for real-valued $g$ and the corollary are checked, from the same inputs. Sufficiency is by hand. \\
+Theorem~\ref{thm:borel}, Corollary~\ref{cor:plateau} & For $m\ge2$, necessity for real-valued $g$ and the corollary are checked, taking as given~\eqref{eq:condvec}, a positive density for $H$, and that ``does not help'' makes the conditional distribution functions depend on $F$ only. Sufficiency is by hand. \\
 Corollary~\ref{cor:cases}, Lemma~\ref{lem:W} & Not checked for $m\ge2$. \\
 \midrule
 Equations~\eqref{eq:gain}, \eqref{eq:id}; Propositions~\ref{prop:range}, \ref{prop:err}, \ref{prop:dec}; Example~\ref{ex:loss} & Checked. \\
@@ -1473,8 +1473,10 @@ Proposition~\ref{prop:proper} & Checked. \\
 Example~\ref{ex:power} & Checked for every $b$, taking the GP conditioning formula as given (it is checked separately). \\
 Example~\ref{ex:product} & Not checked. \\
 Theorem~\ref{thm:size} & Checked from the GPs, including the Hermite series and~\eqref{eq:explained}. \\
-Theorem~\ref{thm:rates} (Theorems~\ref{thm:smooth}, \ref{thm:gateN}); Propositions~\ref{prop:one}, \ref{prop:gated}, \ref{prop:noisydata}, \ref{prop:hurt} & Not checked. \\
-Theorem~\ref{thm:std} & (a) checked (a case of Proposition~\ref{prop:err}). (b) checked that $g$ must be affine almost everywhere, taking continuity and integrability of $\bar M$ as given; the condition on $a$ and the converse are by hand. (c) not checked. \\
+Theorem~\ref{thm:rates}(b) (Theorem~\ref{thm:gateN}) & Checked for any number of observations and checks: the limit, its positivity and the $29\%$ bound. Taken as given: the predicted mean and the residual of $(h(x)-h(x_1))/\varepsilon$ converge, which follows from the smoothness of the covariance. \\
+Theorem~\ref{thm:rates}(a) (Theorem~\ref{thm:smooth}); Propositions~\ref{prop:one}, \ref{prop:gated}, \ref{prop:noisydata} & Not checked. \\
+Proposition~\ref{prop:hurt} & Checked: constants exist for which the example holds. The values $0.85$ and $0.78$ are numerical. \\
+Theorem~\ref{thm:std} & Checked: (a) as a case of Proposition~\ref{prop:err}; (b) in both directions, taking~\eqref{eq:condvec} and a positive density for $H$ as given; (c) in standardized coordinates. \\
 Theorem~\ref{thm:near} & Checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. \\
 Proposition~\ref{prop:gate} & Checked from the GPs: Composite's part for every $n$ and any number of checks, the gain for $n=1$, and both limits. \\
 \midrule
