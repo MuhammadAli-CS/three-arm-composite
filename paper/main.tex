@@ -1468,27 +1468,27 @@ Table~\ref{tab:lean} lists the coverage in Lean~4 with Mathlib. The checked stat
 Result & Status in Lean \\
 \midrule
 Theorem~\ref{thm:suff}, Corollary~\ref{cor:runs} & Checked. \\
-Theorem~\ref{thm:gauss} & (a) checked. (b) the main steps are checked for one linear statistic, $A=a^\top$, taking the inclusions between the $\sigma$-algebras as given; the matrix version is by hand. \\
+Theorem~\ref{thm:gauss} & Checked; (b) for every matrix $A$, every mean function and several query points. \\
 Theorem~\ref{thm:vec} & Case $m=1$ checked (Theorem~\ref{thm:diff}). The case $m\ge2$ is \textbf{not} checked. \\
-Theorem~\ref{thm:diff}, Lemma~\ref{lem:weights} & Statements checked from the joint Gaussian law, in every input dimension. For Theorem~\ref{thm:diff} Lean follows an earlier proof; the coupling proof printed here is by hand. \\
+Theorem~\ref{thm:diff}, Lemma~\ref{lem:weights} & Checked from the joint Gaussian law, in every input dimension. Lean follows the printed coupling proof, except that Step~1 uses shift invariance instead of moment generating functions. \\
 Theorems~\ref{thm:general}, \ref{thm:phase} & Statements checked. Several printed steps differ from those Lean follows and are by hand. \\
-Proposition~\ref{prop:indep} & (b) checked. (a) matrix identity and equality case checked; the step from the GPs to the matrices is by hand. \\
+Proposition~\ref{prop:indep} & Checked from the GPs. \\
 Proposition~\ref{prop:sym} & Checked, by a different last step than the one printed. \\
 Proposition~\ref{prop:noise} & (a), (d) and the monotonicity in (b) checked; the identification of the posterior variance in (b) is by hand. \\
 Corollaries~\ref{cor:aligned}, \ref{cor:noise} & Not checked. \\
 Theorem~\ref{thm:borel}, Corollaries~\ref{cor:cases}, \ref{cor:plateau}, Lemma~\ref{lem:W} & Not checked for $m\ge2$. \\
 \midrule
 Equations~\eqref{eq:gain}, \eqref{eq:id}; Propositions~\ref{prop:range}, \ref{prop:err}, \ref{prop:dec}; Example~\ref{ex:loss} & Checked. \\
-Proposition~\ref{prop:proper} & (b) checked. (a) checked at any threshold where the two forecasts differ; that such a threshold exists is by hand. \\
-Example~\ref{ex:power} & Checked for $b=1$; general $b$ is by hand. \\
+Proposition~\ref{prop:proper} & Checked. \\
+Example~\ref{ex:power} & Checked for every $b$, taking the GP conditioning formula as given (it is checked separately). \\
 Example~\ref{ex:product} & Not checked. \\
-Theorem~\ref{thm:size} & Two-sided bound checked, taking as given that the nonlinear part is at most $R^2\sigma_{\rm nl}$. That step and~\eqref{eq:explained}, which use the Hermite series, are \textbf{not} checked. \\
+Theorem~\ref{thm:size} & Checked from the GPs, including the Hermite series and~\eqref{eq:explained}. \\
 Theorem~\ref{thm:rates} (Theorems~\ref{thm:smooth}, \ref{thm:gateN}); Propositions~\ref{prop:one}, \ref{prop:gated}, \ref{prop:noisydata}; Theorem~\ref{thm:std}; Proposition~\ref{prop:hurt} & Not checked, except Theorem~\ref{thm:std}(a), which is a case of Proposition~\ref{prop:err}. \\
-Theorem~\ref{thm:near} & (a) checked, taking the GP conditioning formula as given. (b) checked from the Gaussian model in standardized units. The conversion to powers of $\varepsilon$ is by hand. \\
-Proposition~\ref{prop:gate} & Checked for one check, $n=1$ and $p_1=p$. The general formula and the rare-pass limit are \textbf{not} checked. \\
+Theorem~\ref{thm:near} & Checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. \\
+Proposition~\ref{prop:gate} & Checked from the GPs: Composite's part for every $n$ and any number of checks, the gain for $n=1$, and both limits. \\
 \midrule
 Proposition~\ref{prop:rare} & (i) and (ii) checked for each fixed value of the method's random numbers; (iii) by hand. \\
-Proposition~\ref{prop:bind}, Lemma~\ref{lem:cei} & (ii), the EI identity in (i) and the lemma checked; the mixture form in (i) and part (iii) by hand. \\
+Proposition~\ref{prop:bind}, Lemma~\ref{lem:cei} & (ii), the EI identity in (i) and the lemma checked. In (iii), checked that $q_H$ differs from every constant with positive probability. By hand: the mixture form in (i), and that $q_F$ is constant in (iii). \\
 \bottomrule
 \end{tabular}
 \end{table}
