@@ -22,3 +22,6 @@ import Leanproj.QuantifyGateExact
 import Leanproj.Vector1
 import Leanproj.Vector2
 import Leanproj.Vector3
+import Leanproj.Vector4
+import Leanproj.Vector5
+import Leanproj.Vector6
