@@ -1,0 +1,24 @@
+% Stand-in for icml2027.sty, used only when the official file is absent.
+% Dimensions follow the published ICML 2027 formatting instructions.
+\usepackage[letterpaper,left=0.75in,top=1in,textwidth=6.75in,textheight=9in,columnsep=0.25in,headsep=10pt]{geometry}
+\usepackage{times}
+\usepackage[round]{natbib}
+\usepackage{fancyhdr}
+\usepackage[font=small,skip=0.1in]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\fontsize{11}{13}\selectfont\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.25in minus 0.05in}{0.15in minus 0.05in}
+\titlespacing*{\subsection}{0pt}{0.2in minus 0.05in}{0.13in minus 0.05in}
+\titlespacing*{\paragraph}{0pt}{0pt}{0.8em}
+\AtBeginDocument{\fontsize{10}{11}\selectfont\setlength{\parindent}{0pt}\setlength{\parskip}{6pt plus 1pt}}
+\pagestyle{fancy}\fancyhf{}\cfoot{\thepage}
+\makeatletter
+\newcommand{\icmltitlerunning}[1]{\fancyhead[C]{\small\bfseries #1}}
+\newcommand{\icmltitle}[1]{\vbox to 1.9in{\hrule height1pt\vskip .22in{\centering\fontsize{14}{16}\selectfont\bfseries #1\par}\vskip .22in\hrule height1pt\vfil}}
+\newenvironment{icmlauthorlist}{\setbox0=\vbox\bgroup}{\egroup}
+\newcommand{\icmlauthor}[2]{}\newcommand{\icmlaffiliation}[2]{}
+\newcommand{\icmlcorrespondingauthor}[2]{}\newcommand{\icmlkeywords}[1]{}
+\newcommand{\printAffiliationsAndNotice}[1]{\begingroup\renewcommand\thefootnote{}\footnotetext{\raggedright Anonymous authors. Preliminary work. Under review by the International Conference on Machine Learning (ICML). Do not distribute.}\endgroup}
+\renewenvironment{abstract}{\begin{center}\fontsize{11}{13}\selectfont\bfseries Abstract\end{center}\begin{quote}}{\end{quote}}
+\makeatother
