@@ -1,0 +1,91 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in,top=0.6in,bottom=0.6in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,tikz}
+\newtheorem{theorem}{Theorem}
+\newcommand{\E}{\mathbb E}\newcommand{\1}{\mathbf 1}
+\DeclareMathOperator{\Var}{Var}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}
+\setlength{\abovedisplayskip}{4pt plus 2pt}\setlength{\belowdisplayskip}{4pt plus 2pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{3pt}
+\newcommand{\step}[1]{\textbf{#1}}
+\usepackage{titlesec}\titlespacing*{\subsection}{0pt}{5pt}{1pt}
+\begin{document}
+\begin{center}\Large How much does seeing $h$ help close to a measured point?\end{center}
+
+\textbf{The question.} The objective is $f(x)=g(h(x))$. We know $g$, and we model $h$ with a GP that has mean $\mu$ and variance $s^2$ everywhere. We measure at one point $x_1$, without noise, and predict $f$ at a nearby point $x$. \emph{Composite} sees $Z=h(x_1)$. \emph{BlackBox-Induced} sees only the score $F=g(Z)$. How much better does Composite predict?
+
+\textbf{Example.} Let $g(z)=z^2$ and suppose the score is $9$. Then $Z$ is $3$ or $-3$. Composite knows which, BlackBox-Induced does not. Take $\mu=1$, $s=2$ and correlation $0.9$ between $h(x_1)$ and $h(x)$. Composite predicts $f(x)=8.60$ if $Z=3$ and $7.52$ if $Z=-3$. BlackBox-Induced has to average the two, weighted by how likely each sign is, and predicts $8.40$. \emph{The gain from seeing $h$ is the spread between Composite's possible predictions for the same score.} If they were equal, seeing $h$ would be useless.
+
+\textbf{Notation.} $M(Z)$ is Composite's prediction, the average of $f(x)$ given $Z$. The gain $\Delta$ is BlackBox-Induced's mean squared error minus Composite's. By the law of total variance, it is exactly the spread just described, averaged over scores:
+\begin{equation}\label{gain}
+\Delta=\E\big[\Var(M(Z)\mid F)\big].
+\end{equation}
+Let $\rho$ be the correlation between $h(x_1)$ and $h(x)$, and let $t=1-\rho$. Close to the data, $t$ is near $0$. For an RBF kernel with lengthscale $\lambda$, at distance $\varepsilon$, $t\approx\varepsilon^2/(2\lambda^2)$.
+
+\begin{theorem}
+As $x$ approaches $x_1$, so that $t\to0$:
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item[(a)] \textbf{Smooth $g$} ($g''$ is continuous and grows at most like a polynomial). The gain shrinks like $t^2$ or faster: $\Delta/t^2\to\E[\Var(Lg(Z)\mid F)]$, where $Lg(z)=s^2g''(z)+(\mu-z)g'(z)$. Composite's own remaining variance shrinks only like $t$: divided by $t$, its average tends to $2s^2\,\E[g'(Z)^2]$.
+\item[(b)] \textbf{Pass/fail gate} ($f=1$ if $h\le a$, else $0$). The gain shrinks only like $\sqrt t$: $\Delta/\sqrt t\to(2-\sqrt2)\,\phi(c)/\sqrt\pi$, where $c=(a-\mu)/s$ and $\phi$ is the standard normal density.
+\end{enumerate}
+\end{theorem}
+\textbf{In words.} At a small distance $\varepsilon$, the gain is at most of order $\varepsilon^4$ for a smooth $g$, but of order $\varepsilon$ for a gate. At $\varepsilon=0.1$ those are $0.0001$ and $0.1$, up to constants. So right next to the data, seeing $h$ barely matters for a smooth $g$ and matters much more for a gate.
+
+\textbf{The one GP fact we need.} Let $\delta=h(x)-Z$ be how far $h$ moves between the two points. Given $Z$, it is normal:
+\begin{equation}\label{delta}
+\delta=\underbrace{t(\mu-Z)}_{\text{pull back to the mean}}+\underbrace{s\sqrt{t(2-t)}\,N}_{\text{random part}},\qquad N\sim\mathcal N(0,1)\text{ independent of }Z.
+\end{equation}
+For small $t$ the random part has size about $\sqrt t$, so $\delta^2$ has size about $t$. The pull also has size $t$, so we must keep both.
+
+\subsection*{Proof of (a): smooth $g$}
+\step{Step 1. Approximate Composite's prediction.} \emph{Goal: see how $M(z)$ depends on $z$ when $t$ is small.} By Taylor's formula there is a point $\xi$ between $z$ and $z+\delta$ with
+\[
+g(z+\delta)=g(z)+g'(z)\,\delta+\tfrac12g''(\xi)\,\delta^2 .
+\]
+Average over $\delta$. By \eqref{delta}, $\E\delta=t(\mu-z)$ exactly. Also $\delta^2/t\to2s^2N^2$, whose average is $2s^2$, and $\xi\to z$. So
+\begin{equation}\label{U}
+U_t(z):=\frac{M(z)-g(z)}t=(\mu-z)g'(z)+\E\Big[\tfrac12g''(\xi)\frac{\delta^2}t\Big]\longrightarrow(\mu-z)g'(z)+s^2g''(z)=Lg(z).
+\end{equation}
+In short, $M(z)\approx g(z)+t\,Lg(z)$. (Taking the limit inside the average is allowed because, for all $t\le1$, the quantity inside is at most a fixed polynomial in $|z|$ and $|N|$, and that has a finite average. This is the dominated convergence theorem. It also gives $\E(U_t(Z)-Lg(Z))^2\to0$.)
+
+\step{Step 2. Drop what the score already tells us.} \emph{Goal: find which part of $M$ creates spread.} The big term $g(Z)$ \emph{is} the score $F$. Among values of $Z$ with the same score it is a constant, and constants do not affect a variance. Only $t\,U_t(Z)$ is left, so $\Delta=t^2\,\E[\Var(U_t(Z)\mid F)]$. This is where $t^2$ comes from.
+
+\step{Step 3. Take the limit.} \emph{Goal: replace $U_t$ by $Lg$.} The root of $\E[\Var(U\mid F)]$ is the typical size (root mean square) of $U$ after subtracting its average for each score. Subtracting averages never makes the typical size larger. So replacing $U_t$ by $Lg$ changes this root by at most $\sqrt{\E(U_t(Z)-Lg(Z))^2}$, which tends to $0$ by Step 1. This proves the first claim.
+
+\step{Step 4. Composite's remaining variance.} For small $t$, $g(z+\delta)-g(z)\approx g'(z)\,\delta$, and dividing by $\sqrt t$ gives $\sqrt2\,s\,g'(z)N$ in the limit. Its variance is $2s^2g'(z)^2$. Average over $Z$, with the same reason as in Step 1 for swapping limit and average.\hfill$\square$
+
+\textbf{Back to the example.} For $g(z)=z^2$, $Lg(z)=2s^2+2z(\mu-z)$, so $Lg(3)-Lg(-3)=12\mu$. By \eqref{U}, Composite's two predictions differ by about $12\mu t=1.2$ for $\mu=1$ and $t=0.1$ (exactly: $8.60-7.52=1.08$). If $\mu=0$ both signs give the same prediction, and seeing $h$ does not help at all.
+
+\subsection*{Proof of (b): a pass/fail gate}
+A gate has no derivative at the threshold, so Taylor does not work. We count probabilities instead. Let $p$ be the probability of a pass. For two standard normals $A,B$ with correlation $r$, let
+\[
+q(r)=\Pr(A\le c<B)=\Pr(\text{first passes, second fails}).
+\]
+
+\step{Step 1. Write the gain using $q$.} \emph{Goal: reduce everything to one function.} Both methods have the same average prediction $p$, so \eqref{gain} equals $\E[\text{Composite's prediction}^2]-\E[\text{BlackBox-Induced's prediction}^2]$.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \emph{Composite.} $M(Z)$ is the pass probability given $Z$. So $M(Z)^2$ is the probability that two independent draws of $h(x)$ given $Z$ both pass. The two draws have correlation $\rho^2$, so $\E M(Z)^2=p-q(\rho^2)$.
+\item \emph{BlackBox-Induced.} It sees pass (probability $p$) or fail (probability $1-p$). After a pass it predicts $\frac{p-q(\rho)}p$, after a fail $\frac{q(\rho)}{1-p}$. So its average square is $\frac{(p-q(\rho))^2}p+\frac{q(\rho)^2}{1-p}$.
+\end{itemize}
+Subtract and expand the square:
+\begin{equation}\label{exact}
+\Delta=2q(\rho)-q(\rho^2)-\frac{q(\rho)^2}{p(1-p)} .
+\end{equation}
+
+\step{Step 2. How likely is a flip?} \emph{Goal: find $q(r)$ when $r$ is near $1$.} Let $W=\frac{A+B}2$ be the midpoint and $D=\frac{B-A}2$ half the gap. They are independent normals, and $D$ has variance $\frac{1-r}2$, which is tiny.
+\begin{center}\begin{tikzpicture}[scale=1]
+\draw (0,0)--(9,0);\draw[thick] (5,-.18)--(5,.18) node[above]{\small threshold $c$};
+\fill (2.2,0) circle(2pt) node[below]{\small$A=W-D$ (pass)};\fill (6.8,0) circle(2pt) node[below]{\small$B=W+D$ (fail)};
+\draw[fill=white] (4.5,0) circle(2pt) node[below]{\small$W$};
+\end{tikzpicture}\end{center}
+\vspace{-6pt}
+The threshold falls between $A$ and $B$ exactly when $D>0$ and $W$ is within $D$ of $c$. That is a window of width $2D$, and the density of $W$ there is about $\phi(c)$. Probability is about density times width, so
+\[
+q(r)\approx\phi(c)\cdot\E[2\max(D,0)]=\phi(c)\sqrt{\frac{1-r}\pi},
+\]
+using $\E\max(D,0)=\sigma/\sqrt{2\pi}$ for $D\sim\mathcal N(0,\sigma^2)$. The ratio of the two sides tends to $1$ as $r\to1$, again by dominated convergence: the density of $W$ is bounded, and $D/\sqrt{1-r}$ has a fixed distribution.
+
+\step{Step 3. Put it together.} Use $1-\rho=t$ and $1-\rho^2=t(2-t)\approx2t$. Step 2 gives $q(\rho)\approx\phi(c)\sqrt{t/\pi}$ and $q(\rho^2)\approx\sqrt2\,\phi(c)\sqrt{t/\pi}$. The last term of \eqref{exact} has size $t$, which is negligible next to $\sqrt t$. So $\Delta\approx(2-\sqrt2)\,\phi(c)\sqrt{t/\pi}$.\hfill$\square$
+
+\textbf{What this does not cover.} One measurement, one intermediate, no noise, and a GP we trust. It is about prediction at one point, not a whole optimization run.
+\end{document}

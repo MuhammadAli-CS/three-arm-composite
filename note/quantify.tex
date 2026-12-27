@@ -1,0 +1,252 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\he}{\mathrm{he}}
+\newcommand{\BvN}{\Phi_2}
+\title{\bfseries How Much Does Observing $h$ Help?\\[3pt]
+\large Exact formulas, bounds, and the cost of modeling error}
+\author{}\date{}
+\begin{document}
+\maketitle
+\vspace{-3.5em}
+
+\section{Summary}
+Our earlier results say \emph{whether} observing the intermediates $h$ changes the posterior of $f=g\circ h$. This note says \emph{by how much}. The measure is the average reduction in squared prediction error,
+\[
+\Delta(x)=\E\Var(f(x)\mid F)-\E\Var(f(x)\mid H).
+\]
+\begin{itemize}
+\item \textbf{Size of the gain (Theorems~\ref{thm:series} and~\ref{thm:two}).} Composite's error has an exact series for any $g$ and any number of observations. The gain has matching upper and lower bounds: to leading order it is (sensitivity of $g$)$^2\times$ (what the scores leave unknown about $h$).
+\item \textbf{Sums (Proposition~\ref{prop:sum}).} For $y_1+y_2$ under independent GPs the gain is an explicit quadratic form in the difference of the kriging weights.
+\item \textbf{Pass/fail gates (Proposition~\ref{prop:gate}).} With one observation the gain is in closed form. As passing gets rarer, the ratio of what Composite explains to what BlackBox-Induced explains grows without bound.
+\item \textbf{Losses (Propositions~\ref{prop:err} and~\ref{prop:loss}).} Net gain $=$ information gain $+$ the comparator's modeling error $-$ Composite's modeling error. Composite loses exactly when its modeling error is larger than the other two together.
+\item \textbf{Decisions (Proposition~\ref{prop:dec}).} The effect on one recommendation is bounded by the same quantities.
+\end{itemize}
+Sequential regret is not covered; see Section~\ref{sec:limits}.
+
+\section{Setup}
+Let $h=(h_1,\dots,h_m)$ have independent GP components with known means $m_j$ and kernels $k_j$, let $g:\R^m\to\R$ be Borel, and let $f=g\circ h$. At a fixed design $X=(x_1,\dots,x_n)$, noiselessly, Composite sees $H=(H_1,\dots,H_m)$ with $H_j=h_j(X)$, and BlackBox-Induced sees $F=(f(x_1),\dots,f(x_n))$. Fix $x$ with $\E f(x)^2<\infty$. Assume $K_j=k_j(X,X)$ is positive definite and $\sigma_j^2=k_j(x,x)>0$, and write
+\[
+w_j=K_j^{-1}k_j(X,x),\qquad R_j^2=\frac{w_j^\top K_jw_j}{\sigma_j^2}\in[0,1],\qquad R=\max_jR_j .
+\]
+$R_j^2$ is the fraction of the variance of $h_j(x)$ that the design explains. It is near $0$ far from the data and equals $1$ at a design point. Write $M_H=\E[f(x)\mid H]$ and $M_F=\E[f(x)\mid F]$. Since $F$ is a function of $H$, $M_F=\E[M_H\mid F]$. We say Composite \emph{explains} $\Var(M_H)=\Var f(x)-\E\Var(f(x)\mid H)$, and likewise $\Var(M_F)$ for BlackBox-Induced.
+
+\begin{proposition}[The gain]\label{prop:id}
+$\Delta(x)=\E\Var(M_H\mid F)=\E(M_H-M_F)^2=\Var(M_H)-\Var(M_F)$. Hence $0\le\Delta(x)\le\Var(M_H)$, and $\Delta(x)=0$ if and only if the two posterior means agree almost surely.
+\end{proposition}
+\begin{proof}
+Conditional total variance given $F$ reads $\Var(f(x)\mid F)=\E[\Var(f(x)\mid H)\mid F]+\Var(M_H\mid F)$. Take expectations for the first equality. The second is the definition of conditional variance with $M_F=\E[M_H\mid F]$. The third is total variance for $M_H$.
+\end{proof}
+\begin{remark}
+The statement is about averages. For one data set, $\Var(f(x)\mid F)-\Var(f(x)\mid H)$ can be negative, because seeing $h$ can reveal that $x$ is harder to predict than the scores suggested.
+\end{remark}
+
+\section{How large is the gain?}
+Let $\he_q$ be the Hermite polynomials normalized so that $(\he_q)_{q\ge0}$ is an orthonormal basis of $L^2(N(0,1))$; $\he_0=1$, $\he_1(z)=z$. For $\alpha\in\N_0^m$ put $\he_\alpha(z)=\prod_j\he_{\alpha_j}(z_j)$, $|\alpha|=\sum_j\alpha_j$, and
+\[
+c_\alpha=\E\big[g(m_1(x)+\sigma_1Z_1,\dots,m_m(x)+\sigma_mZ_m)\,\he_\alpha(Z)\big],\qquad Z\sim N(0,I_m).
+\]
+Then $\Var f(x)=\sum_{|\alpha|\ge1}c_\alpha^2$. Write $c_j$ for the coefficient of $\he_1(z_j)$ and $s^2=\Var f(x)-\sum_jc_j^2$ for the part of the variance of $f(x)$ that is not linear in $h(x)$. For differentiable $g$ of moderate growth, $c_j=\sigma_j\E[\partial_jg(h(x))]$, the average sensitivity of $g$.
+
+\begin{theorem}[What Composite explains, exactly]\label{thm:series}
+For every $n$, every design and every such $g$, with $0^0=1$,
+\[
+\Var(M_H)=\sum_{|\alpha|\ge1}c_\alpha^2\prod_{j=1}^mR_j^{2\alpha_j}.
+\]
+In particular $\Delta(x)\le\Var(M_H)\le R^2\,\Var f(x)$.
+\end{theorem}
+\begin{proof}
+GP conditioning gives $h_j(x)=m_j(x)+\sigma_j\big(R_j\xi_j+\sqrt{1-R_j^2}\,\zeta_j\big)$, where $\sigma_jR_j\xi_j=w_j^\top(H_j-m_j(X))$, all $\xi_j,\zeta_j$ are independent standard normals, and $\zeta$ is independent of $H$. (If $R_j=0$, take $\xi_j$ to be any independent standard normal; it does not enter below.) The Mehler identity $\E[\he_q(ru+\sqrt{1-r^2}\,\zeta)]=r^q\he_q(u)$ for $\zeta\sim N(0,1)$ gives
+\begin{equation}\label{eq:M}
+M_H=\sum_\alpha c_\alpha\prod_jR_j^{\alpha_j}\he_{\alpha_j}(\xi_j),
+\end{equation}
+with convergence in $L^2$, since conditional expectation is an $L^2$ contraction. Orthonormality gives the variance. The bound follows from $\prod_jR_j^{2\alpha_j}\le R^2$ for $|\alpha|\ge1$ and Proposition~\ref{prop:id}.
+\end{proof}
+
+\begin{theorem}[Two-sided bound on the gain]\label{thm:two}
+Let $\ell=\sum_j\frac{c_j}{\sigma_j}w_j^\top(H_j-m_j(X))$ and $A^2=\E\Var(\ell\mid F)$. Then
+\[
+\big(A-R^2s\big)_+^2\ \le\ \Delta(x)\ \le\ \big(A+R^2s\big)^2 .
+\]
+For scalar $h$, $\;A^2=\dfrac{c_1^2}{\sigma^2}\;w^\top\,\E[\Cov(H\mid F)]\,w$.
+\end{theorem}
+\begin{proof}
+By \eqref{eq:M}, $M_H=c_0+\ell+\rho$, where $\rho$ collects $|\alpha|\ge2$ and $\|\rho\|_2^2=\sum_{|\alpha|\ge2}c_\alpha^2\prod_jR_j^{2\alpha_j}\le R^4s^2$. Let $Q$ map $U$ to $U-\E[U\mid F]$. It is an orthogonal projection in $L^2$ and kills constants. So $\sqrt{\Delta(x)}=\|QM_H\|_2=\|Q\ell+Q\rho\|_2$, which differs from $\|Q\ell\|_2=A$ by at most $\|Q\rho\|_2\le\|\rho\|_2\le R^2s$.
+\end{proof}
+
+\paragraph{Reading it.} The three factors of $A^2$ are the average slope of $g$ ($c_1/\sigma$), how strongly each observation bears on $x$ ($w$), and how much uncertainty about $H$ remains once the scores are known ($\E\Cov(H\mid F)$). An injective $g$ makes the last factor zero. Since $A=O(R)$, the bounds give $\Delta(x)=A^2+O(R^3)$: they pin the gain down when the design explains little of $h(x)$, and the lower bound becomes vacuous close to the data.
+
+\begin{remark}[Closer to the data]
+The same proof keeps more terms. If $\Delta_q$ is the gain computed from the terms $|\alpha|\le q$ of \eqref{eq:M}, then $|\sqrt{\Delta(x)}-\sqrt{\Delta_q}|\le R^{q+1}\sqrt{\Var f(x)}$, so $\Delta$ can be computed to any accuracy whenever $R<1$.
+\end{remark}
+\begin{remark}[Even rules]
+If $c_1=0$, for example $g(z)=z^2$ with a zero prior mean, then $A=0$ and $\Delta(x)\le R^4s^2$. Non-injective does not mean a large gain.
+\end{remark}
+
+\begin{proposition}[Sums of independent GPs]\label{prop:sum}
+Let $m=2$ and $f=h_1+h_2$. Then
+\[
+\Delta(x)=(w_1-w_2)^\top\big(K_1^{-1}+K_2^{-1}\big)^{-1}(w_1-w_2).
+\]
+Now let $f=\varphi(h_1+h_2)$ with $\varphi$ Borel and injective, put $\tau^2=\sigma_1^2+\sigma_2^2$, and let $R_H^2$ and $R_F^2$ be the fractions of the variance of $h_1(x)+h_2(x)$ explained by $H$ and by $F$. With $c_q$ the Hermite coefficients of $z\mapsto\varphi(m_1(x)+m_2(x)+\tau z)$,
+\[
+\Delta(x)=\sum_{q\ge1}c_q^2\big(R_H^{2q}-R_F^{2q}\big)\ \ge\ c_1^2\big(R_H^2-R_F^2\big).
+\]
+\end{proposition}
+\begin{proof}
+Let $z=h_1+h_2$ and $u=(K_1+K_2)^{-1}(K_1w_1+K_2w_2)$, the kriging weights of $z$ given $z(X)$. The explained variances of $z(x)$ are $\sum_jw_j^\top K_jw_j$ and $u^\top(K_1+K_2)u$. Because $u$ solves the normal equations of $\min_v\sum_j(w_j-v)^\top K_j(w_j-v)$, the difference is the minimum value $\sum_j(w_j-u)^\top K_j(w_j-u)$. With $d=w_1-w_2$, $w_1-u=(K_1+K_2)^{-1}K_2d$ and $w_2-u=-(K_1+K_2)^{-1}K_1d$. Write $S=K_1+K_2$ and $P=K_1S^{-1}K_2$. Then $P=K_1-K_1S^{-1}K_1$ is symmetric, so $P=K_2S^{-1}K_1$ and $P=(K_1^{-1}+K_2^{-1})^{-1}$. The minimum is
+\[
+d^\top\big(K_2S^{-1}K_1S^{-1}K_2+K_1S^{-1}K_2S^{-1}K_1\big)d=d^\top P\,S^{-1}(K_2+K_1)\,d=d^\top Pd .
+\]
+For the second part, $\sigma(F)=\sigma(z(X))$ since $\varphi$ is Borel and injective (Lusin--Souslin). Given either data set, $z(x)$ is Gaussian with a data-independent variance, so the argument of Theorem~\ref{thm:series} applies to both posteriors with $r=R_H$ and $r=R_F$. Subtract, and note $R_H\ge R_F$.
+\end{proof}
+This is the quantitative form of our earlier ``if and only if $w_1=w_2$''.
+
+\section{Pass/fail gates}
+Let $f=\prod_{j=1}^m\1\{h_j\le a_j\}$, the rule used in the constraint experiments. Let $\BvN(a,b;r)$ be the standard bivariate normal distribution function with correlation $r$, $z_j=(a_j-m_j(x))/\sigma_j$ and $p=\Prob(f(x)=1)=\prod_j\Phi(z_j)$.
+
+\begin{proposition}[Gates]\label{prop:gate}
+\begin{enumerate}
+\item[(a)] For every $n$, $\ \Var(M_H)=\prod_j\BvN(z_j,z_j;R_j^2)-p^2$.
+\item[(b)] Let $n=1$, let $\rho_j$ be the prior correlation of $h_j(x_1)$ and $h_j(x)$, $z_{1j}=(a_j-m_j(x_1))/\sqrt{k_j(x_1,x_1)}$ and $p_1=\prod_j\Phi(z_{1j})$. Then
+\[
+\Delta(x)=\prod_j\BvN(z_j,z_j;\rho_j^2)-p^2-\frac{\big(\prod_j\BvN(z_{1j},z_j;\rho_j)-p_1p\big)^2}{p_1(1-p_1)} .
+\]
+For one check that passes half the time, $\Delta(x)=\dfrac{\arcsin\rho^2}{2\pi}-\dfrac{(\arcsin\rho)^2}{\pi^2}$.
+\item[(c)] Let $n=1$, $m=1$, $p_1=p$ and let $\rho$ be the correlation. As $\rho\to0$ with $p$ fixed,
+\[
+\frac{\Var(M_H)}{\Var(M_F)}\longrightarrow\frac{p(1-p)}{\phi(\Phi^{-1}(p))^2},
+\]
+which is $\pi/2$ at $p=\frac12$ and behaves like $1/(2p\log(1/p))$ as $p\to0$.
+\item[(d)] In the setting of (c), fix $\rho\in(0,1)$ and let $p\to0$. With $b=-\Phi^{-1}(p)$,
+\[
+\frac{\Var(M_H)}{\Var(M_F)}\ \sim\ C_\rho\,b\,\exp\!\Big(\frac{b^2(1-\rho)^3}{2(1+\rho)(1+\rho^2)}\Big),\qquad
+C_\rho=\frac{\sqrt{2\pi}\,(1+\rho^2)^{3/2}(1-\rho^2)^{1/2}}{(1+\rho)^4}.
+\]
+So the ratio grows like $p^{-(1-\rho)^3/((1+\rho)(1+\rho^2))}$ up to logarithmic factors.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Let $\tilde h(x)$ be a copy of $h(x)$, conditionally independent of it given $H$ with the same conditional law. Then $\E M_H^2=\Prob(h(x)\text{ and }\tilde h(x)\text{ both pass})$, and $h_j(x),\tilde h_j(x)$ are jointly normal with correlation $R_j^2$, independently over $j$.
+
+(b) Here $R_j^2=\rho_j^2$. $F$ is one bit with $\Prob(F=1)=p_1$, so $\Var(M_F)=\Cov(f(x),F)^2/\Var(F)$, and $\Prob(f(x)=F=1)=\prod_j\BvN(z_{1j},z_j;\rho_j)$. Use Proposition~\ref{prop:id}. For the special case, $\BvN(0,0;r)=\frac14+\frac{\arcsin r}{2\pi}$.
+
+(c) By Theorem~\ref{thm:series} with $c_1=-\phi(z)$, $\Var(M_H)=\phi(z)^2\rho^2+O(\rho^4)$. Since $\BvN(z,z;\rho)=p^2+\phi(z)^2\rho+O(\rho^2)$, (b) gives $\Var(M_F)=\phi(z)^4\rho^2/(p(1-p))+O(\rho^3)$. As $p\to0$, $\phi(z)\sim|z|p$ and $z^2\sim2\log(1/p)$.
+
+(d) For $r\in(0,1)$ substitute $u=-b-u'/b$ and $v=-b-v'/b$ in the bivariate density. The exponent becomes $-\frac{b^2}{1+r}-\frac{u'+v'}{1+r}-\frac{u'^2-2ru'v'+v'^2}{2b^2(1-r^2)}$. The last term is nonpositive and tends to $0$, so dominated convergence gives
+\[
+\BvN(-b,-b;r)\sim\frac{(1+r)^2}{2\pi\sqrt{1-r^2}\,b^2}\,e^{-b^2/(1+r)} .
+\]
+Also $p\sim\phi(b)/b$, so $p^2$ is of smaller exponential order than $\BvN(-b,-b;r)$ for every $r>0$. Hence $\Var(M_H)\sim\BvN(-b,-b;\rho^2)$ and $\Var(M_F)\sim\BvN(-b,-b;\rho)^2/p$. In the ratio the coefficient of $b^2$ in the exponent is
+\[
+\frac2{1+\rho}-\frac1{1+\rho^2}-\frac12=\frac{(1-\rho)^3}{2(1+\rho)(1+\rho^2)},
+\]
+the power of $b$ is $-2-1+4=1$, and collecting constants gives $C_\rho$. Finally $e^{-b^2/2}=p^{1+o(1)}$.
+\end{proof}
+
+\paragraph{What this does and does not say.} Rarity raises the \emph{relative} value of seeing $h$ (Table~\ref{tab:rare}). The \emph{absolute} gain in squared error still goes to zero as $p\to0$, because $\Var f(x)=p(1-p)$ does. The growth is also slow for well-correlated points. The leading-order formula in (d) is only accurate at extreme rarity: at $p\approx0.0013$ it is $0.78$ times the exact ratio for $\rho=0.5$ and $0.55$ times for $\rho=0.8$. Use (b) for numbers and (d) for the trend.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}\toprule
+pass rate $p$ & $\rho\to0$ & $\rho=0.3$ & $\rho=0.5$ & $\rho=0.8$\\\midrule
+50\% & 1.57 & 1.52 & 1.45 & 1.27\\
+20\% & 2.04 & 1.70 & 1.54 & 1.30\\
+5\% & 4.47 & 2.38 & 1.84 & 1.40\\
+1\% & 13.9 & 3.86 & 2.34 & 1.52\\
+0.2\% & 49.7 & 6.49 & 2.97 & 1.64\\\bottomrule
+\end{tabular}
+\caption{Variance explained by Composite divided by variance explained by BlackBox-Induced, one check and one observation (Proposition~\ref{prop:gate}).}\label{tab:rare}
+\end{table}
+
+\section{When the model of $h$ is wrong}
+Now let Composite predict with $\hat M=\hat M(H)$, computed from a wrong or fitted model of $h$, and let the comparator predict with any $D=D(F)$: BlackBox-Induced with its own wrong model, or a GP fitted directly to $f$. Expectations are under the true law of $h$, and $M_H,M_F$ are the true posterior means.
+
+\begin{proposition}[Information minus modeling error]\label{prop:err}
+If $\hat M$ and $D$ are square integrable,
+\[
+\underbrace{\E(f(x)-D)^2-\E(f(x)-\hat M)^2}_{\text{net gain of Composite}}
+=\underbrace{\Delta(x)}_{\text{information}}+\underbrace{\E(D-M_F)^2}_{\text{comparator's error}}-\underbrace{\E(\hat M-M_H)^2}_{\text{Composite's error}} .
+\]
+\end{proposition}
+\begin{proof}
+$f(x)-M_H$ is orthogonal in $L^2$ to every square-integrable function of $H$, so $\E(f(x)-\hat M)^2=\E\Var(f(x)\mid H)+\E(\hat M-M_H)^2$. The same holds for $F$. Subtract.
+\end{proof}
+This covers fitted hyperparameters, since $\hat M$ may depend on $H$ in any way, and it holds for any joint law of $h$, not only a GP. It explains three regimes: a substantial gain when $\Delta$ dominates, none when $\Delta$ is near zero and the errors match, and a loss when Composite's error is the largest term.
+
+For one gate $\1\{h\le a\}$, Composite's error is explicit. If it assumes prior mean $\hat m$, weights $\hat w$ and posterior variance $\hat v>0$, and the truth is $m,w,v>0$, then $M_H=\Phi(U)$ and $\hat M=\Phi(\hat U)$, where
+\[
+U=\frac{a-m(x)-w^\top(H-m(X))}{\sqrt v},\qquad \hat U=\frac{a-\hat m(x)-\hat w^\top(H-\hat m(X))}{\sqrt{\hat v}}
+\]
+are jointly Gaussian. Each term of $\E(\hat M-M_H)^2=\E\Phi(U)^2-2\E\Phi(U)\Phi(\hat U)+\E\Phi(\hat U)^2$ then follows from
+\[
+\E\Phi(U_1)\Phi(U_2)=\BvN\!\Big(\tfrac{\E U_1}{\sqrt{1+\Var U_1}},\tfrac{\E U_2}{\sqrt{1+\Var U_2}};\tfrac{\Cov(U_1,U_2)}{\sqrt{(1+\Var U_1)(1+\Var U_2)}}\Big),
+\]
+because the left side is $\Prob(\varepsilon_1\le U_1,\varepsilon_2\le U_2)$ for independent standard normals $\varepsilon_1,\varepsilon_2$.
+
+\begin{proposition}[Composite can lose under a shared wrong model]\label{prop:loss}
+Let $n=1$ and $f=h_1+h_2$ with independent, zero-mean, unit-variance GPs whose true correlations between $x_1$ and $x$ are both $\rho$. Suppose both methods assume correlations $\rho+\delta$ and $\rho-\delta$, with $\delta\neq0$ and both in $(-1,1)$. Then BlackBox-Induced has no modeling error, and Composite's expected squared error is larger by exactly $2\delta^2$.
+\end{proposition}
+\begin{proof}
+The true kriging weights agree, so $\Delta(x)=0$ by Proposition~\ref{prop:sum}. BlackBox-Induced assumes $\Cov(f(x),f(x_1))=2\rho$ and $\Var f(x_1)=2$, so it predicts $\rho f(x_1)=M_F=M_H$. Composite predicts $(\rho+\delta)h_1(x_1)+(\rho-\delta)h_2(x_1)$, and $\E(\delta h_1(x_1)-\delta h_2(x_1))^2=2\delta^2$. Apply Proposition~\ref{prop:err}.
+\end{proof}
+With a correct shared model Composite never loses on average (Proposition~\ref{prop:id}). With a wrong one it can, because it relies on parts of the model that BlackBox-Induced averages out.
+
+\section{From prediction to one decision}
+\begin{proposition}[Recommending a point]\label{prop:dec}
+Let $\mathcal C$ be a finite candidate set. Let $x_H,x_F,\hat x$ maximize $M_H(\cdot)$, $M_F(\cdot)$ and $\hat M(\cdot)$ over $\mathcal C$, chosen measurably from $H$, $F$ and $H$, and let $e(x)=\E(\hat M(x)-M_H(x))^2$. Then
+\[
+0\le\E f(x_H)-\E f(x_F)\le\Big(\sum_{x\in\mathcal C}\Delta(x)\Big)^{1/2},\qquad
+\E f(x_H)-\E f(\hat x)\le2\Big(\sum_{x\in\mathcal C}e(x)\Big)^{1/2}.
+\]
+The first difference is zero if and only if $x_F$ almost surely also maximizes $M_H$.
+\end{proposition}
+\begin{proof}
+Since $x_F$ is $H$-measurable, $\E f(x_F)=\E M_H(x_F)$, so the first difference is $\E[M_H(x_H)-M_H(x_F)]\ge0$, with equality exactly when $x_F$ is almost surely a maximizer of $M_H$. Also $\E M_H(x_F)=\E M_F(x_F)=\E\max_xM_F(x)$. So the difference equals $\E[\max_xM_H-\max_xM_F]\le\E\max_x|M_H-M_F|\le(\sum_x\E(M_H-M_F)^2)^{1/2}$. For the last claim, $M_H(x_H)-M_H(\hat x)\le[M_H(x_H)-\hat M(x_H)]+[\hat M(\hat x)-M_H(\hat x)]\le2\max_x|\hat M-M_H|$.
+\end{proof}
+This is where better prediction can fail to matter: if seeing $h$ never changes which candidate looks best, the decision gains nothing however large $\Delta$ is.
+
+\section{Numerical checks}
+\texttt{three\_arm/quant\_gain.py} compares each formula with a simulation or direct calculation that does not use it. All of them agree. The output is in \texttt{note/quantify\_checks.txt}. The design in the checks with $n=3$ is $X=(-0.8,0.3,1.5)$ with a squared-exponential kernel of lengthscale 1.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{quantify_fig.pdf}
+\caption{\textbf{Left:} the gain for one gate and one observation, as a share of $\Var f(x)$. It vanishes far from the data and at the data, and peaks at just under 10\%. \textbf{Middle:} the ratio in Table~\ref{tab:rare}. \textbf{Right:} net gain when Composite assumes the wrong lengthscale (gate with $p=0.2$, $n=3$, $x=0.8$).}\label{fig:q}
+\end{figure}
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}\toprule
+gate, $n=3$ & $R^2$ & lower bound & simulated $\Delta$ & upper bound\\\midrule
+$p=0.5$, $x=2.6$ & 0.362 & 0.0027 & 0.0234 & 0.0729\\
+$p=0.5$, $x=3.5$ & 0.0245 & 0.00128 & 0.00185 & 0.00255\\
+$p=0.5$, $x=4.2$ & 0.0009 & $6.8\times10^{-5}$ & $7.3\times10^{-5}$ & $7.8\times10^{-5}$\\
+$p=0.5$, $x=0.8$ & 0.962 & 0 & 0.0525 & 0.241\\\bottomrule
+\end{tabular}
+\caption{Theorem~\ref{thm:two} is tight when $R^2$ is small and loose near the data. The upper bound shown is the smaller of those in Theorems~\ref{thm:series} and~\ref{thm:two}.}\label{tab:two}
+\end{table}
+
+In the wrong-lengthscale example the information gain is $0.037$. Overestimating the lengthscale threefold costs $0.018$, about half of it. Underestimating it by a factor of $3.3$ costs $0.089$, so Composite then loses to a correctly specified BlackBox-Induced by $0.052$. Against a BlackBox-Induced with the same wrong lengthscale it stays ahead at every value tried. In the decision check (four candidates, $p=0.2$) Composite's recommendation passes $42.9\%$ of the time against $38.8\%$. The bound allows a difference of up to $32.6$ points, so Proposition~\ref{prop:dec} is loose there.
+
+\section{What is not covered}\label{sec:limits}
+\begin{itemize}
+\item \textbf{Sequential runs.} Everything is for a fixed design and at most one decision. In a full run the two methods choose different designs, and nothing here bounds regret or evaluations saved.
+\item \textbf{Many observations near $x$.} The lower bound in Theorem~\ref{thm:two} is vacuous there. The closed form with $F$ in Proposition~\ref{prop:gate}(b)--(d) is for one observation.
+\item \textbf{Noise and correlated intermediates.} The formulas assume noiseless data and independent components.
+\item \textbf{Benchmarks.} No prediction from this note has been tested against the benchmark results yet. The growth of the ratio with rarity points the same way as the constraint experiments, but that is not a test.
+\item \textbf{Novelty.} The ingredients (total variance, Hermite expansions, orthant probabilities) are standard. No systematic literature review has been done.
+\end{itemize}
+\end{document}
