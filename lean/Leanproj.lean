@@ -25,3 +25,10 @@ import Leanproj.Vector3
 import Leanproj.Vector4
 import Leanproj.Vector5
 import Leanproj.Vector6
+import Leanproj.Vector7
+import Leanproj.Vector8
+import Leanproj.Hermite1
+import Leanproj.Hermite2
+import Leanproj.Hermite3
+import Leanproj.Vector9
+import Leanproj.Vector10
