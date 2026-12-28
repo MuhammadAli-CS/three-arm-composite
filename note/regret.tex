@@ -1,0 +1,178 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in,top=0.75in,bottom=0.75in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,enumitem,titlesec,xcolor}
+\usepackage[colorlinks=true,urlcolor=blue!50!black,linkcolor=blue!50!black]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\E}{\mathbb E}\newcommand{\R}{\mathbb R}\newcommand{\1}{\mathbf 1}\newcommand{\Prob}{\mathbb P}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\step}[1]{\textbf{#1}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\setlength{\emergencystretch}{2em}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\setlist{itemsep=2pt,topsep=2pt}
+\begin{document}
+\begin{center}{\Large Can seeing $h$ be proved to lower regret?}\\[3pt]
+\small Working note, 28 December 2026. Proofs checked by hand and numerically, not in Lean.\end{center}
+
+\textbf{The question.} We maximize $f(x)=g(h(x))$ with $g$ known. \emph{Composite} sees $h(x_i)$ at every evaluated point. A \emph{score-only} method sees only $f(x_i)$; it may use any model and any acquisition rule, so BlackBox-Induced and standard BO are both score-only. \emph{Simple regret} is the best value among the candidates minus the best value found. Everything here is noiseless and assumes that the GP prior is correct.
+
+\textbf{What cannot be true.} ``EI with $h$ always has lower regret than EI without $h$'' is false over several evaluations: the paper has a four-point counterexample. So a true theorem must fix the number of evaluations left, or let each side plan optimally, or compare on a specific problem.
+
+\textbf{What this note proves.}
+\begin{enumerate}
+\item \textbf{Exactly when seeing $h$ can lower regret} (Theorem~\ref{t:iff}). With one evaluation left, it can if and only if $g$ hides something \emph{below its maximum}, or the GP mixes in directions that the score does not show. This is nearly the condition of the posterior equivalence theorem, with one real difference: a flat top does not count.
+\item \textbf{The gap can be exponential in the dimension} (Theorem~\ref{t:sep}). There is a GP problem with a pass/fail score where Composite has zero regret after $d+1$ evaluations and every score-only method needs exponentially many.
+\item \textbf{The prediction gain $\Delta(x)$ is a regret} (Theorem~\ref{t:delta}). It is twice the regret reduction in a one-shot choice, added up over all reference values.
+\end{enumerate}
+
+\section{When can seeing $h$ lower regret?}
+
+\textbf{Example first.} Let $g(z)=\min(z,c)$: more is better up to $c$, then flat. Two values above $c$ give the same score, so the score hides information and the two posteriors differ. But a score of $c$ means that we already have the best possible value. Whenever regret is still positive, every score so far is below $c$ and shows $h$ exactly. So the posteriors differ and the regret does not. Now let $g(z)=\max(z,0)$, flat at the \emph{bottom}. A score of $0$ hides how far below zero we are, and that matters for where to look next.
+
+\textbf{Setup.} We have evaluated $x_1,\dots,x_n$. Write $H_i=h(x_i)\in\R^m$, $F_i=g(H_i)$ and $t^*=\max_iF_i$. One evaluation is left, and there are two new candidates:
+\begin{itemize}
+\item $x$, related to the data: $h(x)=c+\sum_iW_iH_i+\epsilon$ with $\epsilon\sim N(0,V)$ independent of $H$ and $V\succ0$;
+\item $x_0$, unrelated to the data: $h(x_0)\sim N(m_0,V)$, independent of everything else.
+\end{itemize}
+As in the paper, $\operatorname{Cov}(H)\succ0$, and $[W_1\cdots W_n]$ has rank $m$ after deleting any one block. For $m=1$ this says that at least two weights are nonzero. We assume $\E|f|<\infty$ at all points.
+
+\begin{theorem}\label{t:iff}
+Let $g:\R^m\to\R$ be continuously differentiable and not constant. The following are equivalent.
+\begin{enumerate}[label=(\roman*)]
+\item For every $m_0$, some score-only method has the same expected regret as Composite with EI.
+\item There are $a\ne0$, numbers $\lambda_i$ and a monotone $\varphi$, strictly monotone wherever it is below its supremum, with
+\[ g(z)=\varphi(a^\top z)\quad\text{and}\quad W_i^\top a=\lambda_ia\ \text{ for all }i. \]
+\end{enumerate}
+If (ii) fails, there is an $m_0$ for which Composite with EI has strictly smaller expected regret than \emph{every} score-only method. For $m=1$, (ii) says that $g$ is injective on $\{z:g(z)<\sup g\}$.
+\end{theorem}
+
+\textbf{Reading it.} For one measurement, $z$, $z^3$, $e^z$ and $\min(z,c)$ never gain. Hitting a target, $-(z-c)^2$, can gain, and so can $\max(z,0)$. When minimizing, replace ``supremum'' by ``infimum''.
+
+\textbf{Pass/fail and other jumps.} Step 4 below uses only that $g$ takes one value $t<\operatorname{ess\,sup}g$ on an open set, not that $g$ is smooth. So for $m=1$ the strict gain also holds for a pass/fail gate and for any rule that gives all failures one common score below some passing scores.
+
+\subsection*{Proof}
+
+\step{Step 1. Regret with one evaluation left.} \emph{Goal: reduce regret to one random variable.} For a mean $\mu\in\R^m$ and a level $y$, let
+\[ \Lambda(\mu,y)=\E\big(g(\mu+\epsilon)-y\big)^+ . \]
+Given $H$, the expected improvement at $x$ is $I(H)=\Lambda(\mu(H),t^*)$ with $\mu(H)=c+\sum_iW_iH_i$. At $x_0$ it is $L=\Lambda(m_0,t^*)$ for both methods, because $x_0$ is unrelated to the data. Re-evaluating an old point improves nothing. The best candidate value is the same for both methods, so lower expected regret means larger expected improvement:
+\[ \text{Composite with EI: }\ \E\big[\max(I,L)\,\big|\,F\big],\qquad \text{best score-only method: }\ \max\big(\E[I\mid F],\,L\big). \]
+The second formula holds because a score-only method must choose before knowing more than $F$. The first is never smaller, and it is strictly larger exactly when $I-L$ takes both signs with positive probability given $F$.
+
+\step{Step 2. If $I$ is not determined by $F$, there is a strict gain.} Suppose that $I$ is not a function of $F$. Then for a set of $F$ with positive probability, $I$ given $F$ takes values both near some $\alpha$ and near some $\beta>\alpha$. The function $\Lambda(\cdot,t^*)$ is continuous and takes values near $\alpha$ and near $\beta$. So it takes values strictly between them on an open set of $m_0$, which contains a rational point. There are countably many rational points, so one fixed $m_0$ works for a set of $F$ of positive probability. For it, $I-L$ takes both signs, and Step 1 gives a strict gain. So (i) holds only if $I$ is a function of $F$.
+
+\step{Step 3. (ii) implies (i).} If $t^*=\sup g$, both methods have zero expected improvement. Otherwise every $\varphi(a^\top H_i)$ is below the supremum, where $\varphi$ is injective, so $F$ determines every $a^\top H_i$. It then determines $a^\top\mu(H)=a^\top c+\sum_i\lambda_ia^\top H_i$, and with it $I$. So $I$ is a function of $F$, and there is no gain.
+
+It remains to show that (ii) holds if $I$ is a function of $F$.
+
+\step{Step 4. Hidden values force a periodicity.} \emph{Goal: turn ``same score, same $I$'' into a property of $g$.} Take $a,b\in\R^m$ with the same score $g(a)=g(b)=t<\sup g$. Suppose that either $\nabla g\ne0$ at both, or both lie in the interior of the set $\{g=t\}$. Fix a block $i$, and let the other blocks be points $R$ with $g(R_j)\le t$; these contain an open set. We claim
+\[ I(a,R)=I(b,R). \]
+The equality $I=J(F)$ holds for almost every $H$. Small neighborhoods of $a$ and $b$ produce the same scores near $t$: with positive density if $\nabla g\ne0$, and the single score $t$ if $g$ is flat there. So arbitrarily close to $(a,R)$ and $(b,R)$ there are data sets with equal scores at which $I=J(F)$ holds. Since $I$ is continuous near them, the claim follows. (In the flat case $t^*=t$ throughout, so this needs no continuity of $g$.)
+
+Here $t^*=t$, so $\Lambda(\mu,t)=\Lambda(\mu+\delta,t)$ with $\delta=W_i(b-a)$. By the rank condition the other blocks move $\mu$ over an open set. $\Lambda(\cdot,t)$ is real analytic, as a Gaussian average, so the equality holds for all $\mu$. A Gaussian average determines the averaged function (a Laplace transform is unique), so
+\begin{equation}\label{per}
+G_t:=(g-t)^+\quad\text{satisfies}\quad G_t(z+\delta)=G_t(z)\ \text{ for almost every }z,\qquad \delta=W_i(b-a).
+\end{equation}
+If $g$ is continuous, this holds for every $z$. The vectors $\delta$ with this property form a closed subgroup $\Gamma_t$ of $\R^m$. For $t<u$ we have $G_u=(G_t-(u-t))^+$, so $\Gamma_t\subseteq\Gamma_u$.
+
+\step{Step 5. One measurement.} Let $m=1$ and let $W_1=w\ne0$. Suppose that $g$ is not injective below its supremum: $g(a)=g(b)=t<\sup g$ with $a<b$.
+\begin{itemize}
+\item \emph{$g$ is constant on $[a,b]$.} Any two points inside can be used in \eqref{per}, so $\Gamma_t$ contains arbitrarily small numbers. Being closed, it is all of $\R$. So $G_t$ is constant, and it is $0$ on $[a,b]$. Then $g\le t$ everywhere, which contradicts $t<\sup g$.
+\item \emph{$g$ is not constant on $[a,b]$.} Say it exceeds $t$ there, with maximum $M$ at $q$. (If it only goes below $t$, use the minimum in the same way.) For $u\in(t,M)$ let $a_u$ be the last point before $q$ with $g=u$, and $b_u$ the first one after. The gap $b_u-a_u$ strictly decreases in $u$. By Sard's theorem almost every $u$ has $g'\ne0$ at both points. Fix one such $u'$. By \eqref{per}, $\Gamma_{u'}$ contains $w(b_u-a_u)$ for almost every $u<u'$. These are uncountably many numbers, and a closed subgroup of $\R$ other than $\R$ is countable. So $\Gamma_{u'}=\R$ and $G_{u'}$ is constant. It is $0$ at $a_{u'}$, so $g\le u'$ everywhere, but $u'<M\le\sup g$. Contradiction.
+\end{itemize}
+So $g$ is injective on $\{g<\sup g\}$. A continuous function with this property is monotone: if $\{g<\sup g\}$ had two pieces, or one piece with two finite ends, $g$ would approach its supremum from two sides and repeat values.
+
+\step{Step 6. Several measurements.} Let $z$ and $z'$ be points with nonzero gradients $p=\nabla g(z)$ and $p'=\nabla g(z')$, and let $g(z)=t<g(z')$. Near $z$ the level set $\{g=t\}$ is a smooth surface with tangent space $p^\perp$. Let $b$ move along a curve in it that starts at $z$. By \eqref{per} with $a=z$, $\Gamma_t$ contains the whole curve $W_i(b-z)$. A closed subgroup that contains a curve through $0$ contains the line in the curve's direction at $0$. So $G_t$ does not change along $W_iv$ for any $v\perp p$. Near $z'$, $G_t=g-t$, so $p'^\top W_iv=0$ for all $v\perp p$. That is,
+\begin{equation}\label{dir}
+W_i^\top p'=\lambda_i\,p\quad\text{for some number }\lambda_i,\ \text{for every }i .
+\end{equation}
+By the rank condition, $W_i^\top p'\neq0$ for at least one $i$. So \eqref{dir} fixes the direction of $p$ from $p'$ alone: \emph{all} points with nonzero gradient and score below $g(z')$ have parallel gradients. Points $z'$ with nonzero gradient exist with scores arbitrarily close to $\sup g$ (follow a line segment toward higher scores; $g$ cannot rise with zero slope). So every nonzero gradient of $g$ is parallel to one vector $a$. Hence $g(z)=\varphi(a^\top z)$, and \eqref{dir} gives $W_i^\top a=\lambda_ia$, after rescaling the $\lambda_i$.
+
+Finally, the numbers $a^\top H_i$ and the weights $\lambda_i$ form a problem with one measurement. At least two $\lambda_i$ are nonzero by the rank condition. Step 5 applied to $\varphi$ finishes the proof.\hfill$\square$
+
+\subsection*{Whole runs: the direction that holds for any number of evaluations}
+Let $g$ be injective on $\{g<\sup g\}$, or let $g=\varphi(a^\top z)$ with $\varphi$ as in (ii) and a separable covariance $k(x,x')B$. \emph{Then for every method that sees $h$, and any number of evaluations, there is a score-only method whose expected regret is at most as large at every step.}
+
+\emph{Proof.} Until a score reaches $\sup g$, the scores show every $H_i$ (first case) or every $a^\top H_i$ (second case). In the first case the score-only method copies the other method. In the second, $h$ is $a^\top h$ times a fixed vector plus a remainder independent of $a^\top h$, and $f$ does not depend on the remainder. The score-only method draws its own copy of the remainder and then imitates the other method, with the same joint law of scores and choices. Once a score reaches $\sup g$, regret is zero.\hfill$\square$
+
+\subsection*{Numerical check}
+\textbf{The exact setting of Theorem~\ref{t:iff}}, with $m=1$, $n=2$, weights $0.48$ and $0.41$, prior mean $0.3$ and $c=0.8$. The gap is the largest one over $m_0$.
+\begin{center}\small\begin{tabular}{lcccccc}\toprule
+$g(z)$ & $z^3$ & $e^z$ & $\min(z,c)$ & $\max(z,0)$ & $\1\{z\ge c\}$ & $-(z-c)^2$\\\midrule
+prediction gain $\Delta(x)$ & 0 & 0 & 0.006 & 0.006 & 0.018 & 0.102\\
+regret gap & 0 & 0 & \textbf{0} & 0.006 & 0.017 & 0.008\\\bottomrule
+\end{tabular}\end{center}
+$\min(z,c)$ behaves as predicted: a prediction gain and no regret gap. The sizes of $\Delta$ and of the gap are not in the same order. For $f=h_1+h_2$ the gap is $0$ with equal kernels, and positive but tiny ($10^{-5}$) with lengthscales $0.5$ and $1.5$.
+
+\textbf{An ordinary problem, with no added candidate.} Squared-exponential kernel with lengthscale $0.2$ on 41 points of $[0,1]$, zero prior mean, $g(z)=-(z-c)^2$, random designs, one evaluation left, 1500 runs. The method without $h$ is the best possible score-only method.
+\begin{center}\small\begin{tabular}{lcccccccc}\toprule
+& \multicolumn{4}{c}{$c=0$} & \multicolumn{4}{c}{$c=0.7$}\\\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+points seen $n$ & 2 & 3 & 4 & 6 & 2 & 3 & 4 & 6\\\midrule
+regret with $h$ & .145 & .076 & .040 & .012 & .204 & .120 & .065 & .015\\
+regret without $h$ & .161 & .094 & .055 & .020 & .220 & .137 & .079 & .023\\
+gap (s.e.\ $\le.001$) & .017 & .018 & .015 & .007 & .017 & .017 & .013 & .007\\\bottomrule
+\end{tabular}\end{center}
+Here one more evaluation with $h$ leaves 7\% to 38\% less regret. The added candidate $x_0$ is a device for the proof; the gap also shows up without it.
+
+\section{How large can the gap be?}
+
+\textbf{The problem.} Let $u\sim N(0,I_d)$ and $h(x)=u^\top x$ for $x$ on the unit sphere in $\R^d$. This is a GP with the linear kernel $x^\top x'$. An experiment passes if $h$ is large enough: $g(z)=\1\{z\ge\tau\sqrt d\}$ with $0<\tau<1$. The largest value of $h$ is $|u|\approx\sqrt d$, so a passing $x$ exists with probability near 1, but only a small cap of the sphere passes.
+
+\begin{theorem}\label{t:sep}
+Let the first $d$ evaluations be any linearly independent points.
+\begin{enumerate}[label=(\alph*)]
+\item Composite with EI has regret $0$ after $d+1$ evaluations, with probability one.
+\item Every score-only method has, after $n$ evaluations,
+\[ \E[\text{regret}]\ \ge\ 1-r^{d/2}-\tfrac n2e^{-\tau^2d/2},\qquad r=\tau^2e^{1-\tau^2}<1 . \]
+So its expected regret stays above $\frac12$ until $n$ is of order $e^{\tau^2d/2}$, once $d$ is large.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\step{(a)} The $d$ values $u^\top x_i$ determine $u$. Composite then knows $f$ everywhere. If some $x$ passes and none has been found, exactly the passing points have positive EI, so EI evaluates one of them.
+
+\step{(b) Step 1.} Until the first pass, every score is $0$. So the method learns nothing except that it has failed, and it follows a fixed list of points $\xi_1,\xi_2,\dots$ (given its random numbers). It passes within $n$ evaluations only if one of the first $n$ points on that list passes.
+
+\step{Step 2.} For a fixed point, $u^\top\xi\sim N(0,1)$, so it passes with probability $\Prob(N(0,1)\ge\tau\sqrt d)\le\frac12e^{-\tau^2d/2}$. By the union bound, the probability of a pass within $n$ evaluations is at most $\frac n2e^{-\tau^2d/2}$.
+
+\step{Step 3.} A passing point exists unless $|u|^2<\tau^2d$. The Chernoff bound for $|u|^2\sim\chi^2_d$ gives this probability at most $r^{d/2}$. Regret is $1$ when a passing point exists and none was found.
+\end{proof}
+
+With $\tau=\frac12$ and exact tail probabilities, the expected regret of every score-only method is at least $\frac12$ up to $n=39$ evaluations for $d=20$, $638$ for $d=40$ and $129{,}128$ for $d=80$. Composite needs $21$, $41$ and $81$.
+
+\textbf{How the gap depends on $g$.} The same $h$ with other scores:
+\begin{center}\small\begin{tabular}{lll}\toprule
+score & Composite & score-only\\\midrule
+strictly increasing $g$ & zero regret after $d+1$ & the same\\
+$g(z)=z^2$ & zero regret after $d+1$ & zero regret after $2d$ is possible\\
+pass/fail & zero regret after $d+1$ & exponentially many in $d$\\\bottomrule
+\end{tabular}\end{center}
+For $z^2$: evaluating the basis vectors $e_j$ gives every $|u_j|$, and evaluating $(e_1+e_j)/\sqrt2$ gives the sign of $u_1u_j$. So $2d-1$ evaluations give $u$ up to sign, which is enough. Being non-injective is therefore not what makes the gap large. Here it is large because almost every score is the same.
+
+\textbf{This does not need a jump.} With the smooth score $\max(z-\tau\sqrt d,0)^2$, Step 1 is unchanged, and part (b) holds for the probability of having found no positive score.
+
+\section{The prediction gain as a regret}
+
+After the data we make one choice: use the new design $x$, or keep a reference design with known value $c$. Let $R(c)$ be the reduction in expected regret of this choice from seeing $h$. As in the paper, $\hat f_H=\E[f(x)\mid H]$, $\hat f_F=\E[f(x)\mid F]$ and $\Delta(x)=\E(\hat f_H-\hat f_F)^2$.
+
+\begin{theorem}\label{t:delta}
+If $\E f(x)^2<\infty$, then $R(c)\ge0$ for every $c$, and
+\[ \int_{-\infty}^\infty R(c)\,dc=\tfrac12\Delta(x). \]
+So $\Delta(x)>0$ if and only if there is a reference value for which seeing $h$ strictly lowers regret.
+\end{theorem}
+\begin{proof}
+The best choice given $H$ has expected value $\E\max(\hat f_H,c)$, and likewise for $F$. So $R(c)=\E(\hat f_H-c)^+-\E(\hat f_F-c)^+$. It is nonnegative by Jensen's inequality, since $\hat f_F=\E[\hat f_H\mid F]$. For a number $y$ and $K>0$, $\int_{-K}^\infty(y-c)^+dc=\frac12\big((y+K)^+\big)^2$. Take $y=\hat f_H$ and $y=\hat f_F$, average and subtract. As $K\to\infty$ the cut-off at $y<-K$ costs at most $\E[y^2;\,y<-K]\to0$, and the means are equal, so the difference tends to $\frac12\E\hat f_H^2-\frac12\E\hat f_F^2=\frac12\Delta(x)$. For the last sentence, $R$ is continuous and nonnegative, so its integral is positive exactly when $R$ is positive somewhere.
+\end{proof}
+Check: for $g(z)=-(z-0.8)^2$, one observation, correlation $0.7$ and prior mean $0$, both sides equal $0.02233$. The largest reduction is $0.0137$, at $c=-0.93$.
+
+\section{How strong is this?}
+\textbf{Theorem~\ref{t:iff} is the one worth having.} It answers for regret the question that the paper answers for posteriors, for every score-only method at once, and it finds a case where the two answers differ. \emph{Weak points:} it covers one remaining evaluation; ``can lower'' means that some extra candidate $x_0$ exists, not that every problem gains; and it says nothing about the size. That information helps an optimal last decision is classical (Blackwell). The new part is the exact condition on $g$ and the GP.
+
+\textbf{Theorem~\ref{t:sep} is correct but easy.} It is a needle-in-a-haystack argument. Exponential lower bounds of this kind are known for bandits with a ReLU score on the sphere (Dong, Yang and Ma, 2021; see also Rajaraman et al., 2024, on ridge bandits). It extends the paper's spherical-cap example from hitting times to regret, with a true GP prior. The problem is built to be hard, so it shows what is possible, not what is typical.
+
+\textbf{Theorem~\ref{t:delta} is a remark.} Writing squared error as a mixture of threshold decisions is known (Ehm, Gneiting, Jordan and Kr\"uger, 2016). It is useful because it says what $\Delta$ means for a decision.
+
+\textbf{Still not proved:} a regret rate for Composite; any statement that Composite with EI beats a score-only method over several evaluations (false in general); a lower bound on the gap for a given smooth $g$; noise; a wrong or fitted prior.
+
+\textbf{Literature.} A short search found no earlier version of Theorem~\ref{t:iff}. The closest regret paper that observes intermediate outputs (Li and Scarlett, arXiv 2211.05430) assumes them throughout and has no theorem comparing with and without them. This was a few searches, not a full review.
+
+{\small\textbf{References.} D.~Blackwell, Equivalent comparisons of experiments, 1953. K.~Dong, J.~Yang, T.~Ma, Provable model-based nonlinear bandit and reinforcement learning, arXiv 2102.04168. W.~Ehm, T.~Gneiting, A.~Jordan, F.~Kr\"uger, Of quantiles and expectiles, arXiv 1503.08195. N.~Rajaraman et al., Statistical complexity and optimal algorithms for nonlinear ridge bandits, Annals of Statistics 52(6), 2024. Checks: \texttt{three\_arm/regret\_checks.py}.}
+\end{document}
