@@ -56,7 +56,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. When does retaining those responses improve prediction and Bayesian optimization, beyond knowing $g$? For Gaussian process priors and noiseless observations we characterize when they change nothing: for regular $g$ and nondegenerate designs, the posterior of $f$ is the same with and without them exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. When the posteriors differ, we show how much expected squared error the responses remove, and derive the leading coefficient of this gain close to a measured point. Experiments with exact posteriors confirm both results; in single-objective optimization, retaining the responses adds nothing where the theory says so and up to two decades of regret elsewhere, but a larger predictive gain does not reliably mean a larger optimization gain. On two-objective problems the same pattern is much weaker.
+Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. When does retaining those responses improve prediction and Bayesian optimization, beyond knowing $g$? For Gaussian process priors and noiseless observations we characterize when they change nothing: for regular $g$ and nondegenerate designs, the posterior of $f$ is the same with and without them exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. When the posteriors differ, we show how much expected squared error the responses remove, and derive the leading coefficient of this gain close to a measured point. With one evaluation left, we show exactly when seeing the responses can lower expected regret below that of every method that sees only the objective. In experiments, checks with exact posteriors confirm the theory, and in single-objective optimization retaining the responses adds nothing where the theory says so and often helps elsewhere, though much less with two objectives, and a larger predictive gain does not reliably mean a larger optimization gain.
 \end{abstract}
 
 \section{Introduction}
@@ -73,7 +73,7 @@ Composite can also differ from a GP on $f$ for two separate reasons. It has \emp
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=0pt]
 \item \textbf{Posterior equivalence.} Necessary and sufficient conditions, for any number of responses, under which intermediate observations leave the posterior of the objective unchanged (Section~\ref{sec:theory}).
 \item \textbf{Uncertainty reduction.} The expected variance the observations remove, when the reduction holds for every data set and not only on average, and its leading term close to a measured point (Sections~\ref{sec:quant} and~\ref{sec:local}).
-\item \textbf{Optimization.} Experiments that check the theory and measure what it does and does not say about BO, with one and with two objectives (Sections~\ref{sec:exp} and~\ref{sec:mo}).
+\item \textbf{Optimization.} An exact condition for when seeing $h$ can lower regret with one evaluation left (Section~\ref{sec:regret}), and experiments that measure what the theory does and does not say about BO, with one and with two objectives (Sections~\ref{sec:exp} and~\ref{sec:mo}).
 \end{itemize}
 
 \section{Problem Setting and Comparisons}
@@ -202,25 +202,47 @@ If the prior mean sits at the center, $m_h=c$, both candidates are pulled toward
 
 \textbf{Beyond this setting.} The rate depends on having one observation. With two or more, the data also inform the slope of $h$ at $x_1$, and for smooth $g$ the gain grows to order $\varepsilon^2$, the same order as Composite's remaining error, unless $g$ and the GP satisfy a condition like that of Theorem~\ref{thm:vec} (Theorem~\ref{thm:smooth}). For a pass/fail rule the gain is larger still, of order $\varepsilon$, and never less than $29\%$ of the error that remains without $h$ (Theorem~\ref{thm:gateN}).
 
+\section{When Can They Lower Regret?}
+\label{sec:regret}
+
+Better predictions need not mean better decisions. We maximize $f$ and compare Composite with \emph{every} method that sees only the objective, whatever its model and acquisition rule. This includes BlackBox-Induced and standard BO.
+
+Over several evaluations no general statement ``expected improvement (EI) with $h$ beats EI without $h$'' can hold, even with the true prior: EI that sees $h$ can take a small sure gain too early and end worse (Proposition~\ref{prop:hurt}). We therefore study the last evaluation. After $x_1,\dots,x_n$, two new candidates remain. One is the $x$ of~\eqref{eq:condvec}, which the data inform. The other, $x_0$, is unrelated to them, with $h(x_0)\sim N(m_0,V)$. Regret is the best value among all these points minus the best value found.
+
+\begin{theorem}[Regret at the last evaluation]\label{thm:regret}
+Let $g:\R^m\to\R$ be continuously differentiable and not constant, let $\E|f|<\infty$ at all points, and assume~\eqref{eq:W}. The following are equivalent.
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=0pt]
+\item For every $m_0$, some method that sees only the objective has the same expected regret as Composite with EI.
+\item $g(z)=\varphi(a^\top z)$ and $W_i^\top a=\lambda_ia$ for all $i$, for some $a\ne0$, numbers $\lambda_i$ and a monotone $\varphi$ that is strictly monotone wherever it is below its supremum.
+\end{enumerate}
+If (ii) fails, there is an $m_0$ for which Composite with EI has strictly smaller expected regret than every method that sees only the objective.
+\end{theorem}
+
+This is almost the condition of Theorem~\ref{thm:vec}, with one difference: \emph{a flat top does not count}. Consider $g(z)=\min(z,c)$, or a smoothed version of it, where more is better up to $c$. An objective of $c$ hides $h$, so the posteriors differ. But it also means that the best possible value has been found. As long as regret is positive, every objective reveals $h$. In contrast, $\max(z,0)$, again smoothed, is flat at the bottom, and an objective of $0$ hides how far below zero $h$ was, which matters for where to look next. Hitting a target, $-(z-c)^2$, can gain as well. (When minimizing, replace the supremum by the infimum.)
+
+\textbf{What it does not say.} The theorem covers one remaining evaluation and assumes the true prior and noiseless data. ``Can'' refers to some $x_0$, not to every problem, and nothing is said about the size. In one direction it extends to whole runs: if $g$ is injective below its supremum, seeing $h$ never helps, for any number of evaluations (Proposition~\ref{prop:horizon}). The size varies widely. For a target objective on a one-dimensional GP, with no added $x_0$, one more evaluation with $h$ leaves $7$ to $38\%$ less expected regret than the best possible choice without it (Table~\ref{tab:regret}). In a constructed pass/fail problem the number of evaluations needed differs exponentially in the dimension (Proposition~\ref{prop:expgap}).
+
 \section{Experiments}
 \label{sec:exp}
 
 \subsection{Checking the Theory}
 
-These checks use one response, a squared-exponential GP with fixed parameters shared by both models, and no sampling: for polynomial $g$ the BlackBox-Induced posterior is a finite mixture, which we compute exactly.
+These checks use one response, a squared-exponential GP with fixed parameters shared by both models, and no sampling: for the rules used here the BlackBox-Induced posterior is a finite mixture, which we compute exactly. Appendix~\ref{app:checks} has independent checks with other rules.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.97\textwidth]{figs/theory_checks.pdf}
-\caption{Checks with exact posteriors. \textbf{A:} mean Kolmogorov distance between the Composite and BlackBox-Induced posteriors of $f(x)$ over 300 random designs, prior mean $0$ (bars: one standard error). \textbf{B:} gain against distance to the measured point. Solid lines: Theorem~\ref{thm:local}. Dashed: the $\varepsilon^2$ limit of Theorem~\ref{thm:smooth} with a second observation. \textbf{C:} gain for $(z-c)^2$, scaled as in Theorem~\ref{thm:local}, against the displacement of the prior mean from the center.}
+\caption{Checks with exact posteriors. \textbf{A:} mean Kolmogorov distance between the Composite and BlackBox-Induced posteriors of $f(x)$ over 300 random designs, prior mean $0$ (bars: one standard error). \textbf{B:} variance gap $\Var(f(x)\mid F)-\Var(f(x)\mid H)$ for $g(z)=e^{-z^2/2}$ with one observation, for the two values $h(x_1)=\pm u$ behind each objective, and the bounds of Proposition~\ref{prop:range}. \textbf{C:} gain against distance to the measured point, in lengthscales. Solid lines: Theorem~\ref{thm:local}. Dashed: the $\varepsilon^2$ limit of Theorem~\ref{thm:smooth} with a second observation. \textbf{D:} gain for $(z-c)^2$, scaled as in Theorem~\ref{thm:local}, against the displacement of the prior mean from the center.}
 \label{fig:checks}
 \end{figure*}
 
 \textbf{Posterior equivalence} (Figure~\ref{fig:checks}A). For the injective $z^3$ the posteriors agree for every $n$. For the centered $z^2$ they agree at $n=1$ and differ from $n=2$ on, with a distance that grows from $0.087\pm0.007$ to $0.217\pm0.011$ at $n=4$. For the shifted square and for $z^3-3z$ they differ already at $n=1$.
 
-\textbf{Local expansion} (Figure~\ref{fig:checks}B). With one observation the measured gain falls with slope $4.00$ in $\log\varepsilon$ for both $(z-\frac12)^2$ and $z^3-z$. For the square it is within $0.1\%$ of the predicted limit at $\varepsilon=0.02$, $3\%$ below it at $\varepsilon\approx0.14$, and only $23\%$ of it at one lengthscale, so the expansion is strictly local. A second observation one lengthscale away changes the slope to $1.99$.
+\textbf{Variance gap} (Figure~\ref{fig:checks}B). For $g(z)=e^{-z^2/2}$, prior mean $0.7$ and one observation, observing $h$ raises the variance for some objectives if $h(x_1)>0$ and for others if $h(x_1)<0$, but never on average, as~\eqref{eq:id} requires. The gap stays within the bounds of Proposition~\ref{prop:range} and comes close to them, reaching $78\%$ of the upper and $97\%$ of the lower one. With three observations it is negative for $9\%$ of 2000 random data sets.
 
-\textbf{Symmetry} (Figure~\ref{fig:checks}C). The gain is zero when the prior mean is at the center of the square, peaks when it is displaced by about one prior standard deviation, and has nearly vanished at three. The formula fits at $\varepsilon=0.1$. At $\varepsilon=0.5$ the shape survives but the peak is about a fifth lower.
+\textbf{Local expansion} (Figure~\ref{fig:checks}C). With one observation the measured gain falls with slope $4.00$ in $\log\varepsilon$ for both $(z-\frac12)^2$ and $z^3-z$. For the square it is within $0.1\%$ of the predicted limit at $\varepsilon=0.02$, $3\%$ below it at $\varepsilon\approx0.14$, and only $23\%$ of it at one lengthscale, so the expansion is strictly local. A second observation one lengthscale away changes the slope to $1.99$.
+
+\textbf{Symmetry} (Figure~\ref{fig:checks}D). The gain is zero when the prior mean is at the center of the square, peaks when it is displaced by about one prior standard deviation, and has nearly vanished at three. The formula fits at $\varepsilon=0.1$. At $\varepsilon=0.5$ the shape survives but the peak is about a fifth lower.
 
 \subsection{Single-Objective Optimization}
 \label{sec:bo}
@@ -232,7 +254,7 @@ These checks use one response, a squared-exponential GP with fixed parameters sh
 \label{fig:regret}
 \end{figure*}
 
-\textbf{All three models} (Figure~\ref{fig:regret}, top). We minimize GP draws with 10 seeds in the separable settings and 20 in the others, and report paired differences in final $\log_{10}$ regret. Where Corollary~\ref{cor:sep} applies, Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Any advantage over standard BO is then due to the prior. With hyperparameters fitted on both sides it is zero for $g=z_1+z_2$ and $+1.46\pm0.38$ decades for $\exp(z_1+z_2)$. Where the theory predicts a difference we usually find one: $+0.59\pm0.22$ decades for the plain sum when the lengthscales differ by a factor of $2$, but an inconclusive $+0.17\pm0.31$ at a factor of $4$, and $+2.02\pm0.47$ for a steep soft constraint with noisy observations.
+\textbf{All three models} (Figure~\ref{fig:regret}, top). We minimize GP draws with 10 seeds in the separable settings and 20 in the others, and report paired differences in final $\log_{10}$ regret. Where Corollary~\ref{cor:sep} applies, Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Any advantage over standard BO is then due to the prior. With hyperparameters fitted on both sides it is zero for $g=z_1+z_2$ and $+1.46\pm0.38$ decades for $\exp(z_1+z_2)$. Where the theory predicts a difference we usually find one: $+0.59\pm0.22$ decades for the plain sum when the lengthscales differ by a factor of $2$, but an inconclusive $+0.17\pm0.31$ at a factor of $4$, and $+2.02\pm0.47$ for a steep soft constraint. That last setting has noisy observations, which our theorems do not cover.
 
 \textbf{Varying the transformation} (Figure~\ref{fig:regret}, bottom). We compared fitted Composite with BlackBox-GP on 17 transformations of Mat\'ern draws in six dimensions (4 draws, 5 initial designs each, 40 evaluations; Table~\ref{tab:maps}). For five injective ones the mean gain in final $\log_{10}$ regret is between $-0.05$ and $+0.15$. For squares centered at $0$ to $3$ it is between $+2.4$ and $+2.9$. We cannot credit this to access to $h$ alone. BlackBox-Induced was not run here, so the gain is not split. It also follows how flat $g$ is at its minimum more closely than how much $g$ hides: the square centered at $3$ is almost one-to-one under the prior and still gains $2.4$, while $\cos4z$, which hides the most, gains nothing ($-0.01\pm0.42$).
 
@@ -259,7 +281,7 @@ Dryer, affine & 0.800 & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
 
 \subsection{Do Predictive Gains Accompany Optimization Gains?}
 
-There is no guarantee. Even with the true prior, expected improvement that sees $h$ can end worse than expected improvement that does not, because it takes a small sure gain too early (Proposition~\ref{prop:hurt}). We compared the average of $\Delta(x)/\Var f(x)$ at 15 random design points with the measured information gain on 18 benchmark configurations. Both are zero on the three controls. The rank correlation is $0.50$ (95\% bootstrap interval $0.00$ to $0.80$), but only $0.15$ without the controls. The coating target shows why: its average predictive gain is just $0.006$, yet $h$ helps, because what matters is prediction near the optimum. So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
+There is no guarantee (Section~\ref{sec:regret}). We compared the average of $\Delta(x)/\Var f(x)$ at 15 random design points with the measured information gain on 18 benchmark configurations. Both are zero on the three controls. The rank correlation is $0.50$ (95\% bootstrap interval $0.00$ to $0.80$), but only $0.15$ without the controls. The coating target shows why: its average predictive gain is just $0.006$, yet $h$ helps, because what matters is prediction near the optimum. So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
 
 \section{Multiobjective Extension}
 \label{sec:mo}
@@ -301,9 +323,9 @@ The pattern persists in direction but is much weaker (Figure~\ref{fig:hvmain}, T
 \section{Discussion and Conclusion}
 \label{sec:discussion}
 
-Three findings should be kept apart. \textbf{Posterior differences:} intermediate observations change the posterior unless $g$ is constant or reveals, one-to-one, a single linear combination that the GP predicts from its own past. \textbf{Expected uncertainty reduction:} when they do, the squared error falls on average by the spread of Composite's predictions over the responses that fit the same objectives, though not for every data set. \textbf{Optimization improvement:} this is empirical. Where the posteriors agree, access to $h$ is worth nothing. Where they differ, it often helped in our experiments, but its size did not follow $\Delta$, and some of Composite's advantage over standard BO comes from the prior.
+Three findings should be kept apart. \textbf{Posterior differences:} intermediate observations change the posterior unless $g$ is constant or reveals, one-to-one, a single linear combination that the GP predicts from its own past. \textbf{Expected uncertainty reduction:} when they do, the squared error falls on average by the spread of Composite's predictions over the responses that fit the same objectives, though not for every data set. \textbf{Optimization improvement:} where the posteriors agree, access to $h$ is worth nothing. Where they differ, it can lower regret at the last evaluation, unless the only information lost is at the optimum. Over whole runs this is empirical: it often helped in our experiments, but its size did not follow $\Delta$, and some of Composite's advantage over standard BO comes from the prior.
 
-\textbf{Limits.} Symmetry can remove the gain in the mean, or with one observation all of it, for a $g$ that is far from injective. The equivalence results depend on the covariance, and one GP per response is not a neutral choice: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth. We prove nothing about regret. The synthetic comparisons rest on few function draws and finite budgets, and the scientific problems are simulators.
+\textbf{Limits.} Symmetry can remove the gain in the mean, or with one observation all of it, for a $g$ that is far from injective. The equivalence results depend on the covariance, and one GP per response is not a neutral choice: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth. Our regret result covers the last evaluation only and gives no size. The synthetic comparisons rest on few function draws and finite budgets, and the scientific problems are simulators.
 
 \textbf{Conclusion.} The question is not whether the objective discards information, but whether it discards information that matters. Intermediate observations are valuable when the distinctions they reveal matter for predicting unexplored designs.
 
@@ -1413,6 +1435,137 @@ There are a GP $h=(h_1,h_2)$ on four points, the rule $g(y)=y_1$, and one common
 Observing $h$ makes a small sure gain visible, EI takes it, and the evaluation that would have revealed more is postponed. A method that plans both evaluations could ignore $h$, so for optimal planning more information never hurts. The failure is due to greediness, as in adaptive influence maximization \citep{chen2022adaptive}. With $f(B)\sim N(0.39,0.02^2)$ and $\kappa=0.99$ the simulated expected final values are $0.85$ without $h$ and $0.78$ with $h$.
 
 
+\section{Regret with one evaluation left}
+\label{app:regret}
+
+We maximize $f$. A \emph{score-only} method chooses its queries from past inputs, past objectives and random numbers independent of $h$. It may use any model and any acquisition rule. We write $t^*=\max_iF_i$ for the best objective so far, and assume $\E|f|<\infty$ at all points.
+
+\subsection{Proof of Theorem~\ref{thm:regret}}
+
+\begin{proof}
+\emph{Step 1. Reduce regret to one random variable.} For a mean $\mu\in\R^m$ and a level $y$, let $\Lambda(\mu,y)=\E\big(g(\mu+\epsilon)-y\big)^+$. By~\eqref{eq:condvec}, the expected improvement at $x$ given $H$ is
+\[
+I(H)=\Lambda(\mu(H),t^*),\qquad \mu(H)=c+\sum_iW_iH_i .
+\]
+At $x_0$ it is $L=\Lambda(m_0,t^*)$ for both methods, because $x_0$ is unrelated to the data. Evaluating an old point again improves nothing. The best value among the candidates is the same for all methods, so lower expected regret means larger expected improvement. Given $F$, this is
+\[
+\E\big[\max(I,L)\mid F\big]\ \text{ for Composite with EI},\qquad \max\big(\E[I\mid F],L\big)\ \text{ for the best score-only method},
+\]
+since a score-only method must choose knowing no more than $F$. The first is never smaller, and it is strictly larger exactly when $I-L$ takes both signs with positive probability given $F$.
+
+\emph{Step 2. If $I$ is not a function of $F$, there is a strict gain.} Then for a set of $F$ of positive probability, $I$ given $F$ takes values near some $\alpha$ and near some $\beta>\alpha$, each with positive probability. As $\Lambda(\cdot,t^*)$ is continuous and takes values near both, it takes values strictly between them on an open set of $m_0$, which contains a rational point. There are countably many rational points, so one fixed $m_0$ works for a set of $F$ of positive probability. For it, $I-L$ takes both signs, and Step 1 gives a strict gain over every score-only method. So (i) can hold only if $I$ is a function of $F$.
+
+\emph{Step 3. (ii) implies (i).} If $t^*=\sup g$, both expected improvements are zero. Otherwise every $\varphi(a^\top H_i)$ lies below the supremum, where $\varphi$ is injective, so $F$ determines every $a^\top H_i$. It then determines $a^\top\mu(H)=a^\top c+\sum_i\lambda_ia^\top H_i$ and with it $I$. So $I$ is a function of $F$ and there is no gain, whatever $m_0$ is.
+
+It remains to show that (ii) holds if $I$ is a function of $F$, say $I=J(F)$ almost surely.
+
+\emph{Step 4. Hidden values force a periodicity.} Let $u,u'\in\R^m$ have the same objective $g(u)=g(u')=t<\sup g$. Suppose that either $\nabla g\ne0$ at both, or both lie in the interior of $\{g=t\}$. Fix $i$, and let the other blocks be points $R=(R_j)$ with $g(R_j)\le t$; these contain an open set. We claim that $I$ is the same for $H_i=u$ and $H_i=u'$ with the same $R$. The equality $I=J(F)$ holds for almost every $H$. Small neighborhoods of $u$ and of $u'$ produce the same objectives near $t$: with a positive density if $\nabla g\ne0$, and the single value $t$ if $g$ is flat there. So arbitrarily close to $(u,R)$ and $(u',R)$ there are data sets with equal objectives at which $I=J(F)$ holds. As $I$ is continuous there, the claim follows.
+
+Here $t^*=t$, so $\Lambda(\mu,t)=\Lambda(\mu+d,t)$ with $d=W_i(u'-u)$, for all $\mu$ that the blocks $R$ can produce. By~\eqref{eq:W} these fill an open set. $\Lambda(\cdot,t)$ is a Gaussian average and hence real-analytic, so the equality holds for every $\mu$. A Gaussian average determines the averaged function (Step 2 of the proof of Theorem~\ref{thm:vec}), so
+\begin{equation}\label{eq:regper}
+G_t:=(g-t)^+\ \text{ satisfies }\ G_t(z+d)=G_t(z)\ \text{ for every }z,\qquad d=W_i(u'-u).
+\end{equation}
+The vectors $d$ with this property form a closed subgroup $\Gamma_t$ of $\R^m$. For $t<v$, $G_v=(G_t-(v-t))^+$, so $\Gamma_t\subseteq\Gamma_v$.
+
+\emph{Step 5. One response.} Let $m=1$ and $w=W_i\ne0$ for some $i$. Suppose $g$ is not injective below its supremum: $g(u)=g(u')=t<\sup g$ with $u<u'$.
+\begin{itemize}
+\item \emph{$g$ is constant on $[u,u']$.} Any two interior points can be used in~\eqref{eq:regper}, so $\Gamma_t$ contains arbitrarily small numbers and, being closed, is $\R$. Then $G_t$ is constant. It is $0$ on $[u,u']$, so $g\le t$ everywhere, a contradiction.
+\item \emph{$g$ is not constant on $[u,u']$.} Say it exceeds $t$ there, with maximum $M$ at $q$. For $v\in(t,M)$ let $u_v$ be the last point before $q$ with $g=v$ and $u'_v$ the first one after. The gap $u'_v-u_v$ is strictly decreasing in $v$. By Sard's theorem, $g'\ne0$ at both points for almost every $v$. Fix one $v_0\in(t,M)$. By~\eqref{eq:regper}, $\Gamma_{v_0}$ contains $w(u'_v-u_v)$ for almost every $v\in(t,v_0)$. These are uncountably many numbers, and a closed subgroup of $\R$ other than $\R$ is countable. So $\Gamma_{v_0}=\R$ and $G_{v_0}$ is constant. It is $0$ at $u_{v_0}$, so $g\le v_0<M$ everywhere, a contradiction. If $g$ only falls below $t$ on $[u,u']$, use its minimum in the same way: $G_{v_0}$ is then constant for some $v_0<t$, and $0$ where $g=v_0$, so $g\le v_0<t$, a contradiction.
+\end{itemize}
+So $g$ is injective on $\{g<\sup g\}$. A continuous function with this property is monotone: if this open set had two pieces, or one piece with two finite ends, $g$ would approach its supremum at two ends and repeat values.
+
+\emph{Step 6. Several responses.} Let $z,z'$ be points with nonzero gradients $p=\nabla g(z)$ and $p'=\nabla g(z')$ and with $t:=g(z)<g(z')$. Near $z$ the level set $\{g=t\}$ is a smooth surface with tangent space $p^\perp$. Let $b$ move along a curve in it that starts at $z$. By~\eqref{eq:regper}, $\Gamma_t$ contains the curve $W_i(b-z)$. A closed subgroup that contains a curve through $0$ contains the whole line in the direction of the curve at $0$. So $G_t$ is constant along $W_iv$ for every $v\perp p$. Near $z'$, $G_t=g-t$, so $p'^\top W_iv=0$ for all $v\perp p$, that is,
+\begin{equation}\label{eq:regdir}
+W_i^\top p'=\lambda_i\,p\quad\text{for some number }\lambda_i,\ \text{for every }i .
+\end{equation}
+By~\eqref{eq:W}, $W_i^\top p'\ne0$ for some $i$, so $p'$ alone fixes the direction of $p$: all points with a nonzero gradient and an objective below $g(z')$ have parallel gradients. Such $z'$ exist with objectives arbitrarily close to $\sup g$, because along a segment toward higher objectives $g$ cannot rise with zero slope throughout. A point with a nonzero gradient is never a maximum, so all nonzero gradients of $g$ are parallel to one vector $a$. Hence $g(z)=\varphi(a^\top z)$, and~\eqref{eq:regdir} gives $W_i^\top a=\lambda_ia$ after rescaling the $\lambda_i$.
+
+The numbers $a^\top H_i$ with weights $\lambda_i$ now form a problem with one response, and by~\eqref{eq:W} at least two $\lambda_i$ are nonzero. Step 5 applied to $\varphi$ finishes the proof.
+\end{proof}
+
+\textbf{Pass/fail rules.} In the flat case Step 4 uses only that $g$ takes one value $t$ below its essential supremum on an open set, not that $g$ is smooth. So for $m=1$ the strict gain also holds for a pass/fail rule, and for any rule that gives all failures one common objective below that of some passing outcomes.
+
+\subsection{Whole runs: the direction that always holds}
+
+\begin{proposition}[No gain at any horizon]\label{prop:horizon}
+Let $g$ be injective on $\{g<\sup g\}$, or let $g(z)=\varphi(a^\top z)$ with $\varphi$ as in Theorem~\ref{thm:regret}(ii) and let the covariance be separable, $k(x,x')B$ with $B\succ0$. Then for every method that sees $h$, and any number of evaluations, there is a score-only method whose expected regret is at most as large at every step.
+\end{proposition}
+\begin{proof}
+Until an objective reaches $\sup g$, the objectives reveal every $H_i$ (first case) or every $a^\top H_i$ (second case). In the first case the score-only method copies the other method. In the second, $h$ is $a^\top h$ times a fixed vector, plus its mean and a remainder that is independent of $a^\top h$, and $f$ does not depend on the remainder. The score-only method draws its own copy of the remainder and imitates the other method, with the same joint law of objectives and choices. Once an objective reaches $\sup g$, regret is zero.
+\end{proof}
+
+There is no converse for EI over several evaluations, by Proposition~\ref{prop:hurt}.
+
+\subsection{How large the gap can be}
+
+The next example is built to be hard for score-only methods. It shows what is possible, not what is typical. Exponential lower bounds of this kind are known for bandits with a rectified-linear objective on the sphere \citep{dong2021provable}.
+
+\begin{proposition}[Exponential gap]\label{prop:expgap}
+Let $u\sim N(0,I_d)$ and $h(x)=u^\top x$ on the unit sphere of $\R^d$, a GP with a linear kernel, and let $g(z)=\1\{z\ge\tau\sqrt d\}$ with $0<\tau<1$. Let the first $d$ evaluations be linearly independent.
+\begin{enumerate}[label=(\alph*)]
+\item Composite with EI has regret $0$ after $d+1$ evaluations, almost surely.
+\item After $n$ evaluations every score-only method has
+\[
+\E[\text{regret}]\ \ge\ 1-r^{d/2}-\tfrac n2e^{-\tau^2d/2},\qquad r=\tau^2e^{1-\tau^2}<1 .
+\]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) The $d$ values $u^\top x_i$ determine $u$, so Composite knows $f$ everywhere. If some $x$ passes and none has been found, exactly the passing points have positive EI.
+
+(b) Until the first pass every objective is $0$, so the method follows a list of points that depends only on its random numbers (Proposition~\ref{prop:rare}(i)). Each point passes with probability $\Prob(N(0,1)\ge\tau\sqrt d)\le\frac12e^{-\tau^2d/2}$, so a pass within $n$ evaluations has probability at most $\frac n2e^{-\tau^2d/2}$. A passing point exists unless $|u|^2<\tau^2d$, which by the Chernoff bound for $\chi^2_d$ has probability at most $r^{d/2}$. The regret is $1$ if a passing point exists and none was found.
+\end{proof}
+
+With $\tau=\frac12$ and exact tail probabilities, the expected regret of every score-only method is at least $\frac12$ up to $n=39$ evaluations for $d=20$ and $n=638$ for $d=40$, while Composite needs $21$ and $41$. Noninjectivity alone does not make the gap large. For $g(z)=z^2$ and the same $h$, the $2d-1$ points $e_j$ and $(e_1+e_j)/\sqrt2$ reveal $u$ up to its sign, which is enough.
+
+\subsection{The prediction gain as a regret}
+
+\begin{proposition}[Prediction gain and one-shot regret]\label{prop:deltaregret}
+After the data, choose between the design $x$ and a reference design of known value $\kappa$. Let $R(\kappa)$ be the reduction in expected regret from seeing $h$. If $\E f(x)^2<\infty$, then $R(\kappa)\ge0$ for every $\kappa$ and
+\[
+\int_{-\infty}^\infty R(\kappa)\,d\kappa=\tfrac12\Delta(x).
+\]
+\end{proposition}
+\begin{proof}
+The best choice given $H$ has expected value $\E\max(\hat f_H,\kappa)$, and likewise for $F$, so $R(\kappa)=\E(\hat f_H-\kappa)^+-\E(\hat f_F-\kappa)^+$. It is nonnegative by Jensen's inequality, since $\hat f_F=\E[\hat f_H\mid F]$. For $K>0$, $\int_{-K}^\infty(y-\kappa)^+d\kappa=\frac12\big((y+K)^+\big)^2$. Put $y=\hat f_H$ and $y=\hat f_F$, average and subtract. As $K\to\infty$, the cut-off at $y<-K$ contributes at most $\E[y^2;y<-K]\to0$, and the two means are equal, so the difference tends to $\frac12\E\hat f_H^2-\frac12\E\hat f_F^2=\frac12\Delta(x)$.
+\end{proof}
+So $\Delta(x)>0$ if and only if seeing $h$ strictly lowers the regret of this choice for some $\kappa$. Writing squared error as a mixture of threshold decisions is known \citep{ehm2016quantiles}.
+
+\subsection{Numerical checks}
+
+\textbf{The setting of Theorem~\ref{thm:regret}}, with $m=1$, two observations with weights $0.48$ and $0.41$, prior mean $0.3$ and $c=0.8$. The regret gap is the largest one over $m_0$.
+\begin{center}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+$g(z)$ & $z^3$ & $e^z$ & $\min(z,c)$ & $\max(z,0)$ & $\1\{z\ge c\}$ & $-(z-c)^2$\\
+\midrule
+Prediction gain $\Delta(x)$ & 0 & 0 & 0.006 & 0.006 & 0.018 & 0.102\\
+Regret gap & 0 & 0 & 0 & 0.006 & 0.017 & 0.008\\
+\bottomrule
+\end{tabular}
+\end{center}
+As predicted, $\min(z,c)$ has a prediction gain and no regret gap. The two rows are not in the same order. (The rules $\min$, $\max$ and pass/fail are not continuously differentiable. The numbers agree with the theorem's condition all the same.) For $f=h_1+h_2$ with independent GPs the gap is $0$ with equal kernels, and positive but tiny ($10^{-5}$) with lengthscales $0.5$ and $1.5$.
+
+\textbf{An ordinary problem without the extra candidate.} Table~\ref{tab:regret} uses the target objective $g(z)=-(z-c)^2$. The method without $h$ is the best possible score-only method, computed exactly from all sign patterns that fit the objectives.
+
+\begin{table}[!ht]
+\caption{Expected regret after one more evaluation, for a squared-exponential GP with lengthscale $0.2$ on 41 points of $[0,1]$, prior mean zero and random designs of size $n$. Averages over 1500 runs; the standard error of the difference is at most $0.001$.}
+\label{tab:regret}
+\centering\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+& \multicolumn{4}{c}{$c=0$} & \multicolumn{4}{c}{$c=0.7$}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+$n$ & 2 & 3 & 4 & 6 & 2 & 3 & 4 & 6\\
+\midrule
+With $h$ & 0.145 & 0.076 & 0.040 & 0.012 & 0.204 & 0.120 & 0.065 & 0.015\\
+Without $h$ & 0.161 & 0.094 & 0.055 & 0.020 & 0.220 & 0.137 & 0.079 & 0.023\\
+\midrule
+Less regret & 10\% & 19\% & 27\% & 38\% & 7\% & 12\% & 17\% & 32\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Pass/fail rules and constraints}
 \label{app:gates}
 
@@ -1439,7 +1592,7 @@ Suppose every history point passes. Then for every $x'$:
 (iii) if $h_1$ is a GP with $k_1(X,X)$ nonsingular, $\Cov(h_1(x'),H_1)\neq0$ and the posterior variance of $h_1(x')$ is positive, then $q_H(x')\ne q_F(x')$ with positive probability.
 \end{proposition}
 
-By (ii), the channel is open only where the model is unsure whether $x'$ passes. If the constraint is slack around the optimum, the channel closes where EI is largest; if it binds, the optimum sits where the channel stays open. This is a mechanism, not a theorem about regret, and S9 in Appendix~\ref{app:synth} tests it.
+By (ii), the channel is open only where the model is unsure whether $x'$ passes. If the constraint is slack around the optimum, the channel closes where EI is largest; if it binds, the optimum sits where the channel stays open. This is a mechanism, not a theorem about regret (Theorem~\ref{thm:regret} does not involve binding), and S9 in Appendix~\ref{app:synth} tests it.
 
 
 \subsection{Proof of Proposition~\ref{prop:rare}}
@@ -1536,7 +1689,7 @@ $b\ge0$. Take expectations and use independence.
 \label{app:related}
 \textbf{Composite and grey-box Bayesian optimization.} \citet{astudillo2019composite} model the intermediate $h$ with a multi-output GP and optimize the expected improvement of $g(h(x))$; \citet{uhrenholt2019target} do the same for the distance to a target vector. Function networks extend the idea to several nodes \citep{astudillo2021networks} and to partial evaluations \citep{buathong2024partial}. That observing $h$ can help is known: \citet{astudillo2019composite} give $g(y)=y^2$ as an example and note that, even for linear $g$, conditioning on $h$ generally differs from conditioning on $g(h)$. When it helps is less clear, and \citet{astudillo2022thinking} list the question of when composite structure beats standard BO as open. \citet{ye2026investigating} show that observing $h$ adds nothing if $g$ is bijective, or if $g$ is affine and the prior is separable. We give necessary and sufficient conditions for that part of the question, with the prior held fixed, and measure the size of the gain.
 
-\textbf{Regret bounds.} Regret bounds exist for methods that observe intermediate outputs, in noise-free cascades \citep{li2024cascaded}, nested grey-box functions \citep{xu2023nested}, hybrid models \citep{lu2023cuqb} and causal graphs \citep{sussex2023mcbo}. Some compare their rate with that of black-box BO: \citet{sussex2023mcbo} obtain a potentially exponential improvement in the number of nodes. These comparisons are between bounds for different models and algorithms. We instead fix the prior and the design and compare the two posteriors, which isolates what the measurements of $h$ contribute. We do not prove regret bounds.
+\textbf{Regret bounds.} Regret bounds exist for methods that observe intermediate outputs, in noise-free cascades \citep{li2024cascaded}, nested grey-box functions \citep{xu2023nested}, hybrid models \citep{lu2023cuqb} and causal graphs \citep{sussex2023mcbo}. Some compare their rate with that of black-box BO: \citet{sussex2023mcbo} obtain a potentially exponential improvement in the number of nodes. These comparisons are between bounds for different models and algorithms. We instead fix the prior and the design and compare the two posteriors, which isolates what the measurements of $h$ contribute. We do not prove regret rates; Theorem~\ref{thm:regret} compares expected regret at the last evaluation exactly.
 
 \textbf{Constraints and failures.} Constrained expected improvement multiplies expected improvement by the probability of feasibility \citep{schonlau1998constrained,gardner2014constraints,gelbart2014unknown}, and \citet{astudillo2019composite} show that it is the composite acquisition function for a gated objective. When only failure is reported, \citet{bachoc2020failures} condition a latent GP on the signs of the constraint, which is our BlackBox-Induced model for a pure pass/fail gate, and \citet{iwazaki2023failure} prove regret bounds. Neither quantifies what is lost by not seeing the constraint value.
 
@@ -1557,6 +1710,7 @@ Table~\ref{tab:lean} lists the coverage in Lean~4 with Mathlib. The checked stat
 \toprule
 Result & Status in Lean \\
 \midrule
+Theorem~\ref{thm:regret}, Propositions~\ref{prop:horizon}, \ref{prop:expgap}, \ref{prop:deltaregret} & Not checked. \\
 Theorem~\ref{thm:suff}, Corollary~\ref{cor:runs} & Checked. \\
 Theorem~\ref{thm:gauss} & Checked; (b) for every matrix $A$, every mean function and several query points. \\
 Theorem~\ref{thm:vec}, Corollary~\ref{cor:scalar} & Checked in both directions if at least two $W_i$ are invertible, taking~\eqref{eq:condvec} and a positive density for $H$ as given. For $m=1$ this is~\eqref{eq:W}. For $m\ge2$, \eqref{eq:W} is weaker, and the theorem in that generality is by hand. Lean also follows another proof than the printed one. It states the theorem for continuous $g$ that map null sets to null sets along lines, which covers both cases in the theorem by a standard fact that is not checked. The case $m=1$ is also checked from the joint Gaussian law (Theorem~\ref{thm:diff}). \\
@@ -1592,6 +1746,31 @@ Proposition~\ref{prop:bind}, Lemma~\ref{lem:cei} & (ii), the EI identity in (i) 
 \end{tabular}
 \end{table}
 
+
+\section{Further checks of the prediction results}
+\label{app:checks}
+
+These checks were written independently of those behind Figure~\ref{fig:checks}. They use a squared-exponential GP with lengthscale and variance $1$.
+
+\textbf{Posterior equivalence} (Figure~\ref{fig:chkeq}). BlackBox-Induced is computed by scanning values of $h$ and keeping those whose objective matches the observed one up to a small tolerance. It never inverts $g$, so the agreement for injective $g$ is not built in. The largest gap between the two distribution functions, averaged over 200 random data sets, is zero (below $3\times10^{-6}$) for $2z+1$ and $z^3$ with one to three observations. For $z^2$ it is zero for one observation, $0.067\pm0.009$ for two and $0.132\pm0.010$ for three.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/check_equivalence.pdf}
+\caption{The two posteriors for one data set with three observations. Top: median and 90\% band. Bottom: distribution function at $x=2.4$ (vertical line above). The data set was chosen so that its gap for $z^2$ ($0.12$) is close to the average.}
+\label{fig:chkeq}
+\end{figure}
+
+\textbf{Variance gap} (Figure~\ref{fig:chkvar}). This checks Proposition~\ref{prop:range}. For $\cos z$ the ranges have closed forms: with $v=\Var(h(x)\mid H)$ and $q=e^{-v}$, the gap lies between $-q(1-q)$ and $q(2-q)$ for every data set. These bounds always hold but are loose, and the gap never passes $21\%$ of the upper one. For $e^{-z^2/2}$ we use the exact ranges over the histories that explain $F$. With three observations and 2000 random data sets, the gap is negative for $9.1\%$ of them, is $0.0124\pm0.0002$ on average, and reaches $81\%$ of its upper bound, although its median, when positive, is only $18\%$ of the bound.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.92\linewidth]{figs/check_variance_gap.pdf}
+\caption{Variance gap $D(H)=\Var(f(x)\mid F)-\Var(f(x)\mid H)$ and the bounds of Proposition~\ref{prop:range}. \textbf{A:} $\cos z$, closed-form bounds, prior mean $0.5$. \textbf{B:} $e^{-z^2/2}$, one observation at distance $0.8$, prior mean $0.7$. \textbf{C:} the same rule with three observations and $x=2.4$.}
+\label{fig:chkvar}
+\end{figure}
+
+\textbf{Local gain.} For rules that are not polynomials we compared both sides of Theorem~\ref{thm:local}(a) at a fixed objective value. For $e^{-z^2/2}$ (prior mean $0.7$, $y=0.6$) the exact gain divided by its leading term is $0.98$ at $\varepsilon=0.1$, $0.93$ at $0.2$, $0.62$ at $0.5$ and $0.18$ at $1$. For $ze^{-z^2/2}$ (prior mean $0$, $y=0.4$) it is $0.97$, $0.87$, $0.45$ and $0.07$. The expansion is strictly local.
 
 \section{Further synthetic experiments}
 \label{app:synth}

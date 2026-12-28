@@ -8,9 +8,10 @@ possible histories, and conditional means of g(h(x)) are Gaussian moments.
 
 A  distance between the Composite and BlackBox-Induced posteriors of f(x)
    against the number of observations
-B  gain Delta(x) against the distance to the measured point, with the limits
+B  variance gap Var(f | F) - Var(f | H) for one data set, with its bounds
+C  gain Delta(x) against the distance to the measured point, with the limits
    from the local expansion
-C  leading coefficient of the gain for (z - c)^2 against |m - c|
+D  leading coefficient of the gain for (z - c)^2 against |m - c|
 """
 import itertools
 import json
@@ -133,9 +134,28 @@ def square_coefficient(d, nodes=20000):
     return float((q * 4 * z**2 * d**2 / np.cosh(z * d) ** 2).sum())
 
 
+def variance_gap(m=0.7, x=0.8, nodes=300):
+    """g(z) = exp(-z^2/2), one observation at 0: the gap for h(x1) > 0 and < 0, and the bounds."""
+    y = np.linspace(0.02, 0.995, nodes)
+    u = np.sqrt(-2 * np.log(y))
+    h = np.stack([u, -u])
+    p = norm.pdf(h - m)
+    p = p / p.sum(0)
+    rho = math.exp(-x * x / 2)
+    v = 1 - rho**2
+    mu = m + rho * (h - m)
+    M = np.exp(-mu**2 / (2 * (1 + v))) / math.sqrt(1 + v)
+    V = np.exp(-mu**2 / (1 + 2 * v)) / math.sqrt(1 + 2 * v) - M**2
+    without = (p * (V + M**2)).sum(0) - (p * M).sum(0) ** 2
+    w2 = np.ptp(V, axis=0)
+    D = without - V
+    return {"y": y.tolist(), "positive": D[0].tolist(), "negative": D[1].tolist(), "average": (p * D).sum(0).tolist(),
+            "lower": (-w2).tolist(), "upper": (np.ptp(M, axis=0) ** 2 / 4 + w2).tolist()}
+
+
 def main():
     rng = np.random.default_rng(0)
-    out = {"equivalence": {}, "rate": {}, "symmetry": {}}
+    out = {"equivalence": {}, "rate": {}, "symmetry": {}, "variance_gap": variance_gap()}
     for name in ("z^3", "z^2", "(z-1/2)^2", "z^3-3z"):
         out["equivalence"][name] = [equivalence(RULES[name], n, rng) for n in (1, 2, 3, 4)]
     eps = np.geomspace(0.02, 1, 9)
@@ -160,15 +180,23 @@ def figure(out):
                          "axes.spines.right": False, "axes.linewidth": 0.6, "lines.linewidth": 1.4,
                          "legend.frameon": False, "legend.fontsize": 6.3})
     blue, orange, green, grey = "#0072B2", "#D55E00", "#009E73", "#666666"
-    fig, ax = plt.subplots(1, 3, figsize=(6.75, 1.95))
+    fig, ax = plt.subplots(1, 4, figsize=(6.75, 1.75))
     a = ax[0]
     for name, c, mk, lab in (("(z-1/2)^2", orange, "s", "$(z-\\frac{1}{2})^2$"), ("z^3-3z", green, "^", "$z^3-3z$"),
                              ("z^2", blue, "o", "$z^2$"), ("z^3", grey, "D", "$z^3$")):
         v = np.array(out["equivalence"][name])
         a.errorbar([1, 2, 3, 4], v[:, 0], v[:, 1], color=c, marker=mk, ms=3.5, label=lab)
-    a.set(xticks=[1, 2, 3, 4], xlabel="observations $n$", ylabel="distance between posteriors", ylim=(-0.015, None))
-    a.legend(loc="center right", bbox_to_anchor=(1.02, 0.34))
+    a.set(xticks=[1, 2, 3, 4], xlabel="observations $n$", ylabel="distance between posteriors", ylim=(-0.015, 0.45))
+    a.legend(loc="upper left", bbox_to_anchor=(-0.02, 1.04), handlelength=1.3, labelspacing=0.25)
     a = ax[1]
+    q = out["variance_gap"]
+    a.fill_between(q["y"], q["lower"], q["upper"], color=grey, alpha=0.18, lw=0, label="bounds")
+    a.plot(q["y"], q["positive"], color=blue, label="$h(x_1)>0$")
+    a.plot(q["y"], q["negative"], color=orange, ls="--", label="$h(x_1)<0$")
+    a.axhline(0, color=grey, lw=0.5)
+    a.set(xlabel="observed objective", ylabel="variance gap", ylim=(-0.028, 0.055))
+    a.legend(loc="upper right", bbox_to_anchor=(1.04, 1.04), handlelength=1.6, labelspacing=0.25)
+    a = ax[2]
     e = np.array(out["eps"])
     for name, c, mk, lab in (("(z-1/2)^2, two", orange, "s", "$(z-\\frac{1}{2})^2$, $n=2$"),
                              ("z^3-z", green, "^", "$z^3-z$, $n=1$"), ("(z-1/2)^2", blue, "o", "$(z-\\frac{1}{2})^2$, $n=1$")):
@@ -176,18 +204,19 @@ def figure(out):
         a.loglog(e, r["gain"], color=c, marker=mk, ms=3.5, lw=0, label=lab)
         lead = r["coefficient"] * e**4 / 4 if "coefficient" in r else r["gain"][0] * (e / e[0]) ** 2
         a.loglog(e, lead, color=c, lw=1, ls="-" if "coefficient" in r else "--")
-    a.set(xlabel="distance $\\varepsilon$ (lengthscales)", ylabel="gain $\\Delta(x)$")
-    a.legend(loc="lower right")
-    a = ax[2]
+    a.set(xlabel="distance $\\varepsilon$", ylabel="gain $\\Delta(x)$")
+    a.set_ylim(1e-9, None)
+    a.legend(loc="lower right", bbox_to_anchor=(1.05, -0.03), handlelength=0.8, labelspacing=0.2, fontsize=5.6)
+    a = ax[3]
     s = out["symmetry"]
     a.plot(s["d"], s["coefficient"], color=blue, label="limit")
     a.plot(s["d"][::2], s["0.1"][::2], color=orange, marker="o", ms=3.5, lw=0, label="$\\varepsilon=0.1$")
     a.plot(s["d"][::2], s["0.5"][::2], color=green, marker="^", ms=3.5, lw=0, label="$\\varepsilon=0.5$")
-    a.set(xlabel="$|m-c|$ (prior standard deviations)", ylabel="$\\Delta(x)/(1-\\rho)^2$")
-    a.legend(loc="upper right")
-    for a, t in zip(ax, "ABC"):
+    a.set(xlabel="$|m-c|$ (prior st. dev.)", ylabel="$\\Delta(x)/(1-\\rho)^2$")
+    a.legend(loc="upper right", bbox_to_anchor=(1.06, 1.04), handlelength=1.2)
+    for a, t in zip(ax, "ABCD"):
         a.set_title(t, loc="left", fontsize=8, fontweight="bold", pad=3)
-    fig.tight_layout(pad=0.4, w_pad=1.4)
+    fig.tight_layout(pad=0.4, w_pad=0.7)
     fig.savefig(ROOT / "paper/figs/theory_checks.pdf")
 
 
