@@ -164,30 +164,41 @@ For example, if $g(z)=a^\top z+b$ then $V_H=a^\top Va$ does not depend on the da
 \section{What Determines the Local Gain?}
 \label{sec:local}
 
-Which features of $g$ make $\Delta(x)$ large? The answer is explicit in the simplest setting: one response, one observation $x_1$, and a query nearby. Let $h$ be a stationary GP with mean $m_h$ and variance $s^2$, let $Z=h(x_1)$, and let $\theta$ be the correlation of $h(x_1)$ and $h(x)$.
+Suppose we observe the objective $y$ at $x_1$ and predict it at a nearby $x$. If $g$ is not injective, several intermediate values $g^{-1}(y)=\{z:g(z)=y\}$ may explain the observation. BlackBox-Induced averages its prediction over them, while observing $h(x_1)$ reveals which one occurred. By~\eqref{eq:id}, the expected variance reduction is the variance of the predictions that these values imply. So $h$ is useful to the extent that they imply \emph{different} predictions near $x_1$.
+
+This can be made explicit for one response and one observation. Let $h$ be a stationary GP with mean $m_h$ and variance $s^2$, let $Z=h(x_1)$, so $F=g(Z)$, and let $\theta<1$ be the correlation of $h(x_1)$ and $h(x)$.
 
 \begin{theorem}[Local gain]\label{thm:local}
 Let $g\in C^2$ with $g''$ of at most polynomial growth, and put
+\begin{align*}
+A(z)&=s^2g''(z)-(z-m_h)\,g'(z),\\
+c_g(y)&=\Var\big(A(Z)\mid F=y\big).
+\end{align*}
+As $x\to x_1$, so that $\theta\to1$:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt,topsep=0pt]
+\item \emph{For a given objective.} For almost every $y$ with finitely many preimages, all with $g'\ne0$,
 \[
-c_g(y)=\Var\big(s^2g''(Z)-(Z-m_h)\,g'(Z)\ \big|\ g(Z)=y\big).
+\Var(\hat f_H\mid F=y)=(1-\theta)^2\,c_g(y)+o\big((1-\theta)^2\big).
 \]
-As $x\to x_1$, so that $\theta\uparrow1$,
-\[
-\frac{\Var(\hat f_H\mid F)}{(1-\theta)^2}\to c_g(F)\ \text{ in mean, so }\ \frac{\Delta(x)}{(1-\theta)^2}\to\E\,c_g(F).
-\]
+\item \emph{On average.} $\Delta(x)=(1-\theta)^2\,\E\,c_g(F)+o\big((1-\theta)^2\big)$.
+\end{enumerate}
 \end{theorem}
 
-For the squared-exponential kernel $1-\theta\approx\varepsilon^2/2$ at a distance of $\varepsilon$ lengthscales, so the gain is about $\varepsilon^4\,\E c_g(F)/4$.
+\textbf{Why it holds.} Given $Z=z$, the change $\delta=h(x)-z$ is normal with mean $-(1-\theta)(z-m_h)$ and $\E\delta^2\approx2s^2(1-\theta)$. Taking means in $g(z+\delta)\approx g(z)+g'(z)\delta+\frac12g''(z)\delta^2$ gives Composite's prediction
+\begin{equation}\label{eq:drift}
+\hat f_H=g(z)+(1-\theta)\,A(z)+o(1-\theta).
+\end{equation}
+Every $z$ that explains $y$ has the same first term, $g(z)=y$. Only the second can vary, and its variance is the gain. Appendix~\ref{app:one} has the proof. For the squared-exponential kernel $1-\theta\approx\varepsilon^2/2$ at a distance of $\varepsilon$ lengthscales, so the gain is about $\varepsilon^4\,\E c_g(F)/4$.
 
-\textbf{Reading the coefficient.} Close to $x_1$, Composite predicts $g(Z)+(1-\theta)\big(s^2g''(Z)-(Z-m_h)g'(Z)\big)$. The first term is the objective, which both models know. The second is the drift that comes from the pull of $h$ toward its mean and from curvature. It creates a gain only through its \emph{variation across the values of $Z$ that produce the same objective}. Large curvature alone does nothing: for an injective $g$ only one value of $Z$ fits, and $c_g=0$ however curved $g$ is.
+\textbf{Reading the coefficient.} Both the slope and the curvature of $g$ enter $A$: the slope through the pull of $h$ toward its mean, the curvature through the uncertainty about $h(x)$. They create a gain only through the \emph{variation of $A$ across the values that produce the same objective}. Large curvature alone does nothing: for an injective $g$ only one value fits, and $c_g=0$ however curved $g$ is.
 
-\textbf{Squares and symmetry.} For $g(z)=(z-c)^2$ the two candidates are $Z=c\pm\sqrt y$. They have the same $g''$ but opposite slopes, and
+\textbf{Squares and symmetry.} For $g(z)=(z-c)^2$ the two candidates are $z=c\pm\sqrt y$. They have the same $g''$ but opposite slopes, and
 \[
 c_g(y)=\frac{4y\,(c-m_h)^2}{\cosh^2\!\big(\sqrt y\,(c-m_h)/s^2\big)} .
 \]
 If the prior mean sits at the center, $m_h=c$, both candidates are pulled toward the center equally and the gain is zero. If it is displaced, one is pulled in and the other out, and the gain is positive. Far away it falls again, because one candidate becomes implausible.
 
-\textbf{A zero coefficient is not equivalence.} Let $g(z)=z^3-3z$ with $m_h=0$ and $s=1$. Then $\hat f_H=\theta^3g(Z)$, which is a function of $F$, so $\Delta(x)=0$ at \emph{every} distance. Yet up to three values of $Z$ share one objective, and they give different predictive variances. The posteriors differ, but not in their means.
+\textbf{A zero coefficient is not equivalence.} Let $g(z)=z^3-3z$ with $m_h=0$ and $s=1$. Then $\hat f_H=\theta^3g(Z)$, which is a function of $F$, so $\Delta(x)=0$ at \emph{every} distance. Yet up to three values of $z$ share one objective, and they give different predictive variances. The posteriors differ, but not in their means.
 
 \textbf{Beyond this setting.} The rate depends on having one observation. With two or more, the data also inform the slope of $h$ at $x_1$, and for smooth $g$ the gain grows to order $\varepsilon^2$, the same order as Composite's remaining error, unless $g$ and the GP satisfy a condition like that of Theorem~\ref{thm:vec} (Theorem~\ref{thm:smooth}). For a pass/fail rule the gain is larger still, of order $\varepsilon$, and never less than $29\%$ of the error that remains without $h$ (Theorem~\ref{thm:gateN}).
 
@@ -1203,7 +1214,31 @@ Let $H_0,H_1$ be the data on $h_0,h_1$ and let $\Gamma_1$ be the pass/fail resul
 \subsection{Exact constants for one observation}
 \label{app:one}
 
-Part (a) below averages Theorem~\ref{thm:local}, which is proved in Steps 1 and 2.
+\begin{proof}[Proof of Theorem~\ref{thm:local}]
+Write $t=1-\theta$. By GP conditioning, given $Z=z$,
+\[
+h(x)=z+\delta,\qquad \delta=-t(z-m_h)+s\sqrt{t(2-t)}\,N,\qquad N\sim N(0,1)\text{ independent of }Z .
+\]
+Here $\hat f_H=\hat f_H(Z)$ is a function of $Z$.
+
+\emph{Step 1. Moments of the increment.} $\E\delta=-t(z-m_h)$ and $\E\delta^2=2s^2t+t^2\big((z-m_h)^2-s^2\big)$.
+
+\emph{Step 2. Expand Composite's prediction.} Taylor's formula with integral remainder gives
+\[
+U_t(z):=\frac{\hat f_H(z)-g(z)}t=-(z-m_h)g'(z)+\E\Big[\frac{\delta^2}t\int_0^1(1-u)\,g''(z+u\delta)\,du\Big]\ \longrightarrow\ s^2g''(z)-(z-m_h)g'(z)=A(z)
+\]
+for every $z$, because $\delta\to0$ and $\delta^2/t\to2s^2N^2$. The limit passes through the expectation (dominated convergence) since, for all $t\le1$, everything is bounded by one polynomial in $|z|,|N|$, and Gaussians have all moments. For the same reason $\E(U_t(Z)-A(Z))^2\to0$. This is~\eqref{eq:drift}.
+
+\emph{Step 3. Part (a).} Let $g^{-1}(y)=\{z_1,\dots,z_r\}$ with $g'(z_j)\ne0$. By the change of variables formula, for almost every such $y$ the law of $Z$ given $F=y$ puts on $z_j$ a probability proportional to $p_Z(z_j)/|g'(z_j)|$, where $p_Z$ is the density of $Z$. These probabilities do not depend on $t$. Since $g(z_j)=y$ for every $j$, $\hat f_H(z_j)=y+t\,U_t(z_j)$, so
+\[
+\Var(\hat f_H\mid F=y)=t^2\,\Var(U_t(Z)\mid F=y).
+\]
+The right side is a variance over finitely many points with fixed probabilities, and $U_t(z_j)\to A(z_j)$ at each. So $\Var(U_t(Z)\mid F=y)\to\Var(A(Z)\mid F=y)=c_g(y)$.
+
+\emph{Step 4. Part (b).} In general $g(Z)=F$ is known given $F$, so $\Var(\hat f_H\mid F)/t^2=\Var(U_t(Z)\mid F)$. Let $\bar U_t=U_t-\E[U_t\mid F]$ and $\bar A=A-\E[A\mid F]$, both evaluated at $Z$. Removing a conditional mean never increases a root mean square, so $\bar U_t-\bar A\to0$ in mean square. By Cauchy--Schwarz, $\E|\bar U_t^2-\bar A^2|\to0$. So $\Var(\hat f_H\mid F)/t^2\to c_g(F)$ in mean, for every $g$ in the theorem and with no condition on preimages. Taking expectations gives (b).
+\end{proof}
+
+The next theorem adds Composite's remaining error and the pass/fail rule. Its part (a) repeats Theorem~\ref{thm:local}(b), with $\mathcal Dg=A$.
 
 \begin{theorem}[One observation, one measurement]\label{thm:near}
 Let $m=1$ and let $h$ have constant prior mean $m_h$ and variance $s^2$. Observe one point $x_1$, and let $\theta=\operatorname{Corr}(h(x_1),h(x))$. As $x\to x_1$, so that $\theta\uparrow1$:
@@ -1224,20 +1259,7 @@ For a squared-exponential kernel with lengthscale $\lambda$, $1-\theta\sim\varep
 
 
 \begin{proof}
-Write $Z=h(x_1)$ and $t=1-\theta$. Here $H=Z$ and $\hat f_H=\hat f_H(Z)$ is a function of $Z$. By GP conditioning, $h(x)=Z+\delta$ with
-\[
-\delta=t(m_h-Z)+s\sqrt{t(2-t)}\,N,\qquad N\sim N(0,1)\text{ independent of }Z .
-\]
-
-\textbf{Part (a).} \emph{Step 1. Expand Composite's prediction.} Fix $Z=z$. Taylor's formula and $\E\delta=t(m_h-z)$ give
-\[
-U_t(z):=\frac{\hat f_H(z)-g(z)}t=(m_h-z)g'(z)+\E\Big[\frac{\delta^2}t\int_0^1(1-u)\,g''(z+u\delta)\,du\Big]\ \longrightarrow\ \mathcal Dg(z),
-\]
-because $\delta\to0$ and $\delta^2/t\to2s^2N^2$. The limit passes through the expectation (dominated convergence) since, for all $t\le1$, everything is bounded by one polynomial in $|z|,|N|$, and Gaussians have all moments. For the same reason $\E(U_t(Z)-\mathcal Dg(Z))^2\to0$.
-
-\emph{Step 2. Remove what the score already tells us.} The leading term $g(Z)$ is exactly $F$, so $\Var(\hat f_H\mid F)/t^2=\Var(U_t(Z)\mid F)$. Let $\bar U_t=U_t-\E[U_t\mid F]$ and $\bar D=\mathcal Dg-\E[\mathcal Dg\mid F]$, both evaluated at $Z$. Removing a conditional mean never increases a root mean square, so $\bar U_t-\bar D$ tends to $0$ in mean square. By Cauchy--Schwarz, $\E|\bar U_t^2-\bar D^2|\to0$. So $\Var(\hat f_H\mid F)/t^2\to\Var(\mathcal Dg(Z)\mid F)$ in mean, which is Theorem~\ref{thm:local}, and taking expectations gives the claim for $\Delta(x)$.
-
-\emph{Step 3. Find the remaining variance.} Given $Z=z$, $(g(z+\delta)-g(z))/\sqrt t=\frac\delta{\sqrt t}\int_0^1g'(z+u\delta)\,du\to\sqrt2\,s\,g'(z)N$, whose variance is $2s^2g'(z)^2$. The limit passes through the expectations as in Step 1.
+\textbf{Part (a).} The first limit is Theorem~\ref{thm:local}(b). With $Z$, $t$ and $\delta$ as in its proof, given $Z=z$, $(g(z+\delta)-g(z))/\sqrt t=\frac\delta{\sqrt t}\int_0^1g'(z+u\delta)\,du\to\sqrt2\,s\,g'(z)N$, whose variance is $2s^2g'(z)^2$. The limit passes through the expectations as in Step 2 there.
 
 \textbf{Part (b).} Let $c=\Phi^{-1}(p)$. For standard normals $B_1,B_2$ with correlation $r$, let $q(r)=\Prob(B_1\le c<B_2)=p-\Phi_2(c,c;r)$, the probability that the first passes and the second fails.
 
@@ -1273,7 +1295,7 @@ Let $n=1$, let the components be independent with constant means $m_j$, variance
 
 
 \begin{proof}[Proof of Proposition~\ref{prop:one}]
-Given $H_1$, the components of $\delta$ are independent and normal with means $(1-\theta_j)(m_j-H_{1j})$ and variances $s_j^2(1-\theta_j^2)\sim2s_j^2\kappa_j\varepsilon^2$. Taylor's formula to second order gives $(\E[f(x)\mid H]-g(H_1))/\varepsilon^2\to\mathcal Dg(H_1)$ in mean square. The rest is Step~2 above.
+Given $H_1$, the components of $\delta$ are independent and normal with means $(1-\theta_j)(m_j-H_{1j})$ and variances $s_j^2(1-\theta_j^2)\sim2s_j^2\kappa_j\varepsilon^2$. Taylor's formula to second order gives $(\E[f(x)\mid H]-g(H_1))/\varepsilon^2\to\mathcal Dg(H_1)$ in mean square. The rest is Step~4 of the proof of Theorem~\ref{thm:local}.
 \end{proof}
 
 \subsection{Noisy measurements}
@@ -1561,7 +1583,7 @@ Proposition~\ref{prop:gated} & Checked. \\
 Proposition~\ref{prop:noisydata} & Not checked. \\
 Proposition~\ref{prop:hurt} & Checked: constants exist for which the example holds. The values $0.85$ and $0.78$ are numerical. \\
 Theorem~\ref{thm:std} & Checked: (a) as a case of Proposition~\ref{prop:err}; (b) in both directions if two $W_i$ are invertible, taking~\eqref{eq:condvec} and a positive density for $H$ as given; (c) in standardized coordinates. \\
-Theorems~\ref{thm:local}, \ref{thm:near} & The limits of $\Delta(x)$ checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. By hand: convergence of the conditional variance in mean, and the coefficient for $(z-c)^2$ with $c\ne0$. \\
+Theorems~\ref{thm:local}, \ref{thm:near} & The limits of $\Delta(x)$ checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. By hand: Theorem~\ref{thm:local}(a), convergence of the conditional variance in mean, and the coefficient for $(z-c)^2$ with $c\ne0$. \\
 Proposition~\ref{prop:gate} & Checked from the GPs: Composite's part for every $n$ and any number of checks, the gain for $n=1$, and both limits. \\
 \midrule
 Proposition~\ref{prop:rare} & (i) and (ii) checked for each fixed value of the method's random numbers; (iii) by hand. \\
