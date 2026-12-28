@@ -1,0 +1,16 @@
+| condition | draws | knowing g | seeing h, old | seeing h, exact | seeing h, exact, 3x effort | exact - old BlackBox-Induced |
+|---|---|---|---|---|---|---|
+| bind_I1_r20_out | 8 | +0.027 ± 0.021 | +0.121 ± 0.015 | +0.090 ± 0.017 | +0.109 ± 0.037 | +0.031 ± 0.018 |
+| bind_I1_r20_in | 8 | +0.035 ± 0.025 | +0.101 ± 0.020 | +0.082 ± 0.029 | – | +0.019 ± 0.020 |
+| bind_I1_r20_slack | 8 | +0.085 ± 0.029 | +0.065 ± 0.025 | +0.015 ± 0.011 | +0.005 ± 0.019 | +0.050 ± 0.023 |
+| bind_I1_r50_out | 8 | +0.064 ± 0.015 | +0.084 ± 0.024 | +0.021 ± 0.020 | +0.058 ± 0.017 | +0.063 ± 0.014 |
+| bind_I1_r50_slack | 8 | +0.050 ± 0.021 | +0.024 ± 0.009 | +0.024 ± 0.009 | +0.018 ± 0.012 | +0.000 ± 0.008 |
+| bind_I1_r20_never | 8 | – | -0.005 ± 0.003 | +0.000 ± 0.000 | – | -0.005 ± 0.003 |
+r20: seeing h, binding minus slack, old: +0.056 ± 0.026 (p = 0.069)
+r20: seeing h, binding minus slack, new: +0.075 ± 0.018 (p = 0.005)
+r20: seeing h, binding minus slack, 3x: +0.105 ± 0.041 (p = 0.038)
+r20: seeing h, binding minus slack, avg: +0.090 ± 0.025 (p = 0.010)
+r50: seeing h, binding minus slack, old: +0.060 ± 0.028 (p = 0.070)
+r50: seeing h, binding minus slack, new: -0.003 ± 0.020 (p = 0.901)
+r50: seeing h, binding minus slack, 3x: +0.040 ± 0.018 (p = 0.068)
+r50: seeing h, binding minus slack, avg: +0.019 ± 0.018 (p = 0.331)
