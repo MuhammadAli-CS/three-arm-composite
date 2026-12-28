@@ -21,7 +21,7 @@ Share of Composite's gain that comes from seeing h (95% bootstrap interval over 
 | shampoo | 35% | 28% | 39% | 34% (20 to 53) |
 
 No benchmark differs between the two efforts by more than 1.6 SE, so the spread between those columns is
-run-to-run noise. Shares move by up to 17 points for that reason alone: quote them with their intervals.
+run-to-run noise. Shares move by up to 17 points (68 on microgrid) for that reason alone: quote them with their intervals.
 Above 100% on microgrid means that knowing g without seeing h did worse than BlackBox-GP.
 Details: `effort_check.md`. Heat treatment, warehouse and irrigation stay near zero (`split.md`).
 
