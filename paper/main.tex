@@ -38,81 +38,344 @@
 \newcommand{\cC}{\mathcal C}
 \newcommand{\1}{\mathbf 1}
 
-\icmltitlerunning{When Does Composite Bayesian Optimization Pay?}
+\icmltitlerunning{When and Why Does Composite Modeling Help Bayesian Optimization?}
 
 \setlength{\emergencystretch}{2em}
 
 \begin{document}
 \twocolumn[
-\icmltitle{When Does Composite Bayesian Optimization Pay? \\ Information, Prior, and Binding Constraints}
+\icmltitle{When and Why Does Composite Modeling Help Bayesian Optimization?}
 \begin{icmlauthorlist}
 \icmlauthor{Anonymous Author(s)}{anon}
 \end{icmlauthorlist}
 \icmlaffiliation{anon}{Anonymous Institution}
 \icmlcorrespondingauthor{Anonymous Author}{anon@example.com}
-\icmlkeywords{Bayesian optimization, Gaussian processes, composite objectives, constraints}
+\icmlkeywords{Bayesian optimization, Gaussian processes, composite objectives, multiobjective optimization}
 \vskip 0.3in
 ]
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Expensive experiments often return several measurements $h(x)$ but are judged by one score $f(x)=g(h(x))$ with a known rule $g$. Composite Bayesian optimization models $h$ instead of $f$, and we ask when observing $h$ adds anything beyond knowing $g$. For Gaussian process priors and noiseless observations we give necessary and sufficient conditions for it to add nothing; for a differentiable $g$ and all but degenerate designs, that happens only when $g$ is a one-to-one function of a single linear combination of the measurements that the covariance does not mix with the others. We also bound how much it lowers the prediction error: close to a measured point the gain shrinks linearly with distance for a pass/fail gate and at least quadratically for a smooth rule, and for a gate it stays at least $29\%$ of the error left without $h$, but errors in the model of $h$ can outweigh it. In controlled experiments on gated objectives the gain is large when feasible designs are rare, and the part due to observing $h$ tends to be larger when the constraints bind at the optimum. On ten engineering benchmarks, Composite found better designs sooner on all six whose checks bind at the optimum, with about two thirds or more of the gain due to observing $h$ on five of them, and it gained little on the other four.
+Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. When does retaining those responses improve prediction and Bayesian optimization, beyond knowing $g$? For Gaussian process priors and noiseless observations we characterize when they change nothing: for regular $g$ and nondegenerate designs, the posterior of $f$ is the same with and without them exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. When the posteriors differ, we show how much expected squared error the responses remove, and derive the leading coefficient of this gain close to a measured point. Experiments with exact posteriors confirm both results; in single-objective optimization, retaining the responses adds nothing where the theory says so and up to two decades of regret elsewhere, but a larger predictive gain does not reliably mean a larger optimization gain. On two-objective problems the same pattern is much weaker.
 \end{abstract}
 
 \section{Introduction}
 
-Consider two molded parts that both fail inspection. One fails because the melt did not fill the cavity, the other because the pressure exceeded the clamp capacity. Both report an accepted production rate of zero, yet the measured fill and pressure point to different next settings. Experiments in materials, chemistry and manufacturing often have this structure: many measurements, and one score through a known rule.
+Suppose we want a coating of a given thickness and score each experiment by the squared distance from the target. Two runs miss by the same amount, one too thin and one too thick. Their scores are equal, yet the next experiment should move in opposite directions. Whoever records the thickness knows which run was which. Whoever records only the score does not, and will predict differently at nearby designs.
 
-Composite Bayesian optimization (BO) \citep{astudillo2019composite} models the intermediates $h$ and pushes posterior samples through $g$. It fits $m$ models instead of one and needs every intermediate measured. \citet{ye2026investigating} found gains on some problems and none on others, and gave two cases in which observing $h$ cannot help. That leaves the question practitioners face: \emph{when does it pay?}
+Many experiments have this structure. They reveal intermediate responses $h(x)$, and a known function $g$ turns them into one objective $f(x)=g(h(x))$. Composite Bayesian optimization (BO) \citep{astudillo2019composite} models $h$ with Gaussian processes (GPs) and pushes the posterior through $g$, instead of fitting a GP to $f$. \citet{ye2026investigating} found gains on some problems and none on others.
 
-Composite can beat a direct Gaussian process (GP) on $f$ for two reasons. It knows $g$ (the \emph{prior channel}), and it sees $h$ (the \emph{information channel}). To isolate the second we compare with BlackBox-Induced, which has the same prior on $h$ but conditions only on the scores. Most of our theory concerns this comparison; the experiments measure both channels.
+It is tempting to say that Composite helps whenever $g$ loses information. That is not right. If $f=h_1+h_2$ and both responses share one kernel, the sum hides how it was split, but the split is irrelevant for predicting the sum elsewhere. What matters is whether the lost information bears on \emph{future objective values}.
+
+Composite can also differ from a GP on $f$ for two separate reasons. It has \emph{access to the intermediate observations}, and it has a \emph{different prior over the objective}, the one induced by modeling $h$ and knowing $g$. We separate the two with a third model that has Composite's prior but sees only the objective.
 
 \textbf{Contributions.}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=0pt]
-\item Exact conditions under which observing $h$ adds nothing, with a converse for any number of measurements (Section~\ref{sec:theory}).
-\item Bounds on the prediction gain, its rate close to a measured point for smooth rules and for gates, and its balance against modeling error (Section~\ref{sec:quant}).
-\item Controlled experiments on gated objectives: the gain is large when feasible designs are rare, the part due to observing $h$ tends to be larger when the constraints bind at the optimum, and competition between performance and the checks shows no consistent effect (Section~\ref{sec:synthetic}).
-\item Ten engineering benchmarks with physical units and acceptance rules, with the gain split into knowing $g$ and observing $h$, and a checklist for practitioners (Sections~\ref{sec:apps} and~\ref{sec:discussion}).
+\item \textbf{Posterior equivalence.} Necessary and sufficient conditions, for any number of responses, under which intermediate observations leave the posterior of the objective unchanged (Section~\ref{sec:theory}).
+\item \textbf{Uncertainty reduction.} The expected variance the observations remove, when the reduction holds for every data set and not only on average, and its leading term close to a measured point (Sections~\ref{sec:quant} and~\ref{sec:local}).
+\item \textbf{Optimization.} Experiments that check the theory and measure what it does and does not say about BO, with one and with two objectives (Sections~\ref{sec:exp} and~\ref{sec:mo}).
 \end{itemize}
 
-\section{Setup and Related Work}
+\section{Problem Setting and Comparisons}
 \label{sec:setup}
 
-Let $f(x)=g(h(x))$ with $h:\mathcal X\to\R^m$ drawn from a GP prior and $g:\R^m\to\R^q$ known and Borel. For a fixed design $x_1,\dots,x_n$ write $H=(h(x_1),\dots,h(x_n))$ and $F=g(H)$, and for query points $x'_1,\dots,x'_r$ write $f'=(f(x'_1),\dots,f(x'_r))$. Prior means are written $m_h$ or $m_j$; $m$ without a subscript is the number of intermediates. Table~\ref{tab:models} lists the models. They share the acquisition, initial designs and candidates.
+We optimize $f(x)=g(h(x))$, where $h:\mathcal X\to\R^m$ is unknown and expensive to observe and $g:\R^m\to\R$ is known. An experiment at $x_i$ reveals $H_i=h(x_i)$, and hence $F_i=g(H_i)$. Write $H=(H_1,\dots,H_n)$ and $F=(F_1,\dots,F_n)$. We compare three models.
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=0pt]
+\item \textbf{Composite} puts a GP prior on $h$ and conditions it on $H$.
+\item \textbf{BlackBox-Induced} has the same prior on $h$, hence the same prior on $f$, but conditions only on $F$.
+\item \textbf{BlackBox-GP} fits a GP directly to $F$. This is standard BO.
+\end{itemize}
+Composite against BlackBox-Induced isolates the \emph{information} in the intermediate observations, and most of our theory concerns this pair. Composite against BlackBox-GP is the comparison a practitioner faces, and it also reflects the choice of prior.
+
+\textbf{Assumptions.} Unless stated otherwise, observations are noiseless and the GP parameters are fixed. We take $\Cov(H)\succ0$ and a query $x$ with $V=\Var(h(x)\mid H)\succ0$. GP conditioning then gives
+\begin{equation}\label{eq:condvec}
+h(x)=c+\sum_{i=1}^nW_iH_i+\epsilon,\quad \epsilon\sim N(0,V),\ \ \epsilon\indep H,
+\end{equation}
+with fixed \emph{weight matrices} $W_i\in\R^{m\times m}$. For $m=1$ they are the kriging weights. For independent GPs they are diagonal. For a separable covariance $k(x,x')B$ they are multiples of the identity.
+
+\textbf{Related work.} \citet{astudillo2019composite} introduced composite BO, with extensions to targets \citep{uhrenholt2019target} and function networks \citep{astudillo2021networks,buathong2024partial}. They give $z^2$ as an example where observing $h$ helps, and \citet{astudillo2022thinking} list when composite structure beats standard BO as an open question. \citet{ye2026investigating} show that observing $h$ adds nothing if $g$ is bijective, or if $g$ is affine and the prior separable. We give the converse and quantify the difference. Regret bounds exist for methods that observe intermediate outputs \citep{li2024cascaded,xu2023nested,lu2023cuqb,sussex2023mcbo}, but they compare bounds of different algorithms, whereas we fix the prior and the design and compare posteriors. Closest to Section~\ref{sec:local}, \citet{bevilacqua2026kriging} show that for smooth $g$ and a common Mat\'ern-type correlation the advantage of seeing $h$ becomes a vanishing share of the error as the design fills the domain. Appendix~\ref{app:related} discusses constraints, multi-output prediction and information loss.
+
+\section{When Do Intermediate Observations Change Predictions?}
+\label{sec:theory}
+
+We ask when Composite and BlackBox-Induced have the same posterior, $\Law(f(x)\mid H)=\Law(f(x)\mid F)$ almost surely. We need one condition on the design:
+\begin{equation}\tag{W}\label{eq:W}
+[\,W_1\ \cdots\ W_n\,]\text{ has rank } m \text{ after deleting any one block.}
+\end{equation}
+It says that no single observation is indispensable for moving the prediction of $h(x)$ in every direction. For $m=1$ it means at least two nonzero weights. For common analytic kernels and $n\ge2$ it holds at almost every $x$ (Lemma~\ref{lem:W}).
+
+\begin{theorem}[Posterior equivalence]\label{thm:vec}
+Let $g:\R^m\to\R$ be differentiable everywhere or locally Lipschitz, and assume~\eqref{eq:W}. Then $\Law(f(x)\mid H)=\Law(f(x)\mid F)$ almost surely if and only if $g$ is constant, or there are a vector $a\ne0$, a strictly monotone $\varphi:\R\to\R$ and numbers $\lambda_1,\dots,\lambda_n$ with
+\[
+g(z)=\varphi(a^\top z)\ \ \forall z\in\R^m\qquad\text{and}\qquad W_i^\top a=\lambda_ia\ \ \forall i .
+\]
+\end{theorem}
+
+The two conditions concern different things. The first is about the transformation: the objective must reveal exactly one linear combination $a^\top h$, and reveal it fully. The second is about the GP: predicting $a^\top h(x)$ must use the past only through $a^\top H_i$. If $a=(1,2)^\top$, the responses $(3,0)$ and $(1,1)$ give the same objective. If $W_i$ doubles the second coordinate, they move the prediction of $a^\top h(x)$ by $3$ and by $5$, so it matters which one occurred.
+
+\textbf{Why it holds.} One direction is direct: $F$ determines every $a^\top H_i$, and nothing else is used. For the other, equal posteriors force two data sets with equal objectives to predict the same law. Moving one $H_i$ along a line then shows that $g$ cannot turn around on it, so on every segment $g$ stays between its endpoint values. This forces all gradients of $g$ to be parallel, which gives $a$ and $\varphi$, and the condition on $W_i$ follows. Appendix~\ref{app:main} has the full proof.
+
+\begin{corollary}[One response]\label{cor:scalar}
+Let $m=1$ and let at least two kriging weights be nonzero. The posteriors agree if and only if $g$ is constant or injective.
+\end{corollary}
+
+So $g(z)=z$ and $g(z)=z^3$ lose nothing, although the cubic is strongly curved, while $g(z)=z^2$ does. Here the second condition of Theorem~\ref{thm:vec} holds trivially.
+
+\textbf{Why two observations?} With one observation, symmetry can produce further cases. Let $g(z)=z^2$ and let $h$ have mean zero. The objective hides the sign of $h(x_1)$, but flipping that sign flips the prediction of $h(x)$, and $h(x)^2$ has the same law either way. The posteriors agree although $g$ is not injective. A second observation breaks this: the \emph{relative} sign of $h(x_1)$ and $h(x_2)$ changes how far the predicted $|h(x)|$ is from zero (Proposition~\ref{prop:sym}).
+
+\begin{corollary}[Separable covariance]\label{cor:sep}
+Let the covariance be $k(x,x')B$ with $B\succ0$ and at least two nonzero weights. The posteriors agree if and only if $g$ is constant or $g(z)=\varphi(a^\top z)$ with $\varphi$ strictly monotone.
+\end{corollary}
+
+This covers every affine $g$: objective observations suffice even though they hide $m-1$ directions. The covariance matters, however. If the responses are independent GPs with different squared-exponential lengthscales, even $h_1+h_2$ loses something at almost every $x$ (Corollary~\ref{cor:cases}).
+
+\textbf{Takeaway.} Whether intermediate observations are useful depends on the transformation \emph{and} on the GP. A many-to-one $g$ is neither sufficient (separable, affine) nor, for vector responses, a matter of $g$ alone. Appendix~\ref{app:suffgen} extends the sufficient conditions to vector-valued $g$, batches of queries and whole BO runs, and Appendices~\ref{app:scalar} and~\ref{app:vector} treat discontinuous $g$.
+
+\section{How Much Uncertainty Do Intermediate Observations Remove?}
+\label{sec:quant}
+
+Let $\E f(x)^2<\infty$, and write $\hat f_H=\E[f(x)\mid H]$ and $\hat f_F=\E[f(x)\mid F]$ for the posterior means and $V_H=\Var(f(x)\mid H)$. Since $F$ is a function of $H$, the law of total variance gives
+\begin{equation}\label{eq:id}
+\Var(f(x)\mid F)-\E[V_H\mid F]=\Var(\hat f_H\mid F)\ \ge0 .
+\end{equation}
+The right side is the spread of Composite's predictive mean over the intermediate data sets that are consistent with the observed objectives. In the coating example, it is how far apart the predictions are for ``too thin'' and ``too thick''. Averaging over $F$,
+\begin{align}
+\Delta(x)&:=\E\Var\big(\hat f_H\mid F\big)\label{eq:gain}\\
+&\phantom{:}=\E\big(f(x)-\hat f_F\big)^2-\E\big(f(x)-\hat f_H\big)^2 .\notag
+\end{align}
+So $\Delta(x)$ is the improvement in expected squared-error prediction risk, and it is never negative. Equal posteriors give $\Delta(x)=0$. The converse fails, because $\Delta$ compares only means (Section~\ref{sec:local} has an example).
+
+\textbf{On average, not for every data set.} Equation~\eqref{eq:id} averages over the intermediate data sets behind the same $F$. For the one that occurred, observing $h$ can \emph{raise} the predictive variance. Let $g(z)=z^2$, let $h$ have mean $0.7$ and variance $1$, and observe one point with correlation $0.6$ to the query and objective $1.5$. If $h(x_1)>0$, Composite's variance is larger than BlackBox-Induced's by $0.234$. If $h(x_1)<0$ it is smaller, and on average it is smaller by $0.088$.
+
+\begin{proposition}[Reduction for every data set]\label{prop:every}
+If $V_H$ is almost surely a function of $F$, then almost surely
+\[
+\Var(f(x)\mid F)-\Var(f(x)\mid H)=\Var(\hat f_H\mid F)\ge0 .
+\]
+\end{proposition}
+\begin{proof}
+Then $\E[V_H\mid F]=V_H$ in~\eqref{eq:id}.
+\end{proof}
+
+For example, if $g(z)=a^\top z+b$ then $V_H=a^\top Va$ does not depend on the data at all. A sum of independent GPs with different kernels thus gains for every data set. Appendix~\ref{app:ranges} relaxes the condition and bounds the change by the conditional ranges of $\hat f_H$ and $V_H$, and Theorem~\ref{thm:size} there bounds $\Delta(x)$ by the sensitivity of $g$ to each response.
+
+\textbf{Against standard BO.} BlackBox-GP also predicts with a function of $F$. So under the true prior its expected squared error exceeds Composite's by at least $\Delta(x)$, even with fitted hyperparameters (Theorem~\ref{thm:std}). If the model of $h$ is wrong, Composite loses whenever its modeling error exceeds this advantage (Proposition~\ref{prop:err}).
+
+\section{What Determines the Local Gain?}
+\label{sec:local}
+
+Which features of $g$ make $\Delta(x)$ large? The answer is explicit in the simplest setting: one response, one observation $x_1$, and a query nearby. Let $h$ be a stationary GP with mean $m_h$ and variance $s^2$, let $Z=h(x_1)$, and let $\theta$ be the correlation of $h(x_1)$ and $h(x)$.
+
+\begin{theorem}[Local gain]\label{thm:local}
+Let $g\in C^2$ with $g''$ of at most polynomial growth, and put
+\[
+c_g(y)=\Var\big(s^2g''(Z)-(Z-m_h)\,g'(Z)\ \big|\ g(Z)=y\big).
+\]
+As $x\to x_1$, so that $\theta\uparrow1$,
+\[
+\frac{\Var(\hat f_H\mid F)}{(1-\theta)^2}\to c_g(F)\ \text{ in mean, so }\ \frac{\Delta(x)}{(1-\theta)^2}\to\E\,c_g(F).
+\]
+\end{theorem}
+
+For the squared-exponential kernel $1-\theta\approx\varepsilon^2/2$ at a distance of $\varepsilon$ lengthscales, so the gain is about $\varepsilon^4\,\E c_g(F)/4$.
+
+\textbf{Reading the coefficient.} Close to $x_1$, Composite predicts $g(Z)+(1-\theta)\big(s^2g''(Z)-(Z-m_h)g'(Z)\big)$. The first term is the objective, which both models know. The second is the drift that comes from the pull of $h$ toward its mean and from curvature. It creates a gain only through its \emph{variation across the values of $Z$ that produce the same objective}. Large curvature alone does nothing: for an injective $g$ only one value of $Z$ fits, and $c_g=0$ however curved $g$ is.
+
+\textbf{Squares and symmetry.} For $g(z)=(z-c)^2$ the two candidates are $Z=c\pm\sqrt y$. They have the same $g''$ but opposite slopes, and
+\[
+c_g(y)=\frac{4y\,(c-m_h)^2}{\cosh^2\!\big(\sqrt y\,(c-m_h)/s^2\big)} .
+\]
+If the prior mean sits at the center, $m_h=c$, both candidates are pulled toward the center equally and the gain is zero. If it is displaced, one is pulled in and the other out, and the gain is positive. Far away it falls again, because one candidate becomes implausible.
+
+\textbf{A zero coefficient is not equivalence.} Let $g(z)=z^3-3z$ with $m_h=0$ and $s=1$. Then $\hat f_H=\theta^3g(Z)$, which is a function of $F$, so $\Delta(x)=0$ at \emph{every} distance. Yet up to three values of $Z$ share one objective, and they give different predictive variances. The posteriors differ, but not in their means.
+
+\textbf{Beyond this setting.} The rate depends on having one observation. With two or more, the data also inform the slope of $h$ at $x_1$, and for smooth $g$ the gain grows to order $\varepsilon^2$, the same order as Composite's remaining error, unless $g$ and the GP satisfy a condition like that of Theorem~\ref{thm:vec} (Theorem~\ref{thm:smooth}). For a pass/fail rule the gain is larger still, of order $\varepsilon$, and never less than $29\%$ of the error that remains without $h$ (Theorem~\ref{thm:gateN}).
+
+\section{Experiments}
+\label{sec:exp}
+
+\subsection{Checking the Theory}
+
+These checks use one response, a squared-exponential GP with fixed parameters shared by both models, and no sampling: for polynomial $g$ the BlackBox-Induced posterior is a finite mixture, which we compute exactly.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/theory_checks.pdf}
+\caption{Checks with exact posteriors. \textbf{A:} mean Kolmogorov distance between the Composite and BlackBox-Induced posteriors of $f(x)$ over 300 random designs, prior mean $0$ (bars: one standard error). \textbf{B:} gain against distance to the measured point. Solid lines: Theorem~\ref{thm:local}. Dashed: the $\varepsilon^2$ limit of Theorem~\ref{thm:smooth} with a second observation. \textbf{C:} gain for $(z-c)^2$, scaled as in Theorem~\ref{thm:local}, against the displacement of the prior mean from the center.}
+\label{fig:checks}
+\end{figure*}
+
+\textbf{Posterior equivalence} (Figure~\ref{fig:checks}A). For the injective $z^3$ the posteriors agree for every $n$. For the centered $z^2$ they agree at $n=1$ and differ from $n=2$ on, with a distance that grows from $0.087\pm0.007$ to $0.217\pm0.011$ at $n=4$. For the shifted square and for $z^3-3z$ they differ already at $n=1$.
+
+\textbf{Local expansion} (Figure~\ref{fig:checks}B). With one observation the measured gain falls with slope $4.00$ in $\log\varepsilon$ for both $(z-\frac12)^2$ and $z^3-z$. For the square it is within $0.1\%$ of the predicted limit at $\varepsilon=0.02$, $3\%$ below it at $\varepsilon\approx0.14$, and only $23\%$ of it at one lengthscale, so the expansion is strictly local. A second observation one lengthscale away changes the slope to $1.99$.
+
+\textbf{Symmetry} (Figure~\ref{fig:checks}C). The gain is zero when the prior mean is at the center of the square, peaks when it is displaced by about one prior standard deviation, and has nearly vanished at three. The formula fits at $\varepsilon=0.1$. At $\varepsilon=0.5$ the shape survives but the peak is about a fifth lower.
+
+\subsection{Single-Objective Optimization}
+\label{sec:bo}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/regret_curves.pdf}
+\caption{Simple regret (median, interquartile band). \textbf{Top:} two responses; BlackBox-Induced and Composite share the exact prior, BlackBox-GP fits its kernel. In the first two panels BlackBox-Induced and Composite coincide, as Corollary~\ref{cor:sep} implies. \textbf{Bottom:} one response, both models fitted; BlackBox-Induced was not run.}
+\label{fig:regret}
+\end{figure*}
+
+\textbf{All three models} (Figure~\ref{fig:regret}, top). We minimize GP draws with 10 seeds in the separable settings and 20 in the others, and report paired differences in final $\log_{10}$ regret. Where Corollary~\ref{cor:sep} applies, Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Any advantage over standard BO is then due to the prior. With hyperparameters fitted on both sides it is zero for $g=z_1+z_2$ and $+1.46\pm0.38$ decades for $\exp(z_1+z_2)$. Where the theory predicts a difference we usually find one: $+0.59\pm0.22$ decades for the plain sum when the lengthscales differ by a factor of $2$, but an inconclusive $+0.17\pm0.31$ at a factor of $4$, and $+2.02\pm0.47$ for a steep soft constraint with noisy observations.
+
+\textbf{Varying the transformation} (Figure~\ref{fig:regret}, bottom). We compared fitted Composite with BlackBox-GP on 17 transformations of Mat\'ern draws in six dimensions (4 draws, 5 initial designs each, 40 evaluations; Table~\ref{tab:maps}). For five injective ones the mean gain in final $\log_{10}$ regret is between $-0.05$ and $+0.15$. For squares centered at $0$ to $3$ it is between $+2.4$ and $+2.9$. We cannot credit this to access to $h$ alone. BlackBox-Induced was not run here, so the gain is not split. It also follows how flat $g$ is at its minimum more closely than how much $g$ hides: the square centered at $3$ is almost one-to-one under the prior and still gains $2.4$, while $\cos4z$, which hides the most, gains nothing ($-0.01\pm0.42$).
+
+\textbf{Scientific problems.} We use simulators with physical units built on published relationships, over 30 paired trials of 45 evaluations (Table~\ref{tab:sci}). Coating is the target-matching problem of the introduction: the negative squared distance to a target film thickness and moisture. Molding maximizes the expected number of accepted parts, cooling minimizes the largest of several temperatures, and the dryer's energy use is affine in its responses. Observing $h$ helps on the first three, by $+0.035$ to $+0.053$ in normalized area under the best-so-far curve (nAUC), and does nothing on the affine control. The prior is a separate matter: on cooling, knowing $g$ without seeing $h$ is \emph{worse} than standard BO. These gains are consistent (29 or 30 wins of 30) but modest. 
+
+\textbf{Acceptance rules.} Many scientific objectives are zero unless a design passes a set of checks. Such rules hide a great deal, and seeing by how much a design failed is worth more than seeing that it failed. On nine simulators with such rules, Composite's gain over BlackBox-GP ranges from none to $+0.20$ nAUC. On five of the six with clear gains, about two thirds or more of it comes from observing $h$. It is small where most of the best designs pass anyway. BlackBox-GP does no better than random search on five of the nine, so it is a weak reference there. Appendices~\ref{app:gates}, \ref{app:synth} and~\ref{app:moreapps} have the theory, controlled experiments and full results.
 
 \begin{table}[t]
-\caption{The three models. BlackBox-Induced is a theoretical comparator: it holds the prior fixed and changes only what is observed.}
-\label{tab:models}
+\caption{Scientific problems, 30 paired trials, nAUC (higher is better) $\pm$ paired standard error. ``Prior'' is BlackBox-Induced minus BlackBox-GP, ``information'' is Composite minus BlackBox-Induced. BB-GP is BlackBox-GP. Hyperparameters are fixed per trial on an offline scan.}
+\label{tab:sci}
 \centering\small
-\begin{tabular}{@{}lll@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Model & Prior & Conditions on \\
+Problem & BB-GP & Prior & Information \\
 \midrule
-BlackBox-GP & GP on $f$, fitted & $F$ \\
-BlackBox-Induced & GP on $h$, through $g$ & $F$ \\
-Composite & GP on $h$ & $H$ \\
+Coating, target & 0.843 & $+0.050\pm0.009$ & $+0.048\pm0.007$ \\
+Molding, yield & 0.897 & $-0.001\pm0.007$ & $+0.053\pm0.006$ \\
+Cooling, maximum & 0.907 & $-0.023\pm0.004$ & $+0.035\pm0.003$ \\
+Dryer, affine & 0.800 & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-A \emph{gated} objective is $g(h)=Q(h)\cdot\1\{c_k(h)\le a_k\ \forall k\}$. With independent GPs, $Q$ and the checks computed from disjoint intermediates, and a design that has passed, Composite's expected improvement (EI) equals constrained EI (Lemma~\ref{lem:cei}), as \citet{astudillo2019composite} noted for a score of $-\infty$ on violated constraints.
+\subsection{Do Predictive Gains Accompany Optimization Gains?}
 
-\subsection{Related Work}
+There is no guarantee. Even with the true prior, expected improvement that sees $h$ can end worse than expected improvement that does not, because it takes a small sure gain too early (Proposition~\ref{prop:hurt}). We compared the average of $\Delta(x)/\Var f(x)$ at 15 random design points with the measured information gain on 18 benchmark configurations. Both are zero on the three controls. The rank correlation is $0.50$ (95\% bootstrap interval $0.00$ to $0.80$), but only $0.15$ without the controls. The coating target shows why: its average predictive gain is just $0.006$, yet $h$ helps, because what matters is prediction near the optimum. So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
 
-\textbf{Composite and grey-box Bayesian optimization.} \citet{astudillo2019composite} model the intermediate $h$ with a multi-output GP and optimize the expected improvement of $g(h(x))$; \citet{uhrenholt2019target} do the same for the distance to a target vector. Function networks extend the idea to several nodes \citep{astudillo2021networks} and to partial evaluations \citep{buathong2024partial}. That observing $h$ can help is known: \citet{astudillo2019composite} give $g(y)=y^2$ as an example and note that, even for linear $g$, conditioning on $h$ generally differs from conditioning on $g(h)$. When it helps is less clear, and \citet{astudillo2022thinking} list the question of when composite structure beats standard BO as open. \citet{ye2026investigating} show that observing $h$ adds nothing if $g$ is bijective, or if $g$ is affine and the prior is separable. We give necessary and sufficient conditions for that part of the question, with the prior held fixed, and measure the size of the gain.
+\section{Multiobjective Extension}
+\label{sec:mo}
 
-\textbf{Regret bounds.} Regret bounds exist for methods that observe intermediate outputs, in noise-free cascades \citep{li2024cascaded}, nested grey-box functions \citep{xu2023nested}, hybrid models \citep{lu2023cuqb} and causal graphs \citep{sussex2023mcbo}. Some compare their rate with that of black-box BO: \citet{sussex2023mcbo} obtain a potentially exponential improvement in the number of nodes. These comparisons are between bounds for different models and algorithms. We instead fix the prior and the design and compare the two posteriors, which isolates what the measurements of $h$ contribute. We do not prove regret bounds.
+With several objectives $g=(g_1,\dots,g_q)$ the aim is a set of trade-offs. What matters is then the information lost by the \emph{joint} map. The objectives together may recover what each discards: $z^2$ hides the sign of $z$, but $(z^2,z^3)$ is injective, and observing $h$ adds nothing to the pair (Theorem~\ref{thm:suff}). Conversely, if $f_1=g_1(h_1)$ and $f_2=h_2$ with independent $h_1,h_2$, the second objective says nothing about what $g_1$ hides, and the single-objective analysis applies to $f_1$.
 
-\textbf{Constraints and failures.} Constrained expected improvement multiplies expected improvement by the probability of feasibility \citep{schonlau1998constrained,gardner2014constraints,gelbart2014unknown}, and \citet{astudillo2019composite} show that it is the composite acquisition function for a gated objective. When only failure is reported, \citet{bachoc2020failures} condition a latent GP on the signs of the constraint, which is our BlackBox-Induced model for a pure pass/fail gate, and \citet{iwazaki2023failure} prove regret bounds. Neither quantifies what is lost by not seeing the constraint value.
+We test this second case, with the same transformations as $g_1$ and hypervolume as the measure. The second objective is modeled identically by both methods, so any difference comes from $g_1$. As above, the comparison is Composite against BlackBox-GP.
 
-\textbf{Multi-output prediction and aggregation.} With noise-free outputs observed at common locations and a separable covariance, other outputs do not change a prediction, which is known as autokrigeability \citep{bonilla2007multitask,alvarez2012kernels}. Theorem~\ref{thm:gauss}(b) is closely related. For linear aggregates of vector time series, \citet{kohn1982aggregate} and \citet{lutkepohl1987forecasting} characterize when the aggregate's own past forecasts it as well as its components do. Theorem~\ref{thm:gauss}(a) is the counterpart for GPs on a finite design.
+\begin{table}[t]
+\caption{The same transformation $g_1$ with one objective (gain in final $\log_{10}$ regret, $\pm$ standard error clustered by function draw) and with two (gain in final hypervolume, $\pm$ standard error over 20 runs, which share 4 draws, so it is likely too small).}
+\label{tab:mo}
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+$g_1$ & One objective & Two objectives (\%) \\
+\midrule
+$z$ & $+0.09\pm0.11$ & $+0.0\pm0.9$ \\
+$e^z$ & $+0.15\pm0.03$ & $+1.1\pm1.0$ \\
+$z^3$ & $+0.08\pm0.09$ & $+1.6\pm1.9$ \\
+\midrule
+$z^2$ & $+2.81\pm0.35$ & $+2.7\pm1.3$ \\
+$(z-\frac12)^2$ & $+2.41\pm0.35$ & $+3.5\pm2.0$ \\
+$(z-1)^2$ & $+2.86\pm0.11$ & $+1.2\pm0.8$ \\
+$(z-2)^2$ & $+2.78\pm0.44$ & $+0.2\pm1.4$ \\
+$(z-3)^2$ & $+2.36\pm0.25$ & $+1.7\pm1.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Information loss.} Condition (C) is a form of prediction sufficiency \citep{skibinsky1967adequate}, and more informative experiments are ordered by \citet{blackwell1953equivalent}. \citet{geiger2013rate} compute the entropy lost when a process passes through a non-injective function. We ask a different question: whether the lost information matters for predicting $f$ at a new point. For a single pass/fail observation far from the query, our gain ratio reduces to the classical cost of dichotomizing a normal variable \citep{cohen1983dichotomization}.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/hv_panels.pdf}
+\caption{Two objectives, $f_1=g_1(h_1)$ and $f_2=h_2$: hypervolume relative to the initial design, median and interquartile band over 20 runs, with the mean final gain of Composite. Two injective transformations (left) and two squares (right). A star marks $p<0.05$ in a one-sided paired $t$-test that treats the runs as independent.}
+\label{fig:hvmain}
+\end{figure*}
 
-\section{When Does Observing \texorpdfstring{$h$}{h} Help?}
-\label{sec:theory}
+The pattern persists in direction but is much weaker (Figure~\ref{fig:hvmain}, Table~\ref{tab:mo}). On 17 shared transformations, 0 of 5 injective and 5 of 12 noninjective ones gain at the 5\% level, without correction for multiple tests. The sizes do not transfer: the two gains have rank correlation $0.00$. This is plausible, since single-objective regret rewards precision around one optimum, while a Pareto front spans the whole range of $f_1$. The evidence is limited: four function draws, no BlackBox-Induced, and no scientific problem. Appendix~\ref{app:mo} has all transformations.
 
-This section asks \emph{whether} observing $h$ changes the prediction of $f$, and Section~\ref{sec:quant} asks \emph{by how much}. Proofs are in Appendices~\ref{app:proofs}--\ref{app:gates}, and Appendix~\ref{app:lean} lists which statements are machine-checked in Lean~4.
+\section{Discussion and Conclusion}
+\label{sec:discussion}
+
+Three findings should be kept apart. \textbf{Posterior differences:} intermediate observations change the posterior unless $g$ is constant or reveals, one-to-one, a single linear combination that the GP predicts from its own past. \textbf{Expected uncertainty reduction:} when they do, the squared error falls on average by the spread of Composite's predictions over the responses that fit the same objectives, though not for every data set. \textbf{Optimization improvement:} this is empirical. Where the posteriors agree, access to $h$ is worth nothing. Where they differ, it often helped in our experiments, but its size did not follow $\Delta$, and some of Composite's advantage over standard BO comes from the prior.
+
+\textbf{Limits.} Symmetry can remove the gain in the mean, or with one observation all of it, for a $g$ that is far from injective. The equivalence results depend on the covariance, and one GP per response is not a neutral choice: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth. We prove nothing about regret. The synthetic comparisons rest on few function draws and finite budgets, and the scientific problems are simulators.
+
+\textbf{Conclusion.} The question is not whether the objective discards information, but whether it discards information that matters. Intermediate observations are valuable when the distinctions they reveal matter for predicting unexplored designs.
+
+\section*{Impact Statement}
+This paper aims to make expensive experiments more efficient by showing when intermediate measurements are worth modeling. We see no societal consequences specific to this work beyond those of experimental design in general. \todo{authors to confirm.}
+
+\section*{AI Disclosure Statement}
+\todo{required by ICML 2027; the authors must check and complete this.} Generative AI (Claude, Anthropic) was used substantially in this work: to draft and edit text, to develop proofs and formalize them in Lean, and to write experiment code and run experiments.
+
+\bibliographystyle{icml2027}
+\bibliography{references}
+
+\newpage
+\appendix
+\onecolumn
+\section{Proof of Theorem~\ref{thm:vec}}
+\label{app:main}
+
+Write $\mu(H)=c+\sum_iW_iH_i$. We use the following about the design: $H$ has a positive density, so a statement that holds almost surely in $H$ holds for almost every $H$ in the sense of volume, and by~\eqref{eq:W} the sum $\sum_{j\ne i}W_jH_j$ takes every value in $\R^m$ as the other blocks vary, for each $i$.
+
+\begin{proof}[Proof that the conditions suffice]
+For constant $g$ there is nothing to show. Otherwise $a^\top H_i=\varphi^{-1}(F_i)$ and $a^\top W_i=\lambda_ia^\top$, so
+\[
+f(x)=\varphi\big(a^\top h(x)\big)=\varphi\Big(a^\top c+\sum_i\lambda_i\,\varphi^{-1}(F_i)+a^\top\epsilon\Big).
+\]
+As $\epsilon$ is independent of $H$, the law of $f(x)$ given $H$ depends on $H$ only through $F$, so it is also the law given $F$.
+\end{proof}
+
+\begin{proof}[Proof that the conditions are necessary]
+Suppose the posteriors agree and $g$ is not constant. We do not yet know $a$ or $\varphi$. We first show that $g$ cannot turn around along a line, and then that all its gradients are parallel.
+
+\emph{Step 1. Turn equal posteriors into one equation.} Fix $u\in\R^m$ and let $T(y)=1+\min\{|y-g(u)|,1\}$. This bounded function keeps all averages finite. The function $w(z)=T(g(z))$ is continuous, equals $1$ at $u$ and exceeds $1$ somewhere. Let $M(\sigma)=\E\,w(\sigma+\epsilon)$. The two posteriors give $T(f(x))$ the same mean, so
+\[
+M(\mu(H))=\E[T(f(x))\mid H]=\E[T(f(x))\mid F]=q(F)
+\]
+for some function $q$ and almost every $H$. \emph{Whenever this holds for two data sets with the same scores, $M$ takes the same value at their predictions.}
+
+\emph{Step 2. $M$ is continuous and not constant.} Continuity follows from bounded convergence. Suppose $M\equiv\bar m$. Let $p$ be the density of $\epsilon$ and $P=V^{-1}$. Since $p(z-\sigma)=p(z)\,e^{z^\top P\sigma-\sigma^\top P\sigma/2}$,
+\[
+0=\int(w(z)-\bar m)\,p(z-\sigma)\,dz=e^{-\sigma^\top P\sigma/2}\int(w(z)-\bar m)\,e^{z^\top P\sigma}\,p(z)\,dz\qquad\text{for every }\sigma .
+\]
+So the positive functions $wp$ and $\bar mp$ have the same moment generating function, which is finite everywhere. They are then equal almost everywhere, and everywhere by continuity. As $p>0$, $w$ is constant, a contradiction.
+
+\emph{Step 3. Along most directions, nearby points have different scores.} Call $v$ \emph{inactive} if $M(\sigma+tW_iv)=M(\sigma)$ for all $\sigma$, $t$ and $i$, and let $S$ be the set of inactive directions. It is a linear subspace, because shifts that never change $M$ can be added and scaled. If $S$ were all of $\R^m$, then by~\eqref{eq:W} no shift would change $M$. So $S\ne\R^m$, and the active directions are dense.
+
+Let $v$ be active, and choose $i$ such that $M$ varies along some line parallel to $W_iv$. Move $H_i$ along $z+tv$ and write
+\[
+r(t)=g(z+tv),\qquad \mu(H)=\sigma+tW_iv,\qquad \sigma=c+W_iz+\sum_{j\ne i}W_jH_j .
+\]
+By Fubini's theorem, for almost every $z$ there is a set $E_z\subseteq\R$ of full measure such that for $t\in E_z$ the equation of Step 1 holds for almost every choice of the other blocks. Let $t_1,t_2\in E_z$ with $r(t_1)=r(t_2)$. With the same other blocks, the two data sets have the same scores, so $M(\sigma+t_1W_iv)=M(\sigma+t_2W_iv)$ for almost every choice of the other blocks, and by continuity for every choice. By~\eqref{eq:W} these make $\sigma$ arbitrary, so $\tau=t_2-t_1$ is a \emph{period}: $M(\sigma+\tau W_iv)=M(\sigma)$ for every $\sigma$.
+
+There is a $\delta>0$ such that every nonzero period has $|\tau|\ge\delta$. Otherwise integer multiples of ever smaller periods would approximate every shift, and by continuity $M$ would be constant along every line parallel to $W_iv$. So two different points of $E_z$ less than $\delta$ apart have different scores.
+
+\emph{Step 4. So $g$ cannot turn around on these lines.} We show that $r$ is injective on $\R$. It is not constant on any interval, because $E_z$ has full measure. If $r$ took the same value at two points, it would have an interior maximum above that value or an interior minimum below it. Take a maximum at $b$ (otherwise use $-r$), and points $\ell<b<d$ with $d-\ell<\delta$ and $r(\ell),r(d)<r(b)$. Every value between $\max\{r(\ell),r(d)\}$ and $r(b)$ is taken on both sides of $b$. We need one that is taken in $E_z$ on both sides. This is possible because $r$ maps the null set $\R\setminus E_z$ to a null set. For locally Lipschitz $g$ that is clear. For differentiable $g$, the sets $\{t:|r(t+h)-r(t)|\le j|h|\text{ for }|h|<1/j\}$, $j=1,2,\dots$, cover $\R$, and on each piece of length below $1/j$ of the $j$th set, $r$ is Lipschitz. So $r$ is injective, and as it is continuous it is strictly monotone.
+
+\emph{Step 5. From these lines to all segments.} A monotone function lies between its endpoint values. This holds for $g$ on segments in active directions from almost every starting point. Approximating any starting point, and any direction by active ones, continuity gives for all $y,z\in\R^m$ and $0\le t\le1$
+\begin{equation}\label{eq:seg}
+\min\{g(y),g(z)\}\ \le\ g\big(y+t(z-y)\big)\ \le\ \max\{g(y),g(z)\} .
+\end{equation}
+
+\emph{Step 6. $g$ depends on one linear combination.} First let $g$ be differentiable. If $\nabla g(y)^\top(z-y)>0$, a small step from $y$ toward $z$ raises $g$, so $g(z)>g(y)$ by~\eqref{eq:seg}. Likewise $\nabla g(y)^\top(z-y)<0$ implies $g(z)<g(y)$. As $g$ is not constant, some gradient $a=\nabla g(p_0)$ is nonzero. Suppose $b=\nabla g(y)$ were linearly independent of $a$, and let $g(p_0)\le g(y)$. The two equations
+\[
+a^\top(z-p_0)=-1,\qquad b^\top(z-y)=1
+\]
+have a solution $z$: it lies downhill from $p_0$ and uphill from $y$. So $g(z)<g(p_0)\le g(y)<g(z)$, which is impossible. If $g(p_0)>g(y)$, swap the signs. Hence every gradient is a multiple of $a$, and $g$ is constant along every direction orthogonal to $a$.
+
+For locally Lipschitz $g$ there may be no gradient, but the same conclusion follows from~\eqref{eq:seg}. For $\kappa$ with $\inf g<\kappa\le\sup g$ and $\{g\ge\kappa\}\neq\emptyset$, the sets $\{g<\kappa\}$ and $\{g\ge\kappa\}$ are nonempty, complementary and, by~\eqref{eq:seg}, convex. The first is open, so it is an open half-space. For different $\kappa$ these half-spaces are nested, so they share one normal vector $a$. If $a^\top v=0$ and $g(z)<g(z+v)$, take $\kappa=g(z+v)$: $z$ lies in the half-space and $z+v$ does not, although $a^\top z=a^\top(z+v)$. This is impossible, so $g$ is constant along every direction orthogonal to $a$.
+
+In both cases put $e=a/(a^\top a)$ and $\varphi(t)=g(te)$. Since $z$ and $(a^\top z)e$ differ by a vector orthogonal to $a$, $g(z)=g((a^\top z)e)=\varphi(a^\top z)$. On a line in an active direction $v$ from Step 4, $g(z+tv)=\varphi(a^\top z+t\,a^\top v)$ is injective in $t$. So $a^\top v\ne0$, the argument of $\varphi$ runs through all of $\R$, and $\varphi$ is injective. It is continuous, hence strictly monotone.
+
+\emph{Step 7. The condition on $W_i$.} Let $a^\top v=0$. Then $g$ is constant along $v$, so $v$ is inactive by Step 4: $M(\sigma+tW_iv)=M(\sigma)$ for all $\sigma,t,i$. But $M(\sigma)=\E\,T(\varphi(a^\top\sigma+a^\top\epsilon))$ depends on $\sigma$ only through $a^\top\sigma$. If $a^\top W_iv\ne0$, varying $t$ would make $M$ constant, which Step 2 excludes. So $a^\top W_iv=0$ whenever $a^\top v=0$. Writing $z=(a^\top z)e+v$ with $a^\top v=0$ gives $a^\top W_iz=(a^\top W_ie)\,a^\top z$ for every $z$, that is, $W_i^\top a=\lambda_ia$ with $\lambda_i=a^\top W_ie$.
+\end{proof}
+
+\begin{proof}[Proof of Corollaries~\ref{cor:scalar} and~\ref{cor:sep}]
+For $m=1$, \eqref{eq:W} says that two weights are nonzero, $W_i^\top a=\lambda_ia$ always holds, and $g(z)=\varphi(az)$ with $\varphi$ strictly monotone means that $g$ is injective (a continuous injective function on $\R$ is strictly monotone). For a separable covariance $W_i=w_iI$, so the condition on $W_i$ holds for every $a$, and \eqref{eq:W} says that two of the $w_i$ are nonzero.
+\end{proof}
+
+Some regularity of $g$ is needed: for every $m$ there is a continuous $g:\R^m\to\R$ that is one-to-one almost everywhere \citep{denny1964continuous}.
+
+\section{Sufficient conditions, batches and whole runs}
+\label{app:proofs}
+\label{app:suffgen}
+Theorem~\ref{thm:vec} concerns real-valued $g$ and one query. This section allows $g:\R^m\to\R^q$ and any finite set of queries $x'_1,\dots,x'_r$, with $f'=(f(x'_1),\dots,f(x'_r))$.
 
 \begin{theorem}[Sufficient statistic]
 \label{thm:suff}
@@ -139,236 +402,10 @@ Let $h$ be a GP with known mean and any multi-output covariance, $T(y)=Ay+b$, an
 
 Part (b) contains both cases of \citet{ye2026investigating}. Separability is not necessary (Corollary~\ref{cor:aligned}).
 
-For the converse, suppose observations are noiseless, $\Cov(H)\succ0$ and $\Var(h(x)\mid H)\succ0$. The posterior mean of $h(x)$ is $c+\sum_iW_ih(x_i)$ with \emph{weight matrices} $W_i\in\R^{m\times m}$. They are the kriging weights for $m=1$, multiples of the identity for a separable covariance, and diagonal for independent GPs.
-
-\begin{theorem}[Converse]\label{thm:vec}
-Let $g:\R^m\to\R$ be nonconstant and either differentiable or locally Lipschitz, and let at least two of the $W_i$ be invertible. Then $\Law(f(x)\mid H)=\Law(f(x)\mid F)$ a.s.\ if and only if there are $a\ne0$, a strictly monotone $\varphi$ and numbers $w_i$ with
-\[
-g(y)=\varphi(a^\top y)\quad\text{and}\quad a^\top W_i=w_ia^\top\ \text{ for every } i .
-\]
-\end{theorem}
-
-So observing $h$ adds nothing only if $g$ is a one-to-one function of one linear combination $a^\top h$, and predicting $a^\top h(x)$ uses only the values $a^\top h(x_i)$. For $m=1$ the second condition always holds, and $h$ helps exactly when $g$ is not injective. Continuity alone is not enough: for every $m$ there is a continuous $g:\R^m\to\R$ that is one-to-one almost everywhere \citep{denny1964continuous}. Three consequences (Appendix~\ref{app:vector}):
-\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=0pt]
-\item Under a separable covariance, observing $h$ helps unless $g$ is a strictly monotone function of one linear combination.
-\item With independent squared-exponential GPs of pairwise different lengthscales and $n\ge2$, it helps at almost every $x$ unless $g$ is a strictly monotone function of a \emph{single} measurement. Even $y_1+y_2$ gains (Proposition~\ref{prop:indep} gives the size).
-\item It helps for every hard gate that rejects with positive probability and is not almost everywhere constant.
-\end{itemize}
-The weight condition holds at almost every $x$ for analytic kernels such as the squared exponential, but it is needed: with one observation, $|z|$ under a zero-mean prior gives nothing (Proposition~\ref{prop:sym}). Appendices~\ref{app:scalar} and~\ref{app:vector} treat every Borel $g$.
 
 \textbf{Three ways to open the information channel.} (i) $g$ folds after the statistic (gates, maxima, targets). (ii) The covariance couples the directions $A$ keeps with those it discards, as independent GPs do in general once their kernels differ. (iii) Noise combines with saturation. For a logistic soft constraint $\varphi(z)=\sigma((a-z)/\tau)$, a noisy score carries Fisher information at most $e^{-2|a-h|/\tau}/(\tau\sigma_y)^2$ about $h$, so far from the threshold it says only which side $h$ is on (Proposition~\ref{prop:noise}).
 
-\section{How Much Does Observing \texorpdfstring{$h$}{h} Help?}
-\label{sec:quant}
 
-Fix a design and a query $x$. Let $g$ be real-valued with $\E f(x)^2$ finite, and write $\hat f_H(x)=\E[f(x)\mid H]$ and $\hat f_F(x)=\E[f(x)\mid F]$. The \emph{prediction gain} is the drop in expected squared error,
-\begin{align}
-\Delta(x)&=\E\big(f(x)-\hat f_F(x)\big)^2-\E\big(f(x)-\hat f_H(x)\big)^2\notag\\
-&=\E\,\Var\big(\hat f_H(x)\mid F\big)\ \ge\ 0 .\label{eq:gain}
-\end{align}
-It measures how much Composite's prediction varies among the intermediate values that give the same scores. Equal posteriors give $\Delta(x)=0$. The converse can fail, because $\Delta$ compares only means (Example~\ref{ex:product}).
-
-\textbf{Size of the gain.} Let $h_1,\dots,h_m$ be independent GPs with prior means $m_j$ and kernels $k_j$, and write $H_j=h_j(X)$, $K_j=k_j(X,X)\succ0$, $s_j^2=k_j(x,x)>0$ and $w_j=K_j^{-1}k_j(X,x)$. The share of the variance of $h_j(x)$ that the design explains is $R_j^2=w_j^\top K_jw_j/s_j^2$. It is near $0$ far from the data and $1$ at a design point. Let $R=\max_jR_j$. Split $f(x)$ into a part linear in $h(x)$, with coefficients $\hat g_j=\E[f(x)(h_j(x)-m_j(x))]/s_j$, and a rest with variance $\sigma_{\rm nl}^2=\Var f(x)-\sum_j\hat g_j^2$. For smooth $g$, $\hat g_j=s_j\E[\partial_jg(h(x))]$ is the average sensitivity to $h_j$.
-
-\begin{theorem}[Size of the gain]\label{thm:size}
-Let
-\[
-\Lambda^2=\E\Var\Big(\sum_j\frac{\hat g_j}{s_j}w_j^\top H_j\,\Big|\,F\Big).
-\]
-For every design and every such $g$, $\Delta(x)\le R^2\,\Var f(x)$ and
-\[
-\big(\Lambda-R^2\sigma_{\rm nl}\big)_+^2\ \le\ \Delta(x)\ \le\ \big(\Lambda+R^2\sigma_{\rm nl}\big)^2 .
-\]
-\end{theorem}
-
-To leading order the gain is $\Lambda^2$: the squared sensitivity of $g$, times the squared weight of the observations, times what the scores leave unknown about $H$. The bounds are close far from the data. Near the data the lower bound is vacuous, and the next theorem takes over.
-
-\begin{theorem}[Gain close to a measured point]\label{thm:rates}
-Let $x=x_1+\varepsilon v$ with $\|v\|=1$, and let the covariance have continuous mixed second derivatives near $x_1$. Write $\dot h$ for the derivative of $h$ at $x_1$ along $v$. As $\varepsilon\to0$, for any design that contains $x_1$:
-\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt,topsep=0pt]
-\item \emph{Smooth rule.} If $g\in C^1$ and $\nabla g$ grows at most polynomially,
-\[
-\Delta(x)/\varepsilon^2\to\E\Var\big(\nabla g(h(x_1))^\top\E[\dot h\mid H]\,\big|\,F\big).
-\]
-\item \emph{Pass/fail gate.} If $g(y)=\1\{y_j\le a_j\ \forall j\}$ and $\Var(\dot h_j\mid H)>0$ for some $j$, then $\Delta(x)/\varepsilon$ has a positive limit, and
-\[
-\lim_{\varepsilon\to0}\frac{\Delta(x)}{\E\Var(f(x)\mid F)}\ \ge\ 1-\frac1{\sqrt2}\approx0.29 .
-\]
-\end{enumerate}
-\end{theorem}
-
-Composite's own remaining error is of order $\varepsilon^2$ in (a) and $\varepsilon$ in (b). The leading term of its prediction is $g(h(x_1))$, which the score already reports. For a smooth rule the gain comes from the slope of $h$. With $n\ge2$, the limit in (a) is generically positive for a rule that folds or combines measurements (Theorem~\ref{thm:smooth}). A single observation says nothing about the slope of independent stationary GPs, so the limit is $0$ and the gain is only $O(\varepsilon^4)$. Near a gate's threshold, a small step can flip the outcome, and only $h$ shows how close the threshold is. Observing $h$ then removes at least $29\%$ of BlackBox-Induced's error, for any number of checks and observations. A smooth rule can lose as large a share, but has no such floor: for $z^2$ with a second observation one lengthscale away the limit is $26\%$, and at two lengthscales it is $7\%$ (zero-mean squared-exponential GP). (For one check, \citet{bevilacqua2026kriging} already give Composite's own error.) For one check the gain vanishes at the data and far away, and peaks in between (Figure~\ref{fig:quant}). Gated objectives inherit the gain of their gate (Proposition~\ref{prop:gated}).
-
-These limits hold for a fixed design. For smooth $g$ and latent GPs with a common Mat\'ern-type correlation, \citet{bevilacqua2026kriging} show that the advantage becomes a vanishing share of the error as the design fills the domain. Their result does not cover gates.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.94\textwidth]{figs/prediction_gain.pdf}
-\caption{Prediction gain from the exact formulas, with one observation unless stated. \textbf{A:} for a gate, the gain vanishes far from the data and at the data. \textbf{B:} close to the data, a gate's gain falls like $\varepsilon$. For the smooth rule $z^2$ it falls like $\varepsilon^4$ with one observation and like $\varepsilon^2$ with a second one, placed one lengthscale away. Dashed lines are the limits in Theorems~\ref{thm:near} and~\ref{thm:smooth}. \textbf{C:} the rarer a pass, the more variance Composite explains relative to BlackBox-Induced.}
-\label{fig:quant}
-\end{figure*}
-
-\begin{proposition}[Information minus modeling error]\label{prop:err}
-Let Composite predict with any function $\tilde f_H$ of $H$ and its comparator with any function $\tilde f_F$ of $F$, both square integrable. Under the true law,
-\begin{multline*}
-\E\big(f(x)-\tilde f_F\big)^2-\E\big(f(x)-\tilde f_H\big)^2\\
-=\Delta(x)+\E\big(\tilde f_F-\hat f_F(x)\big)^2-\E\big(\tilde f_H-\hat f_H(x)\big)^2 .
-\end{multline*}
-\end{proposition}
-
-So Composite loses when its modeling error exceeds the information gain plus the comparator's error. This can happen even when both share the same wrong model: let $f=h_1+h_2$, observe one point, and let both components have correlation $\theta$ with their value there. If both methods assume $\theta+\delta$ and $\theta-\delta$, the errors cancel for BlackBox-Induced but not for Composite, which loses by exactly $2\delta^2$ (Example~\ref{ex:loss}).
-
-\textbf{Standard BO.} BlackBox-GP also predicts with a function of $F$. So under the true prior, Proposition~\ref{prop:err} says that Composite's expected squared error is lower than BlackBox-GP's by at least $\Delta(x)$, even if BlackBox-GP fits its hyperparameters. With fixed hyperparameters the advantage is strict unless $g$ is affine (Theorem~\ref{thm:std}), although for smooth $g$ it can be negligible under dense sampling, as above. This does not carry over to full runs. With two evaluations left, EI that sees $h$ can end \emph{worse} than EI on the scores, because it takes a small sure gain too early (Proposition~\ref{prop:hurt}). That feedback can hurt a greedy rule is known in influence maximization \citep{chen2022adaptive}, and EI can be arbitrarily far from the optimal policy \citep{astudillo2021budgeted}. So the advantage in optimization is an empirical question.
-
-\textbf{Scope.} These results concern prediction at a fixed design, and Theorems~\ref{thm:size} and~\ref{thm:rates} assume noiseless data. They extend to one recommendation, whose expected value Composite improves by at most $(\sum_x\Delta(x))^{1/2}$ over the candidates (Proposition~\ref{prop:dec}). They do not bound regret, and $\Delta$ does not rank our benchmarks by their optimization gain (Section~\ref{sec:apps}).
-
-\subsection{Gated Objectives}
-\label{sec:gates}
-
-Let $g(y)=\varphi(y)$ if $y\in\mathcal P$ and $g(y)=\kappa$ otherwise, with $\kappa\notin\varphi(\mathcal P)$, and write $p(x)=\Prob(h(x)\in\mathcal P)$. For one pass/fail check with pass probability $p$, one observation and weak correlation, Composite explains about $1/(2p\log(1/p))$ times as much variance as BlackBox-Induced as $p\to0$ (Proposition~\ref{prop:gate}), the classical cost of dichotomizing a normal variable \citep{cohen1983dichotomization}. The ratio grows as passes get rarer, although the absolute gain goes to zero.
-
-Two results concern optimization itself. Call a method \emph{$y$-only} if each query depends only on past inputs, past scores and random numbers independent of $h$, as for BlackBox-GP, BlackBox-Induced and a classifier on the pass label.
-
-\begin{proposition}[Rare feasibility]
-\label{prop:rare}
-Let $T$ be the index of the first feasible evaluation of a $y$-only method. (i) Until then the method evaluates a fixed sequence $\xi_1,\xi_2,\dots$ that depends only on its random numbers. (ii) If $p(x)\le\bar p$ for all $x$, then $\Prob(T\le t)\le t\bar p$ and $\E[T]\ge\frac12(1+\lfloor1/\bar p\rfloor)\ge 1/(2\bar p)$. (iii) Before the first pass the BlackBox-Induced posterior is the prior conditioned on $\{h(\xi_s)\notin\mathcal P,\ s\le t\}$, whatever the values $h(\xi_s)$.
-\end{proposition}
-
-So before the first pass, knowing $g$ can improve the order of evaluations but cannot beat this bound. Only observing $h$ can. Example~\ref{ex:cap} gives a problem in $\R^d$ where a method that observes $h$ passes by evaluation $d+1$ for every $p$.
-
-Now minimize $h_0$ subject to $h_1\le a$, with $f=h_0$ if feasible and $f=M\ge\sup h_0$ otherwise, independent priors on $h_0$ and $h_1$, and $\Prob(h_0(x)=M)=0$. Let $q_H(x')=\Prob(h_1(x')>a\mid H)$ and $q_F(x')=\Prob(h_1(x')>a\mid F)$, and let $\mathrm{EI}_0$ be the EI of $h_0$ alone.
-
-\begin{proposition}[The channel lives on the boundary]
-\label{prop:bind}
-Suppose every history point passes. Then for every $x'$:
-(i) the two posteriors of $f(x')$ are at total variation $|q_H-q_F|$, and $\mathrm{EI}_H-\mathrm{EI}_F=(q_F-q_H)\,\mathrm{EI}_0$ at $x'$;
-(ii) $q_F=\E[q_H\mid F]$, and $\E\big[|q_H-q_F|\,\big|\,F\big]\le2\min\{q_F,1-q_F\}$;
-(iii) if $h_1$ is a GP with $k_1(X,X)$ nonsingular, $\Cov(h_1(x'),H_1)\neq0$ and the posterior variance of $h_1(x')$ is positive, then $q_H(x')\ne q_F(x')$ with positive probability.
-\end{proposition}
-
-By (ii), the channel is open only where the model is unsure whether $x'$ passes. If the constraint is slack around the optimum, the channel closes where EI is largest; if it binds, the optimum sits where the channel stays open. This is a mechanism, not a theorem about regret, and Section~\ref{sec:synthetic} tests it.
-
-\section{Synthetic Experiments}
-\label{sec:synthetic}
-
-We label the experiments S1--S9. Table~\ref{tab:synth} in Appendix~\ref{app:synth} ties each to a statement above, and full tables follow there. S1--S4 use exact, correctly specified priors, S5--S8 fitted GPs, and S9 both. For S7--S9 we report the normalized area under the best-so-far curve, nAUC: one minus the average over evaluations of $(\text{best score so far}-h_0^\star)/(M-h_0^\star)$, where $h_0^\star$ is the best feasible value on a dense reference set and $M=\max h_0$ is the score of a failing design. $\Delta$nAUC is a paired difference. S5--S9 repeat several initial designs on each of a few function draws, so their standard errors ($\pm$) are clustered by draw, as are the $t$-tests.
-
-\textbf{Checks of the theory (S1--S4).} Where condition (C) holds, the two posteriors agree to $10^{-14}$ in KL, and the BO runs of Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Knowing $g$ is then the only advantage. With hyperparameters fitted on both sides it is worth nothing for $\varphi=\mathrm{id}$, $+1.46\pm0.38$ decades of regret for $\varphi=\exp$ and $+1.31\pm0.33$ for a soft constraint. Independent intermediates with lengthscale ratio $2$ open a gap of $+0.59\pm0.22$ decades although $g$ is a plain sum; at ratio $4$ the gap is $+0.17\pm0.31$, which is inconclusive. For a noisy soft constraint the gap grows from $+0.08\pm0.33$ at $\tau=3$ to $+2.02\pm0.47$ at $\tau=0.1$.
-
-\textbf{Rare feasibility (S5, S6).} With one to three hard constraints and 1\% or 0.2\% of the domain feasible, Composite finds a feasible point in 90--100\% of runs, against 0--74\% for BlackBox-GP or a GP classifier (Figure~\ref{fig:hard}; 4 function draws, 5 initial designs each). BlackBox-GP is a weak baseline here: in 4 of the 10 settings random search finds a feasible point more often (for three constraints at 1\%, in 42\% of runs against 11\%). While all scores are equal, its EI follows only the predictive variance. Random search itself never exceeds 42\%. We split the gain for one constraint at 1\% (5 draws, 6 designs each). Knowing $g$ contributes nothing measurable to the time to the first pass ($-2.2\pm5.5$ evaluations), while observing $h$ saves $22.4\pm4.3$. For soft constraints with $\tau\ge0.3$, knowing $g$ already finds the feasible set. Observing $h$ then lowers the final regret by about one decade, but with 3 draws this is only suggestive.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figs/feasible_rate.pdf}
-\caption{Share of runs that have found a feasible point, for 1--3 hard constraints with 1\% (top) or 0.2\% (bottom) of the domain feasible. Each constraint depends on all inputs or on its own subset. The first five columns show 19--20 paired runs each, over 4 function draws, with fitted models. The last panel splits the channels on 29 separate runs with one constraint at 1\%, where BlackBox-Induced and Composite are given the generating prior. Runs whose initial design is already feasible are dropped.}
-\label{fig:hard}
-\end{figure*}
-
-\textbf{Competition (S7, S8).} We minimize a GP draw $h_0$ subject to $h_i=-c\,h_0+\sqrt{1-c^2}\,z_i\le a_i$, so $c$ sets how strongly the objective and the constraints compete (4 objective draws, 5 initial designs each). At 1\% feasible the gain over BlackBox-GP is $+0.19$ to $+0.45$ nAUC, and at 20\% feasible it is $+0.065$ to $+0.148$. Neither shows a consistent trend in $c$ (Table~\ref{tab:comp}). At 20\% feasible, changing $c$ moves the gain by at most $0.052\pm0.026$. At 1\% feasible the standard errors of these changes ($0.13$ to $0.24$) are as large as many of the gains, so an effect of competition there cannot be excluded. The constraints usually bind at the optimum at every $c$, including $c=0$, so S7 and S8 vary competition while binding stays on.
-
-\textbf{Binding at a fixed pass rate (S9).} We hold the objective draw and the pass rate fixed and move only the constraint, so that the optimum lies outside the feasible set (the constraint binds) or well inside it (slack), with 8 objective draws and 4 initial designs each. Observing $h$ helps in every condition (Table~\ref{tab:bind}). It helps more when the constraint binds, as Proposition~\ref{prop:bind} suggests: by $+0.056\pm0.026$ nAUC at 20\% feasible and $+0.060\pm0.028$ at 50\%. With 8 draws both are suggestive, not conclusive ($p=0.07$ each). The \emph{total} gain over BlackBox-GP does not follow binding at 20\% feasible (binding minus slack $+0.004\pm0.028$), because knowing $g$ makes up the difference when the constraint is slack. At 50\% the total is $+0.095$ when it binds and $+0.054$ when it is slack ($+0.042\pm0.019$, $p=0.07$). So the total gain was smallest when passing was common \emph{and} the constraint slack. BlackBox-Induced is computed by MCMC here; a control with no true gap shows no bias, and a heavier sampler lowers the information column by up to about $0.02$ (Appendix~\ref{app:null}).
-
-\begin{table*}[t]
-\caption{Binding at a fixed pass rate (S9). ``Total'' is fitted Composite minus BlackBox-GP; ``information'' is Composite minus BlackBox-Induced with the same exact prior; ``prior'' is BlackBox-Induced minus BlackBox-GP. Paired nAUC differences over 32 pairs (8 objective draws, 4 initial designs each) $\pm$ SE clustered by draw, wins in parentheses.}
-\label{tab:bind}
-\centering\small
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{llrrrrrrrr}
-\toprule
- & & Top 1\% & \multicolumn{4}{c}{nAUC} & \multicolumn{3}{c}{$\Delta$nAUC} \\
-Pass rate & Optimum & pass & BB-GP & BB-Ind. & Comp.\ (fit) & Comp.\ (prior) & Total & Information & Prior \\
-\midrule
-50\% & inside, most slack & 98\% & 0.864 & 0.913 & 0.918 & 0.937 & $+0.054\pm0.015$ (22/32) & $+0.024\pm0.009$ (20/32) & $+0.049\pm0.016$ (22/32) \\
-50\% & outside & 2\% & 0.794 & 0.795 & 0.889 & 0.879 & $+0.095\pm0.011$ (27/32) & $+0.084\pm0.024$ (27/32) & $+0.002\pm0.013$ (14/32) \\
-20\% & inside, most slack & 84\% & 0.793 & 0.829 & 0.882 & 0.894 & $+0.089\pm0.033$ (27/32) & $+0.065\pm0.025$ (26/32) & $+0.036\pm0.037$ (20/32) \\
-20\% & inside, near boundary & 50\% & 0.767 & 0.783 & 0.862 & 0.884 & $+0.095\pm0.036$ (25/32) & $+0.101\pm0.020$ (28/32) & $+0.016\pm0.032$ (17/32) \\
-20\% & outside & 0\% & 0.771 & 0.767 & 0.864 & 0.888 & $+0.093\pm0.021$ (27/32) & $+0.121\pm0.015$ (29/32) & $-0.004\pm0.018$ (17/32) \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-\section{Engineering Benchmarks}
-\label{sec:apps}
-
-We built ten benchmarks with physical units, published relationships and fixed acceptance rules (Appendix~\ref{app:bench}). Every evaluation returns all $m$ measurements, including on rejected runs. Composite fits one Mat\'ern-5/2 GP per measurement, and BlackBox-GP fits one to the score, including zeros. All methods share five initial designs, 1,024 Sobol candidates and 128-sample Monte Carlo EI, over 30 paired trials of 45 evaluations. PassValue, a scalar baseline, multiplies a GP classifier's pass probability by a GP on passing scores. We also ran random search. Here nAUC averages the best score so far over the evaluations, scaled so that $0$ is the median score of a scan of the design space and $1$ the best score seen by any method, and clipped to $[0,1]$. On the scan (4,096 points, 512 for warehouse) we record the pass rate and the \emph{binding test}: the share of the best-performing 1\% of designs, by score if passed, that pass every check.
-
-\begin{table*}[t]
-\caption{Ten benchmarks, 30 paired trials. Top 1\% pass is the binding test. $\Delta$nAUC is Composite minus the named method, $\pm$ paired SE, with Composite's wins out of 30 in parentheses. The last two columns split the gain with BlackBox-Induced: knowing $g$ is BlackBox-Induced minus BlackBox-GP, observing $h$ is Composite minus BlackBox-Induced. The split uses separate runs with hyperparameters fixed on an offline 256-point scan, so the two parts do not add up to the $\Delta$nAUC column. Upper block: the checks bind at the optimum. Lower block: they do not, and an affine control (dryer).}
-\label{tab:bench}
-\centering\small
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lrrrrrrrrr}
-\toprule
- & & Top 1\% & \multicolumn{3}{c}{nAUC} & \multicolumn{2}{c}{$\Delta$nAUC of Composite} & \multicolumn{2}{c}{Split of the gain} \\
-\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}
-Benchmark & Pass & pass & Random & BB-GP & Composite & vs BB-GP & vs PassValue & Knowing $g$ & Observing $h$ \\
-\midrule
-Electronics cooling & 38.0\% & 0\% & 0.691 & 0.659 & 0.863 & $+0.204\pm0.015$ (30) & $+0.166\pm0.013$ & $+0.060\pm0.013$ & $+0.170\pm0.017$ \\
-Barrier coating & 35.0\% & 12.5\% & 0.599 & 0.678 & 0.846 & $+0.168\pm0.023$ (29) & $+0.184\pm0.022$ & $+0.057\pm0.023$ & $+0.129\pm0.016$ \\
-Wastewater & 23.9\% & 0\% & 0.747 & 0.748 & 0.897 & $+0.149\pm0.012$ (30) & $+0.080\pm0.011$ & $+0.063\pm0.017$ & $+0.124\pm0.016$ \\
-Injection molding & 38.6\% & 0\% & 0.788 & 0.804 & 0.916 & $+0.112\pm0.011$ (29) & $+0.060\pm0.006$ & $+0.036\pm0.010$ & $+0.079\pm0.007$ \\
-Microgrid dispatch & 7.5\% & 0\% & 0.680 & 0.798 & 0.870 & $+0.072\pm0.010$ (28) & $+0.078\pm0.015$ & $-0.052\pm0.033$ & $+0.160\pm0.036$ \\
-Shampoo & 20.5\% & 0\% & 0.886 & 0.876 & 0.929 & $+0.053\pm0.008$ (29) & $+0.069\pm0.020$ & $+0.049\pm0.009$ & $+0.026\pm0.006$ \\
-\midrule
-Warehouse dispatch & 70.3\% & 100\% & 0.748 & 0.859 & 0.893 & $+0.035\pm0.015$ (20) & $-0.007\pm0.007$ & $+0.025\pm0.008$ & $+0.011\pm0.006$ \\
-Heat treatment & 34.8\% & 72.5\% & 0.956 & 0.960 & 0.966 & $+0.006\pm0.006$ (29) & $+0.007\pm0.004$ & $+0.022\pm0.011$ & $+0.003\pm0.002$ \\
-Lettuce irrigation & 69.7\% & 97.5\% & 0.974 & 0.970 & 0.965 & $-0.006\pm0.005$ (2) & $-0.010\pm0.007$ & $-0.001\pm0.001$ & $+0.002\pm0.002$ \\
-Dryer energy & -- & -- & 0.587 & 0.778 & 0.783 & $+0.005\pm0.003$ (15) & -- & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30 (Table~\ref{tab:bench}). It gained little on the three gated problems where most top performers pass (Figure~\ref{fig:gain}A).
-
-\textbf{Where the gain comes from.} Splitting the gain with BlackBox-Induced, observing $h$ accounts for 66--74\% of it on four of the six upper-block problems and all of it on microgrid dispatch, but only 35\% on shampoo, where knowing $g$ matters more. In the lower block it adds at most $0.011$, and nothing on the affine control, as Theorem~\ref{thm:gauss} predicts. Constrained EI matches Composite within $0.005$ nAUC, as Section~\ref{sec:setup} predicts.
-
-\textbf{Baselines.} BlackBox-GP is no better than random search on cooling, shampoo, wastewater, heat treatment and irrigation, so beating it alone would say little. Composite also beats random search on all six upper-block problems (by $+0.04$ to $+0.25$) and PassValue, which treats zeros separately (by $+0.06$ to $+0.18$).
-
-\textbf{Binding or headroom?} We chose the binding test after seeing these gains, and then designed S9 to test it. The benchmarks alone cannot separate it from a simpler reading: random search already reaches $0.956$ on heat treatment and $0.974$ on irrigation, which leaves little room for any method. Over the nine gated problems the gain has rank correlation $-0.80$ with random search's nAUC and $-0.64$ with the binding test. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). At the loosest level the checks still bind at the optimum, so binding alone does not guarantee a large gain.
-
-\textbf{Beyond gates.} With other scoring rules on the same simulators, Composite gains $+0.070\pm0.009$ for a target film thickness, $+0.053\pm0.007$ for an expected yield and $+0.013\pm0.002$ for a maximum of temperatures, and observing $h$ contributes $+0.048\pm0.007$, $+0.053\pm0.006$ and $+0.035\pm0.003$ (Appendix~\ref{app:moreapps}).
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figs/benchmark_gain.pdf}
-\caption{Gain of Composite over BlackBox-GP on the gated benchmarks, 30 paired trials, $\pm$ one SE. \textbf{A:} against the binding test. Marker area is the pass rate; hollow markers are variants of a benchmark with a different gate or score. The gain is small wherever most top designs pass, but varies widely where none do. \textbf{B:} the shampoo benchmark at three gate levels.}
-\label{fig:gain}
-\end{figure*}
-
-\textbf{The prediction gain does not rank the benchmarks.} For 18 configurations we compared the average of $\Delta(x)/\Var f(x)$, at 15 random design points with $h$ drawn from the fitted prior, with the measured information channel. The rank correlation is $0.50$ (95\% bootstrap interval $0.00$ to $0.80$), but only $0.15$ without the three controls where both are zero. Irrigation, heat treatment and the loosest shampoo gate have a predicted gain of $0.11$--$0.12$ and a measured channel below $0.01$. So $\Delta$ describes prediction at a fixed design and should not be used to choose between problems.
-
-\section{Discussion}
-\label{sec:discussion}
-
-\textbf{When to use Composite.}
-\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=0pt]
-\item Does $g$ fold many responses onto one score (gate, maximum, target), or combine measurements that vary on different scales? If $g$ is a one-to-one function of one linear combination and the prior is separable, observing $h$ adds nothing, although knowing a nonlinear $g$ may still help.
-\item Estimate the pass rate. Near 1\% feasible, Composite gained most in our experiments.
-\item Check whether the constraints bind: what share of the best-performing designs pass? If most do \emph{and} passing is common, expect little. If few do, a gain is more likely, though not certain. We computed this share from a dense scan, which a user will not have, so in practice it is a judgment from process knowledge or earlier data.
-\item Check that $h$ is modeled well. A poor model of $h$ can cost more than observing $h$ is worth.
-\item Weigh the cost: $m$ GP fits instead of one (0.7 vs.\ 0.2\,s per run on shampoo, 4.3 vs.\ 0.5\,s on warehouse), and every intermediate must be measured.
-\end{enumerate}
-
-\textbf{Prior versus information.} Where observing $h$ cannot help, Composite can still beat a direct GP through the prior: by $1.3$--$1.5$ decades of regret for a nonlinear bijection, with both models fitting their hyperparameters, and not at all for $\varphi=\mathrm{id}$. Whether Composite beats direct BO therefore depends on both channels.
-
-\textbf{Limitations.} The benchmarks are simulators built on published relationships, not laboratory runs. The theory covers prediction at a fixed design, not a full BO run, and assumes the prior on $h$ is correct. It mostly assumes noise-free or noise-matched intermediates, and the bounds of Theorem~\ref{thm:size} assume independent GPs. The pass rate and binding test use a dense scan that a user would not have. Measurement costs are not modeled. S5--S9 rest on 3 to 8 function draws each, too few to rule out moderate effects, and BlackBox-GP is a weak baseline when most scores are zero.
-
-\textbf{Conclusion.} Composite BO gains from knowing the scoring rule and from observing the intermediates. We gave exact conditions under which the second adds nothing, and bounds on the drop in prediction error when it does. In controlled experiments on gated objectives the gain is large when feasible designs are rare, and the part due to observing $h$ tends to be larger when the constraints bind at the optimum. Bounding regret, and extending the conditions to function networks and channel-specific noise, are natural next steps.
-
-\section*{Impact Statement}
-This paper aims to make expensive experiments more efficient by showing when intermediate measurements are worth modeling. We see no societal consequences specific to this work beyond those of experimental design in general. \todo{authors to confirm.}
-
-\section*{AI Disclosure Statement}
-\todo{required by ICML 2027; the authors must check and complete this.} Generative AI (Claude, Anthropic) was used substantially in this work: to draft and edit text, to develop proofs and formalize them in Lean, and to write experiment code and run experiments.
-
-\bibliographystyle{icml2027}
-\bibliography{references}
-
-\newpage
-\appendix
-\onecolumn
-\section{Proofs}
-\label{app:proofs}
 Throughout, $(\Omega,\mathcal A,\Prob)$ is the underlying probability space, and the notation is that of Section~\ref{sec:setup}.
 
 \subsection{Conventions and two lemmas}
@@ -878,19 +915,12 @@ $z-\lfloor z\rfloor$ & Yes, unless all weights are integers \\
 \label{app:vector}
 
 \subsection{Setup}
-Let $g:\R^m\to\R$. Write $H_i=h(x_i)\in\R^m$, and fix $x$ with $\Cov(H)\succ0$ and $V=\Var(h(x)\mid H)\succ0$. Observations are noiseless; Section~\ref{app:noisydata} adds noise. GP conditioning gives
-\begin{equation}\label{eq:condvec}
-h(x)=\mu(H)+\epsilon,\qquad \mu(H)=c+\sum_{i=1}^nW_iH_i,\qquad \epsilon\sim N(0,V)\ \text{independent of }H .
-\end{equation}
-For a separable covariance $k(x,x')B$, $W_i=w_iI$ with $w=K^{-1}k(X,x)$. For independent GPs, $W_i=\operatorname{diag}(w_{1i},\dots,w_{mi})$, where $w_{ji}$ is the $i$th kriging weight of $h_j$. We assume
-\begin{equation}\tag{W}\label{eq:W}
-\text{at least two of the matrices } W_1,\dots,W_n \text{ are invertible.}
-\end{equation}
-``Observing $h$ does not help at $x$'' means $\Law(f(x)\mid H)=\Law(f(x)\mid F)$ almost surely. We call $g$ \emph{regular} if it is continuous and, along every line, maps sets of length zero to sets of length zero. Every differentiable and every locally Lipschitz $g$ is regular (for differentiable $g$ this is (T3)), so sums, products, maxima, norms and soft gates are covered. We prove Theorem~\ref{thm:vec} for regular $g$. Let $P_g=\{d\in\R^m:g(y+d)=g(y)\text{ for almost every }y\}$ be the essential periods of $g$, as in Theorem~\ref{thm:general}.
+We use~\eqref{eq:condvec} and condition~\eqref{eq:W}, and write $\mu(H)=c+\sum_iW_iH_i$. For a separable covariance $k(x,x')B$, $W_i=w_iI$ with $w=K^{-1}k(X,x)$, so \eqref{eq:W} says that two of the $w_i$ are nonzero. For independent GPs, $W_i=\operatorname{diag}(w_{1i},\dots,w_{mi})$, where $w_{ji}$ is the $i$th kriging weight of $h_j$, and \eqref{eq:W} says that every response has two nonzero weights. Observations are noiseless; Section~\ref{app:noisydata} adds noise.
+``Observing $h$ does not help at $x$'' means $\Law(f(x)\mid H)=\Law(f(x)\mid F)$ almost surely. Let $P_g=\{d\in\R^m:g(y+d)=g(y)\text{ for almost every }y\}$ be the essential periods of $g$, as in Theorem~\ref{thm:general}.
 
 \subsection{Statements}
 \begin{corollary}[Two standard covariances]\label{cor:cases}
-Let $g$ be regular and nonconstant.
+Let $g$ be nonconstant and either differentiable or locally Lipschitz.
 \begin{enumerate}
 \item[(a)] \emph{Separable, $B\succ0$, two nonzero kriging weights.} Observing $h$ does not help iff $g$ is a strictly monotone function of one linear combination of the measurements.
 \item[(b)] \emph{Independent GPs, \eqref{eq:W} holds.} Observing $h$ does not help iff $g=\varphi(a^\top y)$ with $\varphi$ strictly monotone and all measurements with $a_j\ne0$ have the same kriging weights at $x$.
@@ -917,7 +947,7 @@ Any hard gate (Corollary~\ref{cor:plateau}) & Yes & Yes\\
 \end{tabular}
 \end{table}
 
-Regular rules exclude hard gates, so we also need a version for discontinuous $g$. It extends Theorem~\ref{thm:general} to $m\ge1$.
+Theorem~\ref{thm:vec} excludes hard gates, so we also need a version for discontinuous $g$. It extends Theorem~\ref{thm:general} to $m\ge1$.
 
 \begin{theorem}[Every Borel rule]\label{thm:borel}
 Let $g:\R^m\to\R^q$ be Borel and assume \eqref{eq:W}. Observing $h$ does not help at $x$ if and only if there is a set $E\subseteq\R^m$ of full measure such that
@@ -933,53 +963,27 @@ Assume \eqref{eq:W}. If $g$ takes one value on a set of positive measure and is 
 When does \eqref{eq:W} hold? For common kernels, almost everywhere.
 
 \begin{lemma}\label{lem:W}
-Let $\mathcal X\subseteq\R^d$ be open and connected, $\Cov(H)\succ0$, and let $x\mapsto\Cov(h(x),h(x_i))$ be real-analytic. Then every $W_i$ is invertible for almost every $x$.
+Let $\mathcal X\subseteq\R^d$ be open and connected, $\Cov(H)\succ0$, and let $x\mapsto\Cov(h(x),h(x_i))$ be real-analytic. Then every $W_i$ is invertible for almost every $x$, and \eqref{eq:W} holds there if $n\ge2$.
 \end{lemma}
 
 
-\emph{Limits.} (i) For vector-valued $g$, Theorem~\ref{thm:borel} still applies but Theorem~\ref{thm:vec} does not: $g(z)=(\cos z,\sin z)$ is regular and not injective, yet with integer kriging weights observing $h$ does not help. (ii) The theorem says \emph{whether} the posteriors differ, not by how much. For $g=y_1+y_2$ and nearly equal lengthscales the gain is positive but small.
+\emph{Limits.} (i) For vector-valued $g$, Theorem~\ref{thm:borel} still applies but Theorem~\ref{thm:vec} does not: $g(z)=(\cos z,\sin z)$ is differentiable and not injective, yet with integer kriging weights observing $h$ does not help. (ii) The theorem says \emph{whether} the posteriors differ, not by how much. For $g=y_1+y_2$ and nearly equal lengthscales the gain is positive but small.
 
-\subsection{Proof of Theorem~\ref{thm:vec}}
-\begin{proof}[Proof for regular $g$]
-\emph{Backward direction.} Let $Z_i=a^\top H_i$. By \eqref{eq:condvec} and the two conditions of the theorem, $a^\top h(x)=a^\top c+\sum_iw_iZ_i+a^\top\epsilon$, so the law of $f(x)=\varphi(a^\top h(x))$ given $H$ depends on $H$ only through $Z$. As $\varphi$ is injective, $F$ determines $Z$.
-
-\emph{Forward direction.} Assume that observing $h$ does not help.
-
-\emph{Step 1: equal scores move the prediction by a period.} We show \eqref{eq:fibre}. Put $M_t(s)=\Prob(g(s+\epsilon)\le t)$. Two facts hold, with the same proofs as in Lemma~\ref{lem:avg}. First, $M_t$ is continuous. Second, if $M_t(s+d)=M_t(s)$ for all $s$ and all rational $t$, then $d\in P_g$. (With $\gamma=N(0,V)$, $\Prob(s+\epsilon\in S)=e^{-s^\top V^{-1}s/2}\int_Se^{s^\top V^{-1}z}\gamma(dz)$. So these probabilities determine the moment generating function of $\gamma$ restricted to $S$, hence $S$ up to a null set.)
-
-No help means $M_t(\mu(H))=q_t(F)$ almost surely for some function $q_t$. As $H$ has a positive density, this holds for almost every $H\in(\R^m)^n$. Fix $i$. By Fubini there is a full-measure $E_i$ such that for $u\in E_i$ the identity holds with $H_i=u$, for all rational $t$ and almost every choice of the other $H_l$. Let $u,u'\in E=\bigcap_iE_i$ with $g(u)=g(u')$. Changing $H_i$ from $u'$ to $u$ leaves $F$ unchanged and moves $\mu(H)$ by $d=W_i(u-u')$. So $M_t(s+d)=M_t(s)$ for $s=\mu(H)$ with $H_i=u'$, for almost every choice of the other $H_l$, and by continuity for every choice. By \eqref{eq:W} some $W_l$ with $l\ne i$ is invertible, so varying $H_l$ makes $s$ take every value in $\R^m$. Hence $d\in P_g$. As $g$ is continuous, $g(y+d)=g(y)$ for \emph{every} $y$.
-
-\emph{Step 2: the directions that $g$ ignores.} Let $L$ be the set of $l\in\R^m$ such that $g(y+tl)=g(y)$ for all $y$ and all $t\in\R$. It is a linear subspace of $P_g$, and $L\ne\R^m$ because $g$ is not constant. Two properties:
-\begin{itemize}
-\item \emph{$W_iL\subseteq L$ for every $i$.} Let $l\in L$ and $t\in\R$. For almost every $u$, both $u$ and $u+tl$ are in $E$. They have the same score, so $tW_il\in P_g$ by Step 1. As $t$ is arbitrary, $W_il\in L$.
-\item \emph{Short periods lie in $L$.} There is $\delta>0$ such that $d\in P_g$ and $\|d\|<\delta$ imply $d\in L$. Otherwise, after subtracting the component in $L$, there are nonzero periods $d_k\perp L$ with $d_k\to0$. Along a subsequence $d_k/\|d_k\|\to e$. For every $t$, the periods $\lfloor t/\|d_k\|\rfloor d_k$ converge to $te$, and $P_g$ is closed, so $e\in L$. But $e\perp L$ and $\|e\|=1$, a contradiction.
-\end{itemize}
-
-\emph{Step 3: close points with equal scores differ by an ignored direction.} Let $W_i$ be invertible. Then $W_iL=L$, so $W_iv\in L$ implies $v\in L$. By Steps 1 and 2 there is $\delta'>0$ such that
-\begin{equation}\label{eq:sep}
-u,u'\in E,\ \|u-u'\|<\delta',\ g(u)=g(u')\quad\Longrightarrow\quad u-u'\in L .
-\end{equation}
-
-\emph{Step 4: $g$ sees only one direction.} Suppose $a,b\perp L$ are linearly independent. By Fubini there is a $y$ such that, for almost every $t$, the point $y+tb+sa$ is in $E$ for almost every $s$. Take $s,t$ in a short interval $I$, so that all these points are within $\delta'$ of each other, and let $\ell_t=\{y+tb+sa:s\in I\}$. Since $sa+tb\in L$ only for $s=t=0$, \eqref{eq:sep} says that $g$ takes \emph{different values at any two points of $E$ on these segments}. We show that this is impossible.
-
-For almost every $t$, $g$ is not constant on $\ell_t$, so $g(\ell_t)$ contains an open interval $J_t$. The part of $\ell_t$ outside $E$ has length zero, so by regularity its image has length zero. Hence almost every value in $J_t$ is taken at a point of $\ell_t\cap E$. Each $J_t$ contains a rational number. There are uncountably many $t$ and only countably many rationals, so $J_t$ and $J_{t'}$ share a rational for some $t\ne t'$, and then they overlap in an interval. Almost every value in that overlap is taken on $\ell_t\cap E$ and also on $\ell_{t'}\cap E$, a contradiction.
-
-\emph{Step 5: conclusion.} So the orthogonal complement of $L$ is spanned by one vector $a\neq0$, and $g(y)=\varphi(a^\top y)$ with $\varphi$ continuous. As $W_iL\subseteq L$, $a^\top W_il=0$ whenever $a^\top l=0$, which means $a^\top W_i=w_ia^\top$.
-
-It remains to show that $\varphi$ is injective. By Fubini and \eqref{eq:sep} there are $\delta''>0$ and a set $E'\subseteq\R$ of full measure on which $\varphi$ takes different values at different points closer than $\delta''$. In particular $\varphi$ is constant on no interval. If $\varphi(r)=\varphi(r')$ with $r<r'$, then $\varphi$ has an interior extremum $z_0$ in $(r,r')$. Just left and just right of $z_0$, $\varphi$ covers two intervals that end at $\varphi(z_0)$ on the same side, so they overlap. As in Step 4, almost every value in the overlap is taken at a point of $E'$ on each side of $z_0$, a contradiction. A continuous injective function on $\R$ is strictly monotone.
-\end{proof}
-
-\subsection{Proofs of the other statements}
+\subsection{Proofs}
 \begin{proof}[Proof of Theorem~\ref{thm:borel}]
-Necessity is Step 1, which did not use continuity of $g$ before its last sentence. (For $q>1$ read $g\le t$ componentwise, with $t\in\mathbb Q^q$.) For sufficiency, suppose \eqref{eq:fibre}. We may shrink $E$ to a countable union of compact sets of full measure. If $H,H'\in E^n$ give the same scores, then $\mu(H)-\mu(H')=\sum_iW_i(H_i-H_i')\in P_g$, because $P_g$ is closed under addition, so $M_t(\mu(H))=M_t(\mu(H'))$. Thus $M_t(\mu(H))$ is a function of $F$ on a set of probability one. That it can be chosen measurable follows as in the proof of Theorem~\ref{thm:general} (Lusin's separation theorem and the Doob--Dynkin lemma). This direction does not use \eqref{eq:W}.
+\emph{Necessity: equal scores move the prediction by a period.} Assume that observing $h$ does not help. Put $M_t(s)=\Prob(g(s+\epsilon)\le t)$. Two facts hold, with the same proofs as in Lemma~\ref{lem:avg}. First, $M_t$ is continuous. Second, if $M_t(s+d)=M_t(s)$ for all $s$ and all rational $t$, then $d\in P_g$. (With $\gamma=N(0,V)$, $\Prob(s+\epsilon\in S)=e^{-s^\top V^{-1}s/2}\int_Se^{s^\top V^{-1}z}\gamma(dz)$. So these probabilities determine the moment generating function of $\gamma$ restricted to $S$, hence $S$ up to a null set.)
+
+No help means $M_t(\mu(H))=q_t(F)$ almost surely for some function $q_t$. As $H$ has a positive density, this holds for almost every $H\in(\R^m)^n$. Fix $i$. By Fubini there is a full-measure $E_i$ such that for $u\in E_i$ the identity holds with $H_i=u$, for all rational $t$ and almost every choice of the other $H_l$. Let $u,u'\in E=\bigcap_iE_i$ with $g(u)=g(u')$. Changing $H_i$ from $u'$ to $u$ leaves $F$ unchanged and moves $\mu(H)$ by $d=W_i(u-u')$. So $M_t(s+d)=M_t(s)$ for $s=\mu(H)$ with $H_i=u'$, for almost every choice of the other $H_l$, and by continuity for every choice. By \eqref{eq:W}, varying the other $H_l$ makes $s$ take every value in $\R^m$. Hence $d\in P_g$. (For $q>1$ read $g\le t$ componentwise, with $t\in\mathbb Q^q$.)
+
+\emph{Sufficiency.} Suppose \eqref{eq:fibre}. We may shrink $E$ to a countable union of compact sets of full measure. If $H,H'\in E^n$ give the same scores, then $\mu(H)-\mu(H')=\sum_iW_i(H_i-H_i')\in P_g$, because $P_g$ is closed under addition, so $M_t(\mu(H))=M_t(\mu(H'))$. Thus $M_t(\mu(H))$ is a function of $F$ on a set of probability one. That it can be chosen measurable follows as in the proof of Theorem~\ref{thm:general} (Lusin's separation theorem and the Doob--Dynkin lemma). This direction does not use \eqref{eq:W}.
 \end{proof}
 
 \begin{proof}[Proof of Corollary~\ref{cor:plateau}]
-Let $S=\{g=\kappa\}$ have positive measure. If observing $h$ does not help, \eqref{eq:fibre} gives $W_i(u-u')\in P_g$ for $u,u'\in S\cap E$. The differences of a set of positive measure contain a ball around $0$ (Steinhaus). For an invertible $W_i$, $P_g$ then contains a ball around $0$. Since $P_g$ is closed under addition, $P_g=\R^m$, so $g$ is almost everywhere constant.
+Let $S=\{g=\kappa\}$ have positive measure. If observing $h$ does not help, \eqref{eq:fibre} gives $W_i(u-u')\in P_g$ for $u,u'\in S\cap E$. The differences of a set of positive measure contain a ball around $0$ (Steinhaus). Since $P_g$ is closed under addition, it contains every $\sum_iW_id_i$ with $d_1,\dots,d_n$ in that ball, and by~\eqref{eq:W} these fill a ball around $0$. Adding again, $P_g=\R^m$, so $g$ is almost everywhere constant.
 \end{proof}
 
 \begin{proof}[Proof of Lemma~\ref{lem:W}]
-The entries of $W_i(x)$ are linear combinations of the functions $\Cov(h(x),h(x_l))$, so $\det W_i(x)$ is analytic. At $x=x_i$ the prediction is $H_i$ itself, so $W_i(x_i)=I$ and the determinant is $1$. An analytic function on a connected set that is not identically zero vanishes only on a null set.
+The entries of $W_i(x)$ are linear combinations of the functions $\Cov(h(x),h(x_l))$, so $\det W_i(x)$ is analytic. At $x=x_i$ the prediction is $H_i$ itself, so $W_i(x_i)=I$ and the determinant is $1$. An analytic function on a connected set that is not identically zero vanishes only on a null set. If two of the $W_i$ are invertible, one is left after deleting any block, so \eqref{eq:W} holds.
 \end{proof}
 
 \begin{proof}[Proof of Corollary~\ref{cor:cases}]
@@ -993,11 +997,24 @@ Take $x=rv$, where the numbers $v^\top x_p$ are all different, and let $r\to\inf
 \section{Proofs for the size of the gain}
 \label{app:quant}
 
-Fix $X$ and $x$, let $g$ be real-valued with $\E f(x)^2<\infty$, and recall $\hat f_H(x)=\E[f(x)\mid H]$, $\hat f_F(x)=\E[f(x)\mid F]$. We omit the argument $x$ where it is clear and write $V_H=\Var(f(x)\mid H)$. Since $F$ is a function of $H$, $\hat f_F=\E[\hat f_H\mid F]$, and the law of total variance gives
-\begin{equation}\label{eq:id}
-\Var(f(x)\mid F)-\E[V_H\mid F]=\Var(\hat f_H\mid F).
-\end{equation}
-Averaging over $F$ gives~\eqref{eq:gain}, and also $\Delta(x)=\Var\hat f_H-\Var\hat f_F$.
+Fix $X$ and $x$ and let $g$ be real-valued with $\E f(x)^2<\infty$. We use $\hat f_H$, $\hat f_F$, $V_H$ and~\eqref{eq:id} from Section~\ref{sec:quant}. Taking variances of both posterior means also gives $\Delta(x)=\Var\hat f_H-\Var\hat f_F$.
+
+\subsection{Bounds in terms of the sensitivity of the objective}
+\textbf{Size of the gain.} Let $h_1,\dots,h_m$ be independent GPs with prior means $m_j$ and kernels $k_j$, and write $H_j=h_j(X)$, $K_j=k_j(X,X)\succ0$, $s_j^2=k_j(x,x)>0$ and $w_j=K_j^{-1}k_j(X,x)$. The share of the variance of $h_j(x)$ that the design explains is $R_j^2=w_j^\top K_jw_j/s_j^2$. It is near $0$ far from the data and $1$ at a design point. Let $R=\max_jR_j$. Split $f(x)$ into a part linear in $h(x)$, with coefficients $\hat g_j=\E[f(x)(h_j(x)-m_j(x))]/s_j$, and a rest with variance $\sigma_{\rm nl}^2=\Var f(x)-\sum_j\hat g_j^2$. For smooth $g$, $\hat g_j=s_j\E[\partial_jg(h(x))]$ is the average sensitivity to $h_j$.
+
+\begin{theorem}[Size of the gain]\label{thm:size}
+Let
+\[
+\Lambda^2=\E\Var\Big(\sum_j\frac{\hat g_j}{s_j}w_j^\top H_j\,\Big|\,F\Big).
+\]
+For every design and every such $g$, $\Delta(x)\le R^2\,\Var f(x)$ and
+\[
+\big(\Lambda-R^2\sigma_{\rm nl}\big)_+^2\ \le\ \Delta(x)\ \le\ \big(\Lambda+R^2\sigma_{\rm nl}\big)^2 .
+\]
+\end{theorem}
+
+To leading order the gain is $\Lambda^2$: the squared sensitivity of $g$, times the squared weight of the observations, times what the scores leave unknown about $H$. The bounds are close far from the data. Near the data the lower bound is vacuous, and the limits in Appendix~\ref{app:rates} take over.
+
 
 \subsection{When is the gain positive?}
 
@@ -1020,7 +1037,10 @@ Write $P_H=\Law(f(x)\mid H)$ and $P_F=\Law(f(x)\mid F)$.
 \emph{(b)} Write $\bar S(P,Q)=\int S(P,y)\,Q(dy)$. Given $H$, $f(x)\sim P_H$, and $P_F$ is a function of $H$. So $\E[S(P_F,f(x))-S(P_H,f(x))\mid H]=\bar S(P_F,P_H)-\bar S(P_H,P_H)\ge0$, with equality exactly when $P_F=P_H$ by strict propriety. Take expectations.
 \end{proof}
 
-\subsection{A bound for each data set}
+\subsection{Bounds for each data set}
+\label{app:ranges}
+Proposition~\ref{prop:every} asks that $V_H$ be a function of $F$. That can be relaxed.
+
 
 Equation~\eqref{eq:gain} averages over data sets. For a single data set the difference in variance can be bounded by how much Composite's posterior moves among the $H$ that fit the scores.
 
@@ -1037,6 +1057,13 @@ Suppose that, almost surely, $\hat f_H$ lies in an interval of finite length $\o
 
 \emph{Step 3. Bound the second part.} Both $V_H$ and its average $\E[V_H\mid F]$ lie in the same interval, so they differ by at most $\omega_2$.
 \end{proof}
+
+So the variance does not increase for a given data set as soon as
+\[
+\Var(\hat f_H\mid F)\ \ge\ \omega_2(F),
+\]
+that is, when Composite's variance varies less, among the intermediate data sets behind $F$, than its mean is spread out. Proposition~\ref{prop:every} is the case $\omega_2=0$.
+
 
 \begin{example}[Even powers, one observation]\label{ex:power}
 Let $m=1$, $n=1$ and $g(z)=z^{2b}$ with an integer $b\ge1$. Let $h$ have variance $s^2$ at $x_1$ and $x$, correlation $\theta$, and put $v=s^2(1-\theta^2)$ and $\beta=m_h(x)-\theta m_h(x_1)$. The score hides only the sign of $h(x_1)=\pm u$, $u=F^{1/(2b)}$. Comparing the prior density at $\pm u$, the sign is positive with probability $\pi=1/(1+e^{-2m_h(x_1)u/s^2})$. So $\hat f_H$ takes two values $\hat f_\pm$, and
@@ -1093,7 +1120,7 @@ For one check with $p_1=p$, as $\theta\to0$, $\ \Var\hat f_H/\Var\hat f_F\to p(1
 \subsection{Gain close to a measured point}
 \label{app:rates}
 
-This section proves Theorem~\ref{thm:rates}: part (a) is in Theorem~\ref{thm:smooth} and part (b) in Theorem~\ref{thm:gateN}. We use $H_i$, $W_i$ and \eqref{eq:condvec} from Appendix~\ref{app:vector}. Let $x=x_1+\varepsilon v$ with $\|v\|=1$ and $\varepsilon\to0$. The covariance has continuous mixed second derivatives near $x_1$ (squared-exponential, or Mat\'ern with smoothness above $1$), so $(h(x)-h(x_1))/\varepsilon$ converges to the directional derivative $\dot h=\partial_vh(x_1)$, jointly Gaussian with $H$. Write
+This section covers any number of observations and responses, and pass/fail gates. We use $H_i$, $W_i$ and \eqref{eq:condvec} from Appendix~\ref{app:vector}. Let $x=x_1+\varepsilon v$ with $\|v\|=1$ and $\varepsilon\to0$, for any design that contains $x_1$. The covariance has continuous mixed second derivatives near $x_1$ (squared-exponential, or Mat\'ern with smoothness above $1$), so $(h(x)-h(x_1))/\varepsilon$ converges to the directional derivative $\dot h=\partial_vh(x_1)$, jointly Gaussian with $H$. Write
 \[
 b(H)=\E[\dot h\mid H]=b_0+\sum_{i=1}^nD_iH_i,\qquad S=\Var(\dot h\mid H).
 \]
@@ -1134,11 +1161,11 @@ Let $\delta=h(x)-H_1$. Given $H$, $\delta/\varepsilon$ is normal with mean $b_\v
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:smooth}, when $\Gamma=0$]
-If $g=\varphi(a^\top y)$ with $a^\top D_i=d_ia^\top$, then $\nabla g(H_1)^\top b(H)=\varphi'(a^\top H_1)(a^\top b_0+\sum_id_ia^\top H_i)$ is a function of the $a^\top H_i$, which $F$ determines. So $\Gamma=0$. Conversely let $\Gamma=0$ and $g$ be nonconstant, so that $\nabla g(H_1)^\top b(H)$ is a function of $F$ for almost every $H$. As in Step~1 of the proof of Theorem~\ref{thm:vec}, fix $i\ge2$. For $u,u'$ in a set $E$ of full measure with $g(u)=g(u')$, changing $H_i$ from $u'$ to $u$ keeps $F$, so
+If $g=\varphi(a^\top y)$ with $a^\top D_i=d_ia^\top$, then $\nabla g(H_1)^\top b(H)=\varphi'(a^\top H_1)(a^\top b_0+\sum_id_ia^\top H_i)$ is a function of the $a^\top H_i$, which $F$ determines. So $\Gamma=0$. Conversely let $\Gamma=0$ and $g$ be nonconstant, so that $\nabla g(H_1)^\top b(H)$ is a function of $F$ for almost every $H$. As in the proof of Theorem~\ref{thm:borel}, fix $i\ge2$. For $u,u'$ in a set $E$ of full measure with $g(u)=g(u')$, changing $H_i$ from $u'$ to $u$ keeps $F$, so
 \[
 \nabla g(z)^\top D_i(u-u')=0\qquad\text{for almost every, and by continuity every, }z .
 \]
-This says that $g$ is constant along $D_i(u-u')$, that is, $D_i(u-u')\in L$. Steps 2 to 5 of the proof of Theorem~\ref{thm:vec} now apply with $D_i$ in place of $W_i$, and are easier because no short periods are needed. They give $g=\varphi(a^\top y)$ with $\varphi$ strictly monotone and $a^\top D_i=d_ia^\top$ for $i\ge2$. For $i=1$, the remaining term $\varphi'(a^\top H_1)\,a^\top D_1H_1$ must be a function of $a^\top H_1$. Moving $H_1$ along a direction $l\perp a$ at a point with $\varphi'\ne0$ gives $a^\top D_1l=0$.
+This says that $g$ is constant along $D_i(u-u')$. Let $L$ be the linear space of directions along which $g$ is constant everywhere, so $D_i(u-u')\in L$. For $l\in L$, almost every $u$ has $u$ and $u+l$ in $E$ with equal scores, so $D_iL\subseteq L$ for $i\ge2$. If $D_i$ is invertible then $D_iL=L$, and $g(u)=g(u')$ with $u,u'\in E$ implies $u-u'\in L$. So for $v\notin L$ and almost every $z$, $r(t)=g(z+tv)$ takes different values at different points of a set of $t$ of full measure. Steps 4 to 6 of the proof of Theorem~\ref{thm:vec} now apply, with $L$ in place of $S$, and give $g=\varphi(a^\top y)$ with $\varphi$ strictly monotone. Then $L=\{l:a^\top l=0\}$, and $D_iL\subseteq L$ means $a^\top D_i=d_ia^\top$ for $i\ge2$. For $i=1$, the remaining term $\varphi'(a^\top H_1)\,a^\top D_1H_1$ must be a function of $a^\top H_1$. Moving $H_1$ along a direction $l\perp a$ at a point with $\varphi'\ne0$ gives $a^\top D_1l=0$.
 \end{proof}
 
 The proof for gates counts how often two nearly equal points disagree about passing, a quantity also studied for random sets \citep{galerne2011perimeter}. Let $G$ be the gate.
@@ -1165,8 +1192,18 @@ Let $T_j$ be the event that $a_j$ separates $B_{\tau,j}$ and $B_{\tau,j}+\tau\xi
 Let $H_0,H_1$ be the data on $h_0,h_1$ and let $\Gamma_1$ be the pass/fail results at the design. $F$ is a function of $(H_0,\Gamma_1)$, and conditioning on more never increases an expected conditional variance. So $\Delta_f(x)=\E\Var(\E[f(x)\mid H]\mid F)\ge\E\Var(\E[f(x)\mid H]\mid H_0,\Gamma_1)$. By independence $\E[f(x)\mid H]=\hat Q(x)\,\Prob(\text{pass at }x\mid H_1)$, where the first factor is known from $H_0$. The bound is therefore $\E[\hat Q(x)^2]\,\E\Var(\Prob(\text{pass at }x\mid H_1)\mid\Gamma_1)$, which is $\E[\hat Q(x)^2]\,\Delta_G(x)$.
 \end{proof}
 
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=0.94\textwidth]{figs/prediction_gain.pdf}
+\caption{Prediction gain from the exact formulas, with one observation unless stated. \textbf{A:} for a gate, the gain vanishes far from the data and at the data. \textbf{B:} close to the data, a gate's gain falls like $\varepsilon$. For the smooth rule $z^2$ it falls like $\varepsilon^4$ with one observation and like $\varepsilon^2$ with a second one, placed one lengthscale away. Dashed lines are the limits in Theorems~\ref{thm:near} and~\ref{thm:smooth}. \textbf{C:} the rarer a pass, the more variance Composite explains relative to BlackBox-Induced.}
+\label{fig:quant}
+\end{figure*}
+
+
 \subsection{Exact constants for one observation}
 \label{app:one}
+
+Part (a) below averages Theorem~\ref{thm:local}, which is proved in Steps 1 and 2.
 
 \begin{theorem}[One observation, one measurement]\label{thm:near}
 Let $m=1$ and let $h$ have constant prior mean $m_h$ and variance $s^2$. Observe one point $x_1$, and let $\theta=\operatorname{Corr}(h(x_1),h(x))$. As $x\to x_1$, so that $\theta\uparrow1$:
@@ -1198,7 +1235,7 @@ U_t(z):=\frac{\hat f_H(z)-g(z)}t=(m_h-z)g'(z)+\E\Big[\frac{\delta^2}t\int_0^1(1-
 \]
 because $\delta\to0$ and $\delta^2/t\to2s^2N^2$. The limit passes through the expectation (dominated convergence) since, for all $t\le1$, everything is bounded by one polynomial in $|z|,|N|$, and Gaussians have all moments. For the same reason $\E(U_t(Z)-\mathcal Dg(Z))^2\to0$.
 
-\emph{Step 2. Remove what the score already tells us.} The leading term $g(Z)$ is exactly $F$, so $\Var(\hat f_H\mid F)/t^2=\Var(U_t(Z)\mid F)$. Let $\bar U_t=U_t-\E[U_t\mid F]$ and $\bar D=\mathcal Dg-\E[\mathcal Dg\mid F]$, both evaluated at $Z$. Removing a conditional mean never increases a root mean square, so $\bar U_t-\bar D$ tends to $0$ in mean square. By Cauchy--Schwarz, $\E|\bar U_t^2-\bar D^2|\to0$. So $\Var(\hat f_H\mid F)/t^2\to\Var(\mathcal Dg(Z)\mid F)$ in mean, and taking expectations gives the claim for $\Delta(x)$.
+\emph{Step 2. Remove what the score already tells us.} The leading term $g(Z)$ is exactly $F$, so $\Var(\hat f_H\mid F)/t^2=\Var(U_t(Z)\mid F)$. Let $\bar U_t=U_t-\E[U_t\mid F]$ and $\bar D=\mathcal Dg-\E[\mathcal Dg\mid F]$, both evaluated at $Z$. Removing a conditional mean never increases a root mean square, so $\bar U_t-\bar D$ tends to $0$ in mean square. By Cauchy--Schwarz, $\E|\bar U_t^2-\bar D^2|\to0$. So $\Var(\hat f_H\mid F)/t^2\to\Var(\mathcal Dg(Z)\mid F)$ in mean, which is Theorem~\ref{thm:local}, and taking expectations gives the claim for $\Delta(x)$.
 
 \emph{Step 3. Find the remaining variance.} Given $Z=z$, $(g(z+\delta)-g(z))/\sqrt t=\frac\delta{\sqrt t}\int_0^1g'(z+u\delta)\,du\to\sqrt2\,s\,g'(z)N$, whose variance is $2s^2g'(z)^2$. The limit passes through the expectations as in Step 1.
 
@@ -1222,6 +1259,8 @@ A first-order expansion $f(x)\approx f(x_1)+g'(h(x_1))\,\delta$ is enough for th
 \frac{\Var(\hat f_H\mid F)}{(1-\theta)^2}\to\frac{4b^2m_h^2\,u^{4b-2}}{\cosh^2(m_hu/s^2)},
 \]
 in agreement with Example~\ref{ex:power}. Setting the mean of $\delta$ to zero would wrongly give $0$, because $g''(u)=g''(-u)$.
+
+\emph{The two examples of Section~\ref{sec:local}.} For $g(z)=(z-c)^2$ and $Z=c\pm u$ with $u=\sqrt y$, $\mathcal Dg=2s^2-2u^2\mp2u(c-m_h)$. The two values differ by $4u(c-m_h)$, and the prior density gives them odds $e^{\mp2u(c-m_h)/s^2}$, so the variance is $\big(4u(c-m_h)\big)^2/\big(4\cosh^2(u(c-m_h)/s^2)\big)$, as stated. For $g(z)=z^3-3z$, $m_h=0$ and $s=1$, $h(x)=\theta Z+\sqrt{1-\theta^2}\,N$ gives $\hat f_H=\theta^3Z^3+3\theta(1-\theta^2)Z-3\theta Z=\theta^3g(Z)$. The same calculation for $f(x)^2$ gives a posterior variance that is an even polynomial in $Z$ of degree $4$, which is not a function of $Z^3-3Z$: at $g(Z)=0$ it differs between $Z=0$ and $Z=\pm\sqrt3$.
 
 For several measurements the smooth rate is the same.
 
@@ -1258,6 +1297,18 @@ Given $Y$, $h(x_1)-Y_1$ is normal with mean $-\sigma^2N[\Cov(Y)^{-1}(Y-\E Y)]_1$
 \end{proof}
 
 \subsection{Modeling error and one recommendation}
+
+\begin{proposition}[Information minus modeling error]\label{prop:err}
+Let Composite predict with any function $\tilde f_H$ of $H$ and its comparator with any function $\tilde f_F$ of $F$, both square integrable. Under the true law,
+\begin{multline*}
+\E\big(f(x)-\tilde f_F\big)^2-\E\big(f(x)-\tilde f_H\big)^2\\
+=\Delta(x)+\E\big(\tilde f_F-\hat f_F(x)\big)^2-\E\big(\tilde f_H-\hat f_H(x)\big)^2 .
+\end{multline*}
+\end{proposition}
+
+So Composite loses when its modeling error exceeds the information gain plus the comparator's error. This can happen even when both share the same wrong model: let $f=h_1+h_2$, observe one point, and let both components have correlation $\theta$ with their value there. If both methods assume $\theta+\delta$ and $\theta-\delta$, the errors cancel for BlackBox-Induced but not for Composite, which loses by exactly $2\delta^2$ (Example~\ref{ex:loss}).
+
+
 
 \begin{proof}[Proof of Proposition~\ref{prop:err}]
 A posterior mean leaves an error that is uncorrelated with every square-integrable function of the data it used. So $\E(f(x)-\tilde f_H)^2=\E(f(x)-\hat f_H)^2+\E(\tilde f_H-\hat f_H)^2$, and likewise $\E(f(x)-\tilde f_F)^2=\E(f(x)-\hat f_F)^2+\E(\tilde f_F-\hat f_F)^2$. Subtract.
@@ -1307,15 +1358,16 @@ Part (a) is Proposition~\ref{prop:err} with $\tilde f_H=\hat f_H$. Part (b) is s
 \begin{equation}\label{eq:addsum}
 \bar M\Big(c+\sum_iW_iH_i\Big)=\alpha+\sum_i\beta_i\,g(H_i)\qquad\text{for almost every }H .
 \end{equation}
-$\bar M$ is finite and continuous, because $V\prec\Var(h(x))$ when some $W_i$ is invertible.
+$\bar M$ is finite and continuous, because $\Var(\mu(H))\succ0$ by~\eqref{eq:W}, so $V\prec\Var(h(x))$.
 
-\emph{Step 2: a function of a sum that is a sum of functions.} Let $W_i,W_l$ be invertible, $i\ne l$. Change $H_i$ by $p$, change $H_l$ by $q$, and take the difference of differences of \eqref{eq:addsum}. The right side cancels, because no term contains both $H_i$ and $H_l$. As $\bar M$ is continuous and $W_i,W_l$ are onto, for all $s,p',q'\in\R^m$
+\emph{Step 2: a function of a sum that is a sum of functions.} Fix $i$. Change $H_i$ by $p$, change the other $H_l$ by any amounts, and take the difference of differences of \eqref{eq:addsum}. The right side cancels, because no term contains both $H_i$ and another $H_l$. As $\bar M$ is continuous and the other blocks have full rank by~\eqref{eq:W}, for all $s,q'\in\R^m$ and all $p'$ in the range of $W_i$
 \[
 \bar M(s+p'+q')-\bar M(s+p')-\bar M(s+q')+\bar M(s)=0 .
 \]
+So $\bar M(s+p')-\bar M(s)$ does not depend on $s$ for $p'$ in the range of any $W_i$, hence for sums of such $p'$, which are all of $\R^m$.
 So $\bar M-\bar M(0)$ is additive and continuous, hence linear: $\bar M(s)=a^\top s+b$.
 
-\emph{Step 3: back to $g$.} The function $\psi(y)=g(y)-a^\top y-b$ satisfies $\E\psi(s+\epsilon)=0$ for every $s$. By the formula in Step 1 of the proof of Theorem~\ref{thm:vec}, its positive and negative parts, weighted by the density of $\epsilon$, have the same moment generating function, so $\psi=0$ almost everywhere. Now \eqref{eq:addsum} reads $a^\top(c+\sum_iW_iH_i)+b=\alpha+\sum_i\beta_i(a^\top H_i+b)$, so $a^\top W_i=\beta_ia^\top$. Conversely, for such $g$ Composite's prediction is $\alpha+\sum_iw_iF_i$. The best affine predictor exists (least squares), so if equality fails the advantage over all of them is bounded away from zero.
+\emph{Step 3: back to $g$.} The function $\psi(y)=g(y)-a^\top y-b$ satisfies $\E\psi(s+\epsilon)=0$ for every $s$. By the formula in the proof of Theorem~\ref{thm:borel}, its positive and negative parts, weighted by the density of $\epsilon$, have the same moment generating function, so $\psi=0$ almost everywhere. Now \eqref{eq:addsum} reads $a^\top(c+\sum_iW_iH_i)+b=\alpha+\sum_i\beta_i(a^\top H_i+b)$, so $a^\top W_i=\beta_ia^\top$. Conversely, for such $g$ Composite's prediction is $\alpha+\sum_iw_iF_i$. The best affine predictor exists (least squares), so if equality fails the advantage over all of them is bounded away from zero.
 
 \emph{(c)} Composite explains the variance $\sum_qc_q^2\theta^{2q}$, and the best affine predictor explains
 \[\Cov(f(x),F_1)^2/\Var F_1=\Big(\sum_qc_q^2\theta^q\Big)^2\Big/\sum_qc_q^2 .\]
@@ -1339,19 +1391,34 @@ There are a GP $h=(h_1,h_2)$ on four points, the rule $g(y)=y_1$, and one common
 Observing $h$ makes a small sure gain visible, EI takes it, and the evaluation that would have revealed more is postponed. A method that plans both evaluations could ignore $h$, so for optimal planning more information never hurts. The failure is due to greediness, as in adaptive influence maximization \citep{chen2022adaptive}. With $f(B)\sim N(0.39,0.02^2)$ and $\kappa=0.99$ the simulated expected final values are $0.85$ without $h$ and $0.78$ with $h$.
 
 
-\section{Proofs for gated objectives}
+\section{Pass/fail rules and constraints}
 \label{app:gates}
 
-A gate is a Borel set $\cP\subseteq\R^m$ of passing outcomes, and
-\[
-g(\mathbf y)=\varphi(\mathbf y)\ (\mathbf y\in\cP),\qquad g(\mathbf
-y)=\kappa\ (\mathbf y\notin\cP),\qquad \kappa\notin\varphi(\cP).
-\]
-Write $p(x)=\Prob(\h(x)\in\cP)$. A \emph{$y$-only method} chooses its
-initial design as a function of random numbers $U$ independent of $\h$, and
-then $x_{t+1}=a_t(x_1,f(x_1),\dots,x_t,f(x_t),U)$ with measurable $a_t$.
-BlackBox-GP, a GP classifier on the pass label, BlackBox-Induced and random
-search are $y$-only; Composite is not.
+Many scientific objectives include acceptance rules, which make $g$ discontinuous. A \emph{gated} objective is $g(h)=Q(h)\cdot\1\{c_k(h)\le a_k\ \forall k\}$. With independent GPs, $Q$ and the checks computed from disjoint intermediates, and a design that has passed, Composite's expected improvement (EI) equals constrained EI (Lemma~\ref{lem:cei}), as \citet{astudillo2019composite} noted for a score of $-\infty$ on violated constraints.
+
+Let $g(y)=\varphi(y)$ if $y\in\mathcal P$ and $g(y)=\kappa$ otherwise, with $\kappa\notin\varphi(\mathcal P)$, and write $p(x)=\Prob(h(x)\in\mathcal P)$. For one pass/fail check with pass probability $p$, one observation and weak correlation, Composite explains about $1/(2p\log(1/p))$ times as much variance as BlackBox-Induced as $p\to0$ (Proposition~\ref{prop:gate}), the classical cost of dichotomizing a normal variable \citep{cohen1983dichotomization}. The ratio grows as passes get rarer, although the absolute gain goes to zero.
+
+Two results concern optimization itself. Call a method \emph{$y$-only} if each query depends only on past inputs, past scores and random numbers independent of $h$, as for BlackBox-GP, BlackBox-Induced and a classifier on the pass label.
+
+\begin{proposition}[Rare feasibility]
+\label{prop:rare}
+Let $T$ be the index of the first feasible evaluation of a $y$-only method. (i) Until then the method evaluates a fixed sequence $\xi_1,\xi_2,\dots$ that depends only on its random numbers. (ii) If $p(x)\le\bar p$ for all $x$, then $\Prob(T\le t)\le t\bar p$ and $\E[T]\ge\frac12(1+\lfloor1/\bar p\rfloor)\ge 1/(2\bar p)$. (iii) Before the first pass the BlackBox-Induced posterior is the prior conditioned on $\{h(\xi_s)\notin\mathcal P,\ s\le t\}$, whatever the values $h(\xi_s)$.
+\end{proposition}
+
+So before the first pass, knowing $g$ can improve the order of evaluations but cannot beat this bound. Only observing $h$ can. Example~\ref{ex:cap} gives a problem in $\R^d$ where a method that observes $h$ passes by evaluation $d+1$ for every $p$.
+
+Now minimize $h_0$ subject to $h_1\le a$, with $f=h_0$ if feasible and $f=M\ge\sup h_0$ otherwise, independent priors on $h_0$ and $h_1$, and $\Prob(h_0(x)=M)=0$. Let $q_H(x')=\Prob(h_1(x')>a\mid H)$ and $q_F(x')=\Prob(h_1(x')>a\mid F)$, and let $\mathrm{EI}_0$ be the EI of $h_0$ alone.
+
+\begin{proposition}[The channel lives on the boundary]
+\label{prop:bind}
+Suppose every history point passes. Then for every $x'$:
+(i) the two posteriors of $f(x')$ are at total variation $|q_H-q_F|$, and $\mathrm{EI}_H-\mathrm{EI}_F=(q_F-q_H)\,\mathrm{EI}_0$ at $x'$;
+(ii) $q_F=\E[q_H\mid F]$, and $\E\big[|q_H-q_F|\,\big|\,F\big]\le2\min\{q_F,1-q_F\}$;
+(iii) if $h_1$ is a GP with $k_1(X,X)$ nonsingular, $\Cov(h_1(x'),H_1)\neq0$ and the posterior variance of $h_1(x')$ is positive, then $q_H(x')\ne q_F(x')$ with positive probability.
+\end{proposition}
+
+By (ii), the channel is open only where the model is unsure whether $x'$ passes. If the constraint is slack around the optimum, the channel closes where EI is largest; if it binds, the optimum sits where the channel stays open. This is a mechanism, not a theorem about regret, and S9 in Appendix~\ref{app:synth} tests it.
+
 
 \subsection{Proof of Proposition~\ref{prop:rare}}
 
@@ -1443,6 +1510,18 @@ $b\ge0$. Take expectations and use independence.
 \end{proof}
 
 
+\section{Extended related work}
+\label{app:related}
+\textbf{Composite and grey-box Bayesian optimization.} \citet{astudillo2019composite} model the intermediate $h$ with a multi-output GP and optimize the expected improvement of $g(h(x))$; \citet{uhrenholt2019target} do the same for the distance to a target vector. Function networks extend the idea to several nodes \citep{astudillo2021networks} and to partial evaluations \citep{buathong2024partial}. That observing $h$ can help is known: \citet{astudillo2019composite} give $g(y)=y^2$ as an example and note that, even for linear $g$, conditioning on $h$ generally differs from conditioning on $g(h)$. When it helps is less clear, and \citet{astudillo2022thinking} list the question of when composite structure beats standard BO as open. \citet{ye2026investigating} show that observing $h$ adds nothing if $g$ is bijective, or if $g$ is affine and the prior is separable. We give necessary and sufficient conditions for that part of the question, with the prior held fixed, and measure the size of the gain.
+
+\textbf{Regret bounds.} Regret bounds exist for methods that observe intermediate outputs, in noise-free cascades \citep{li2024cascaded}, nested grey-box functions \citep{xu2023nested}, hybrid models \citep{lu2023cuqb} and causal graphs \citep{sussex2023mcbo}. Some compare their rate with that of black-box BO: \citet{sussex2023mcbo} obtain a potentially exponential improvement in the number of nodes. These comparisons are between bounds for different models and algorithms. We instead fix the prior and the design and compare the two posteriors, which isolates what the measurements of $h$ contribute. We do not prove regret bounds.
+
+\textbf{Constraints and failures.} Constrained expected improvement multiplies expected improvement by the probability of feasibility \citep{schonlau1998constrained,gardner2014constraints,gelbart2014unknown}, and \citet{astudillo2019composite} show that it is the composite acquisition function for a gated objective. When only failure is reported, \citet{bachoc2020failures} condition a latent GP on the signs of the constraint, which is our BlackBox-Induced model for a pure pass/fail gate, and \citet{iwazaki2023failure} prove regret bounds. Neither quantifies what is lost by not seeing the constraint value.
+
+\textbf{Multi-output prediction and aggregation.} With noise-free outputs observed at common locations and a separable covariance, other outputs do not change a prediction, which is known as autokrigeability \citep{bonilla2007multitask,alvarez2012kernels}. Theorem~\ref{thm:gauss}(b) is closely related. For linear aggregates of vector time series, \citet{kohn1982aggregate} and \citet{lutkepohl1987forecasting} characterize when the aggregate's own past forecasts it as well as its components do. Theorem~\ref{thm:gauss}(a) is the counterpart for GPs on a finite design.
+
+\textbf{Information loss.} Condition (C) is a form of prediction sufficiency \citep{skibinsky1967adequate}, and more informative experiments are ordered by \citet{blackwell1953equivalent}. \citet{geiger2013rate} compute the entropy lost when a process passes through a non-injective function. We ask a different question: whether the lost information matters for predicting $f$ at a new point. For a single pass/fail observation far from the query, our gain ratio reduces to the classical cost of dichotomizing a normal variable \citep{cohen1983dichotomization}.
+
 \section{What is machine-checked}
 \label{app:lean}
 
@@ -1458,31 +1537,31 @@ Result & Status in Lean \\
 \midrule
 Theorem~\ref{thm:suff}, Corollary~\ref{cor:runs} & Checked. \\
 Theorem~\ref{thm:gauss} & Checked; (b) for every matrix $A$, every mean function and several query points. \\
-Theorem~\ref{thm:vec} & Checked in both directions, taking~\eqref{eq:condvec} and a positive density for $H$ as given. Lean states it for continuous $g$ that map null sets to null sets along lines, which covers both cases in the theorem by a standard fact that is not checked. The case $m=1$ is also checked from the joint Gaussian law (Theorem~\ref{thm:diff}). \\
+Theorem~\ref{thm:vec}, Corollary~\ref{cor:scalar} & Checked in both directions if at least two $W_i$ are invertible, taking~\eqref{eq:condvec} and a positive density for $H$ as given. For $m=1$ this is~\eqref{eq:W}. For $m\ge2$, \eqref{eq:W} is weaker, and the theorem in that generality is by hand. Lean also follows another proof than the printed one. It states the theorem for continuous $g$ that map null sets to null sets along lines, which covers both cases in the theorem by a standard fact that is not checked. The case $m=1$ is also checked from the joint Gaussian law (Theorem~\ref{thm:diff}). \\
 Theorem~\ref{thm:diff}, Lemma~\ref{lem:weights} & Checked from the joint Gaussian law, in every input dimension. Lean follows the printed coupling proof, except that Step~1 uses shift invariance instead of moment generating functions. \\
 Theorems~\ref{thm:general}, \ref{thm:phase} & Statements checked. Several printed steps differ from those Lean follows and are by hand. \\
 Proposition~\ref{prop:indep} & Checked from the GPs. \\
 Proposition~\ref{prop:sym} & Checked, by a different last step than the one printed. \\
 Proposition~\ref{prop:noise} & (a), (d) and the monotonicity in (b) checked; the identification of the posterior variance in (b) is by hand. \\
 Corollaries~\ref{cor:aligned}, \ref{cor:noise} & Not checked. \\
-Theorem~\ref{thm:borel} & Checked in both directions for real-valued $g$, taking~\eqref{eq:condvec} and a positive density for $H$ as given. Vector-valued $g$ is by hand for $m\ge2$. \\
-Corollary~\ref{cor:plateau} & Checked, taking in addition as given that ``does not help'' makes the conditional distribution functions depend on $F$ only. \\
-Corollary~\ref{cor:cases} & (a) and (b) checked, with the inputs of Theorem~\ref{thm:vec} and the form of the weight matrices; (c) by hand. \\
-Lemma~\ref{lem:W} & Checked. \\
+Theorem~\ref{thm:borel} & Checked in both directions for real-valued $g$ if two $W_i$ are invertible, taking~\eqref{eq:condvec} and a positive density for $H$ as given. Vector-valued $g$ is by hand for $m\ge2$. \\
+Corollary~\ref{cor:plateau} & Checked if two $W_i$ are invertible, taking in addition as given that ``does not help'' makes the conditional distribution functions depend on $F$ only. \\
+Corollaries~\ref{cor:sep}, \ref{cor:cases} & Corollary~\ref{cor:sep} (which is (a)) and (b) checked, the latter if two $W_i$ are invertible, with the inputs of Theorem~\ref{thm:vec} and the form of the weight matrices; (c) by hand. \\
+Lemma~\ref{lem:W} & Checked, for the invertibility of the $W_i$. \\
 \midrule
-Equations~\eqref{eq:gain}, \eqref{eq:id}; Propositions~\ref{prop:range}, \ref{prop:err}, \ref{prop:dec}; Example~\ref{ex:loss} & Checked. \\
+Equations~\eqref{eq:id}, \eqref{eq:gain}; Propositions~\ref{prop:range} (with Proposition~\ref{prop:every} as a case), \ref{prop:err}, \ref{prop:dec}; Example~\ref{ex:loss} & Checked. \\
 Proposition~\ref{prop:proper} & Checked. \\
 Example~\ref{ex:power} & Checked for every $b$, taking the GP conditioning formula as given (it is checked separately). \\
 Example~\ref{ex:product} & Not checked. \\
 Theorem~\ref{thm:size} & Checked from the GPs, including the Hermite series and~\eqref{eq:explained}. \\
-Theorem~\ref{thm:rates}(b) (Theorem~\ref{thm:gateN}) & Checked for any number of observations and checks: the limit, its positivity and the $29\%$ bound. Taken as given: the predicted mean and the residual of $(h(x)-h(x_1))/\varepsilon$ converge, which follows from the smoothness of the covariance. \\
-Theorem~\ref{thm:rates}(a) (Theorem~\ref{thm:smooth}) & Checked: both limits, with the same inputs as for (b), and when $\Gamma=0$. \\
+Theorem~\ref{thm:gateN} & Checked for any number of observations and checks: the limit, its positivity and the $29\%$ bound. Taken as given: the predicted mean and the residual of $(h(x)-h(x_1))/\varepsilon$ converge, which follows from the smoothness of the covariance. \\
+Theorem~\ref{thm:smooth} & Checked: both limits, with the same inputs as for Theorem~\ref{thm:gateN}, and when $\Gamma=0$. \\
 Proposition~\ref{prop:one} & Checked, starting from the conditional law of $h(x)$ given one observation. \\
 Proposition~\ref{prop:gated} & Checked. \\
 Proposition~\ref{prop:noisydata} & Not checked. \\
 Proposition~\ref{prop:hurt} & Checked: constants exist for which the example holds. The values $0.85$ and $0.78$ are numerical. \\
-Theorem~\ref{thm:std} & Checked: (a) as a case of Proposition~\ref{prop:err}; (b) in both directions, taking~\eqref{eq:condvec} and a positive density for $H$ as given; (c) in standardized coordinates. \\
-Theorem~\ref{thm:near} & Checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. \\
+Theorem~\ref{thm:std} & Checked: (a) as a case of Proposition~\ref{prop:err}; (b) in both directions if two $W_i$ are invertible, taking~\eqref{eq:condvec} and a positive density for $H$ as given; (c) in standardized coordinates. \\
+Theorems~\ref{thm:local}, \ref{thm:near} & The limits of $\Delta(x)$ checked from the GP, including the conversion to powers of $\varepsilon$ for the squared-exponential kernel. By hand: convergence of the conditional variance in mean, and the coefficient for $(z-c)^2$ with $c\ne0$. \\
 Proposition~\ref{prop:gate} & Checked from the GPs: Composite's part for every $n$ and any number of checks, the gain for $n=1$, and both limits. \\
 \midrule
 Proposition~\ref{prop:rare} & (i) and (ii) checked for each fixed value of the method's random numbers; (iii) by hand. \\
@@ -1492,8 +1571,10 @@ Proposition~\ref{prop:bind}, Lemma~\ref{lem:cei} & (ii), the EI identity in (i) 
 \end{table}
 
 
-\section{Synthetic experiments in detail}
+\section{Further synthetic experiments}
 \label{app:synth}
+These experiments, labeled S1--S9, include pass/fail constraints. For S7--S9 we report the normalized area under the best-so-far curve, nAUC: one minus the average over evaluations of $(\text{best score so far}-h_0^\star)/(M-h_0^\star)$, where $h_0^\star$ is the best feasible value on a dense reference set and $M=\max h_0$ is the score of a failing design. $\Delta$nAUC is a paired difference.
+
 Table~\ref{tab:synth} lists the experiments. In S5--S9 every standard error is computed over function-draw means, because runs that share a draw are not independent: 4 draws in S5, S7 and S8, 5 or 3 in S6 and 8 in S9.
 
 \begin{table*}[h]
@@ -1546,6 +1627,14 @@ With $I\in\{1,2,3\}$ hard constraints and 1\% or 0.2\% of the domain feasible, C
 
 
 
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figs/feasible_rate.pdf}
+\caption{Share of runs that have found a feasible point, for 1--3 hard constraints with 1\% (top) or 0.2\% (bottom) of the domain feasible. Each constraint depends on all inputs or on its own subset. The first five columns show 19--20 paired runs each, over 4 function draws, with fitted models. The last panel splits the channels on 29 separate runs with one constraint at 1\%, where BlackBox-Induced and Composite are given the generating prior. Runs whose initial design is already feasible are dropped.}
+\label{fig:hard}
+\end{figure*}
+
+
 \subsection{Feasibility, competition and binding constraints (S7--S9)}
 We minimize a GP draw $h_0$ subject to constraints $h_i=-c\,h_0+\sqrt{1-c^2}\,z_i\le a_i$, so $c$ sets how strongly the objective and the constraints compete ($c=0$ is a non-competing control), and the thresholds set the feasible fraction.
 
@@ -1579,6 +1668,26 @@ At 1\% feasible the gain is $+0.19$ to $+0.45$ nAUC across competition levels, i
 
 \paragraph{Binding at a fixed pass rate (S9).} To test binding directly, we hold the objective draw and the pass rate fixed and change only the constraint ($I=1$, $c=0$, RBF draws so that BlackBox-Induced and Composite can share the exact prior; 8 draws $\times$ 4 designs, budget 40). The constraint draw is chosen so that none of the best 1\% of designs passes (outside), so that the minimizer passes but the boundary is close (inside, near), or so that the top-1\% share is as high as one constraint allows (inside, slack: 84\% at 20\% feasible, 98\% at 50\%). Table~\ref{tab:bind} gives the result. Observing $h$ helps in all five conditions ($p<0.04$ each, $t$-tests over the 8 draws). The paired contrast tests Proposition~\ref{prop:bind}: Composite's lead over BlackBox-Induced is larger by $+0.056\pm0.026$ nAUC when the constraint binds than when it is slack at 20\% feasible, and by $+0.060\pm0.028$ at 50\% ($p=0.07$ each). The levels behind these contrasts are $+0.121$ (outside) against $+0.065$ (slack) at 20\%, and $+0.084$ against $+0.024$ at 50\%. When the constraint is slack, knowing $g$ makes up part of the difference: BlackBox-Induced gains $+0.036$ and $+0.049$ over BlackBox-GP, against about zero when it binds. The total gain of fitted Composite over BlackBox-GP is therefore about the same in all three conditions at 20\% feasible ($+0.089$ to $+0.095$; outside minus slack $+0.004\pm0.028$). At 50\% it is $+0.095$ when the constraint binds against $+0.054$ when it is slack ($+0.042\pm0.019$, $p=0.07$). One reading is that rare feasibility and binding act as substitutes: the gain stays near $+0.09$ if either holds, and is smallest when passing is common and the constraint slack. Eight draws are too few to settle this.
 
+\begin{table*}[!ht]
+\caption{Binding at a fixed pass rate (S9). ``Total'' is fitted Composite minus BlackBox-GP; ``information'' is Composite minus BlackBox-Induced with the same exact prior; ``prior'' is BlackBox-Induced minus BlackBox-GP. Paired nAUC differences over 32 pairs (8 objective draws, 4 initial designs each) $\pm$ SE clustered by draw, wins in parentheses.}
+\label{tab:bind}
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+ & & Top 1\% & \multicolumn{4}{c}{nAUC} & \multicolumn{3}{c}{$\Delta$nAUC} \\
+Pass rate & Optimum & pass & BB-GP & BB-Ind. & Comp.\ (fit) & Comp.\ (prior) & Total & Information & Prior \\
+\midrule
+50\% & inside, most slack & 98\% & 0.864 & 0.913 & 0.918 & 0.937 & $+0.054\pm0.015$ (22/32) & $+0.024\pm0.009$ (20/32) & $+0.049\pm0.016$ (22/32) \\
+50\% & outside & 2\% & 0.794 & 0.795 & 0.889 & 0.879 & $+0.095\pm0.011$ (27/32) & $+0.084\pm0.024$ (27/32) & $+0.002\pm0.013$ (14/32) \\
+20\% & inside, most slack & 84\% & 0.793 & 0.829 & 0.882 & 0.894 & $+0.089\pm0.033$ (27/32) & $+0.065\pm0.025$ (26/32) & $+0.036\pm0.037$ (20/32) \\
+20\% & inside, near boundary & 50\% & 0.767 & 0.783 & 0.862 & 0.884 & $+0.095\pm0.036$ (25/32) & $+0.101\pm0.020$ (28/32) & $+0.016\pm0.032$ (17/32) \\
+20\% & outside & 0\% & 0.771 & 0.767 & 0.864 & 0.888 & $+0.093\pm0.021$ (27/32) & $+0.121\pm0.015$ (29/32) & $-0.004\pm0.018$ (17/32) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+
 \paragraph{Sampler check.} The information and prior columns of Table~\ref{tab:bind} use BlackBox-Induced computed by MCMC. On the never-failing gate of the S6 paragraph above, the Composite $-$ Induced gap is $-0.001\pm0.001$, so the sampler adds no measurable bias where $h$ is recoverable from $y$. On the gated problems a heavier sampler (twice the chains, three times the burn-in, six times the thinning) raises BlackBox-Induced by $0.01$--$0.02$ nAUC (within noise) in the binding and slack conditions alike: the binding $-$ slack contrast at 20\% becomes $+0.048\pm0.024$ ($p=0.09$), and the information-channel levels may be about $0.02$ lower than reported. The total column does not use MCMC (Appendix~\ref{app:null}).
 
 
@@ -1586,11 +1695,108 @@ At 1\% feasible the gain is $+0.19$ to $+0.45$ nAUC across competition levels, i
 All fitted-Composite results in this section use the same Monte Carlo normals at every candidate (common random numbers), as BlackBox-GP does. This matters: drawing fresh normals for each candidate is on its own worth about $+0.08$ nAUC on a zero-gain control.
 
 
-\section{Benchmark results in detail}
+\section{Transformations of a single response, with one and two objectives}
+\label{app:mo}
+
+\textbf{Setup.} Each response is a draw from a Mat\'ern-5/2 GP on $[0,1]^6$, and both models use a Mat\'ern-5/2 kernel with fitted hyperparameters. There are 4 function draws with 5 initial designs each, shared by the two methods, and 40 evaluations. With one objective we minimize $g_1(h(x))$. With two, $f_1=g_1(h_1)$ and $f_2=h_2$ with independent $h_1,h_2$, and we report hypervolume with a shared reference point.
+
+\begin{table}[!ht]
+\caption{Composite against BlackBox-GP for every transformation. One objective: gain in final $\log_{10}$ regret, $\pm$ standard error clustered by function draw. Two objectives: percentage gain in final hypervolume, $\pm$ standard deviation over the 20 runs divided by $\sqrt{20}$, and one-sided $p$ from a paired $t$-test. Both treat the runs as independent although they share 4 draws, so they overstate the evidence. Upper block: injective.}
+\label{tab:maps}
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+$g_1(z)$ & One objective & Two objectives (\%) & $p$ \\
+\midrule
+$z$ & $+0.09\pm0.11$ & $+0.01\pm0.85$ & 0.496 \\
+$e^z$ & $+0.15\pm0.03$ & $+1.14\pm1.02$ & 0.138 \\
+$\sinh z$ & $+0.08\pm0.04$ & $-0.19\pm0.83$ & 0.587 \\
+$z^3$ & $+0.08\pm0.09$ & $+1.58\pm1.87$ & 0.204 \\
+$z^5$ & $-0.05\pm0.19$ & $+2.91\pm2.85$ & 0.160 \\
+\midrule
+$z^2$ & $+2.81\pm0.35$ & $+2.70\pm1.26$ & 0.023 \\
+$(z-\frac12)^2$ & $+2.41\pm0.35$ & $+3.53\pm2.02$ & 0.048 \\
+$(z-1)^2$ & $+2.86\pm0.11$ & $+1.16\pm0.83$ & 0.088 \\
+$(z-2)^2$ & $+2.78\pm0.44$ & $+0.17\pm1.40$ & 0.451 \\
+$(z-3)^2$ & $+2.36\pm0.25$ & $+1.69\pm1.17$ & 0.082 \\
+$z^2-1$ & $+3.42\pm0.61$ & $+1.26\pm1.68$ & 0.231 \\
+$z^2-1\ \text{(repeat)}$ & -- & $+4.15\pm1.60$ & 0.009 \\
+$z^3-z$ & -- & $+1.59\pm1.43$ & 0.141 \\
+$z^3-\frac94z$ & $+0.26\pm0.11$ & $+5.28\pm2.50$ & 0.024 \\
+$(z^2-\frac19)(z^2-1)$ & -- & $+0.52\pm1.17$ & 0.332 \\
+$(z^2-\frac14)(z^2-\frac94)$ & $+2.33\pm0.19$ & $+0.69\pm1.34$ & 0.307 \\
+$z(z^2-1)(z^2-4)$ & $+0.42\pm0.17$ & $+31.24\pm12.92$ & 0.013 \\
+$(z^2-\frac4{25})(z^2-\frac{36}{25})(z^2-4)$ & -- & $+0.14\pm1.21$ & 0.454 \\
+$\cos z$ & $+1.43\pm0.22$ & $-2.39\pm1.01$ & 0.986 \\
+$\cos2z$ & $+1.06\pm0.57$ & $+2.01\pm0.84$ & 0.014 \\
+$\cos4z$ & $-0.01\pm0.42$ & $+1.39\pm1.82$ & 0.227 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{One objective.} In this setting Composite draws fresh Monte Carlo normals for each candidate, which can favor it slightly. The control $g_1=z$ shows no clear effect ($+0.09\pm0.11$). The number of values of $z$ behind one objective does not order the gains: $\cos4z$ hides the most and gains nothing. The gains track how flat $g_1$ is near its minimum (Pearson correlation $0.78$ between the gain and the width of the plateau there). Near a flat minimum the objective barely distinguishes designs that the response still separates.
+
+\textbf{Two objectives.} The rows $z^2$, $z^2-1$ and its repeat are the same problem up to a constant, and they gave $+2.70$, $+1.26$ and $+4.15$. Differences of a few percent are therefore within the noise. The $31\%$ for the quintic comes from an extremely heavy-tailed objective, where one lucky evaluation moves the hypervolume a long way, and should not be read as structure. A second set of runs, with 8 seeds on each of 4 draws, gave $+1.1\%$ ($p=0.13$) for $z$, $+9.2\%$ ($p=0.07$) for $\sinh z$, $+19.3\%$ ($p=0.02$) for $z^3$ and $+5.8\%$ ($p<0.001$) for $z^2$. There even the injective $z^3$ gains, which observing $h$ cannot explain, so it must come from the prior. Figure~\ref{fig:hv} shows the curves.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figs/hv_curves.png}
+\caption{Hypervolume relative to the initial design, median and interquartile band, for 17 of the transformations in Table~\ref{tab:maps}; ``direct'' is BlackBox-GP. Left of the line: injective. Names: \texttt{mono}$k$ is $z^k$, \texttt{shiftsq\_c}$c$ is $(z-c)^2$, \texttt{cos\_w}$\omega$ is $\cos\omega z$, \texttt{root}$k$ and \texttt{spr}$k$ are the polynomials of degree $k$. A star marks $p<0.05$.}
+\label{fig:hv}
+\end{figure}
+
+\section{Scientific benchmarks in detail}
 \label{app:moreapps}
+We built ten benchmarks with physical units, published relationships and fixed acceptance rules (Appendix~\ref{app:bench}). Every evaluation returns all $m$ measurements, including on rejected runs. Composite fits one Mat\'ern-5/2 GP per measurement, and BlackBox-GP fits one to the score, including zeros. All methods share five initial designs, 1,024 Sobol candidates and 128-sample Monte Carlo EI, over 30 paired trials of 45 evaluations. PassValue, a scalar baseline, multiplies a GP classifier's pass probability by a GP on passing scores. We also ran random search. Here nAUC averages the best score so far over the evaluations, scaled so that $0$ is the median score of a scan of the design space and $1$ the best score seen by any method, and clipped to $[0,1]$. On the scan (4,096 points, 512 for warehouse) we record the pass rate and the \emph{binding test}: the share of the best-performing 1\% of designs, by score if passed, that pass every check.
+
+\begin{table*}[!ht]
+\caption{Ten benchmarks, 30 paired trials. Top 1\% pass is the binding test. $\Delta$nAUC is Composite minus the named method, $\pm$ paired SE, with Composite's wins out of 30 in parentheses. The last two columns split the gain with BlackBox-Induced: knowing $g$ is BlackBox-Induced minus BlackBox-GP, observing $h$ is Composite minus BlackBox-Induced. The split uses separate runs with hyperparameters fixed on an offline 256-point scan, so the two parts do not add up to the $\Delta$nAUC column. Upper block: the checks bind at the optimum. Lower block: they do not, and an affine control (dryer).}
+\label{tab:bench}
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & & Top 1\% & \multicolumn{3}{c}{nAUC} & \multicolumn{2}{c}{$\Delta$nAUC of Composite} & \multicolumn{2}{c}{Split of the gain} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}
+Benchmark & Pass & pass & Random & BB-GP & Composite & vs BB-GP & vs PassValue & Knowing $g$ & Observing $h$ \\
+\midrule
+Electronics cooling & 38.0\% & 0\% & 0.691 & 0.659 & 0.863 & $+0.204\pm0.015$ (30) & $+0.166\pm0.013$ & $+0.060\pm0.013$ & $+0.170\pm0.017$ \\
+Barrier coating & 35.0\% & 12.5\% & 0.599 & 0.678 & 0.846 & $+0.168\pm0.023$ (29) & $+0.184\pm0.022$ & $+0.057\pm0.023$ & $+0.129\pm0.016$ \\
+Wastewater & 23.9\% & 0\% & 0.747 & 0.748 & 0.897 & $+0.149\pm0.012$ (30) & $+0.080\pm0.011$ & $+0.063\pm0.017$ & $+0.124\pm0.016$ \\
+Injection molding & 38.6\% & 0\% & 0.788 & 0.804 & 0.916 & $+0.112\pm0.011$ (29) & $+0.060\pm0.006$ & $+0.036\pm0.010$ & $+0.079\pm0.007$ \\
+Microgrid dispatch & 7.5\% & 0\% & 0.680 & 0.798 & 0.870 & $+0.072\pm0.010$ (28) & $+0.078\pm0.015$ & $-0.052\pm0.033$ & $+0.160\pm0.036$ \\
+Shampoo & 20.5\% & 0\% & 0.886 & 0.876 & 0.929 & $+0.053\pm0.008$ (29) & $+0.069\pm0.020$ & $+0.049\pm0.009$ & $+0.026\pm0.006$ \\
+\midrule
+Warehouse dispatch & 70.3\% & 100\% & 0.748 & 0.859 & 0.893 & $+0.035\pm0.015$ (20) & $-0.007\pm0.007$ & $+0.025\pm0.008$ & $+0.011\pm0.006$ \\
+Heat treatment & 34.8\% & 72.5\% & 0.956 & 0.960 & 0.966 & $+0.006\pm0.006$ (29) & $+0.007\pm0.004$ & $+0.022\pm0.011$ & $+0.003\pm0.002$ \\
+Lettuce irrigation & 69.7\% & 97.5\% & 0.974 & 0.970 & 0.965 & $-0.006\pm0.005$ (2) & $-0.010\pm0.007$ & $-0.001\pm0.001$ & $+0.002\pm0.002$ \\
+Dryer energy & -- & -- & 0.587 & 0.778 & 0.783 & $+0.005\pm0.003$ (15) & -- & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30 (Table~\ref{tab:bench}). It gained little on the three gated problems where most top performers pass (Figure~\ref{fig:gain}A).
+
+\textbf{Where the gain comes from.} Splitting the gain with BlackBox-Induced, observing $h$ accounts for 66--74\% of it on four of the six upper-block problems and all of it on microgrid dispatch, but only 35\% on shampoo, where knowing $g$ matters more. In the lower block it adds at most $0.011$, and nothing on the affine control, as Theorem~\ref{thm:gauss} predicts. Constrained EI matches Composite within $0.005$ nAUC, as Lemma~\ref{lem:cei} predicts.
+
+\textbf{Baselines.} BlackBox-GP is no better than random search on cooling, shampoo, wastewater, heat treatment and irrigation, so beating it alone would say little. Composite also beats random search on all six upper-block problems (by $+0.04$ to $+0.25$) and PassValue, which treats zeros separately (by $+0.06$ to $+0.18$).
+
+\textbf{Binding or headroom?} We chose the binding test after seeing these gains, and then designed S9 to test it. The benchmarks alone cannot separate it from a simpler reading: random search already reaches $0.956$ on heat treatment and $0.974$ on irrigation, which leaves little room for any method. Over the nine gated problems the gain has rank correlation $-0.80$ with random search's nAUC and $-0.64$ with the binding test. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). At the loosest level the checks still bind at the optimum, so binding alone does not guarantee a large gain.
+
+\textbf{Beyond gates.} With other scoring rules on the same simulators, Composite gains $+0.070\pm0.009$ for a target film thickness, $+0.053\pm0.007$ for an expected yield and $+0.013\pm0.002$ for a maximum of temperatures, and observing $h$ contributes $+0.048\pm0.007$, $+0.053\pm0.006$ and $+0.035\pm0.003$.
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figs/benchmark_gain.pdf}
+\caption{Gain of Composite over BlackBox-GP on the gated benchmarks, 30 paired trials, $\pm$ one SE. \textbf{A:} against the binding test. Marker area is the pass rate; hollow markers are variants of a benchmark with a different gate or score. The gain is small wherever most top designs pass, but varies widely where none do. \textbf{B:} the shampoo benchmark at three gate levels.}
+\label{fig:gain}
+\end{figure*}
+
+
+\subsection{Mechanisms and variants}
 We tag each problem by how $g$ hides information: M1, flat at the optimum (a target); M2, flat on the way to the optimum (a gate); M3, saturating (a product of logistic pass probabilities); M4, aggregating (a maximum or grade rule).
 
-Composite beat BlackBox-GP on all six problems whose checks bind at the optimum (0--12.5\% of top performers pass), with 28--30 wins of 30, and gained little on the three where they do not (72.5\% heat treatment, 100\% warehouse, 97.5\% irrigation). The binding test separates the two groups here, but we adopted it after seeing these gains, and in S9 binding moved the total gain only when passing was common. All three low-gain problems combine common passing (35--70\%) with slack checks, the regime where the controlled runs show the smallest gain. Two of them are also nearly solved by random search, so headroom explains the grouping at least as well (Section~\ref{sec:apps}). The Spearman correlation $\rho$ between score if passed and passing (Table~\ref{tab:split}) is correlated with the gain (rank correlation $-0.71$ over the twelve gated configurations) because $\rho\ge0$ usually means a gate that never binds, but it misorders individual problems: heat treatment ($\rho=0.00$) barely gains while injection molding ($\rho=-0.13$) gains $+0.112$. We keep $\rho$ as a screen for benchmark design. Within one benchmark, tightening the shampoo gate from 38.2\% to 20.5\% to 8.5\% passing raises the gain from $+0.028$ to $+0.053$ to $+0.232$ (Figure~\ref{fig:gain}B). PassValue does not close the gap: Composite beats it by $+0.06$ to $+0.18$ on every upper-block problem. Constrained EI matched Composite within $\pm0.005$ nAUC everywhere, as Section~\ref{sec:setup} predicts.
+The Spearman correlation $\rho$ between score if passed and passing (Table~\ref{tab:split}) is correlated with the gain (rank correlation $-0.71$ over the twelve gated configurations) because $\rho\ge0$ usually means a gate that never binds, but it misorders individual problems: heat treatment ($\rho=0.00$) barely gains while injection molding ($\rho=-0.13$) gains $+0.112$. We keep $\rho$ as a screen for benchmark design.
 
 \begin{table}[h]
 \caption{More on the benchmarks of Table~\ref{tab:bench}. $\rho$ is the Spearman correlation between score if passed and passing. The nAUC columns and the share are from the runs behind the split, 30 paired trials with hyperparameters fixed per trial on an offline 256-point scan. The share is the part of the total gain that comes from observing $h$. It can exceed 100\% when knowing $g$ alone does not help, and is omitted when the total is at most $0.001$.}
@@ -1617,14 +1823,24 @@ Dryer energy & affine & -- & 0.800 & 0.800 & 0.800 & $+0.001\pm0.001$ & -- \\
 \end{tabular}
 \end{table}
 
-New scoring rules on the same simulators extend coverage beyond M2: molding expected yield (M3, $+0.053\pm0.007$, 27/30), coating film target (M1, $+0.070\pm0.009$, 30/30), ungated cooling (M4, $+0.013\pm0.002$, 24/30). The dryer's two affine variants act as an equivalence check: in the separable case the posteriors agree to $4\times10^{-16}$, and BO differences are within noise.
+Table~\ref{tab:sci} in the main text covers the scoring rules without a gate. The dryer's two affine variants act as an equivalence check: in the separable case the posteriors agree to $4\times10^{-16}$, and BO differences are within noise.
 
 \paragraph{The prediction gain does not rank the benchmarks.} We also asked whether $\Delta$ from Section~\ref{sec:quant} predicts where observing $h$ pays in optimization. For 18 configurations we computed $\Delta(x)/\Var f(x)$, averaged over queries, at 15 random design points with $h$ drawn from the fitted prior, and compared it with the measured information channel (nAUC of Composite minus BlackBox-Induced). It is zero on the three dryer controls, as it should be, and the rank correlation over all 18 is $0.50$ (95\% bootstrap interval $0.00$ to $0.80$). Without the controls it is only $0.15$. Irrigation, heat treatment and the loosest shampoo gate have a predicted gain of $0.11$--$0.12$ but a measured channel below $0.01$. So $\Delta$ describes prediction at a fixed design. It should not be used to choose between problems.
 
 
 
 
-\subsection{Further discussion}
+\subsection{Practical guidance and further discussion}
+\textbf{When to use Composite.}
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=0pt]
+\item Does $g$ fold many responses onto one score (gate, maximum, target), or combine measurements that vary on different scales? If $g$ is a one-to-one function of one linear combination and the prior is separable, observing $h$ adds nothing, although knowing a nonlinear $g$ may still help.
+\item Estimate the pass rate. Near 1\% feasible, Composite gained most in our experiments.
+\item Check whether the constraints bind: what share of the best-performing designs pass? If most do \emph{and} passing is common, expect little. If few do, a gain is more likely, though not certain. We computed this share from a dense scan, which a user will not have, so in practice it is a judgment from process knowledge or earlier data.
+\item Check that $h$ is modeled well. A poor model of $h$ can cost more than observing $h$ is worth.
+\item Weigh the cost: $m$ GP fits instead of one (0.7 vs.\ 0.2\,s per run on shampoo, 4.3 vs.\ 0.5\,s on warehouse), and every intermediate must be measured.
+\end{enumerate}
+
+
 \paragraph{Prior versus information.} Inside the region where observing $h$ cannot help, Composite can still beat a direct GP through the prior: by $1.3$--$1.5$ decades of regret for a nonlinear bijection, with both models fitting their hyperparameters, and not at all for $\varphi=\mathrm{id}$ (Table~\ref{tab:bo}). ``When does BOCF beat direct BO'' therefore needs both channels.
 
 \paragraph{Competition shows no consistent effect.} Making performance and the checks compete made the problem harder without a consistent change in the gap (S7, S8), although at 1\% feasible the runs are too noisy to exclude one. The benchmark correlation with $\rho$ arises because $\rho\ge0$ usually means a gate that never binds.
