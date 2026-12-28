@@ -14,6 +14,7 @@ import concurrent.futures as cf
 import math
 import sys
 import time
+import warnings
 import zlib
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg import cho_solve
 from scipy.special import ndtri
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
 from threadpoolctl import threadpool_limits
@@ -32,6 +34,7 @@ from single_objective_bo import sobol_points  # noqa: E402
 
 from problems import PROBLEMS, Pool  # noqa: E402
 
+warnings.filterwarnings("ignore", category=ConvergenceWarning)   # lengthscales at their bounds
 OUT = HERE.parent / "results" / "real_data"
 ARMS = ("Composite", "BlackBox-GP", "Composite (fixed)", "BlackBox-Induced", "BlackBox-GP (fixed)", "Random")
 

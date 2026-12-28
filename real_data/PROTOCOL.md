@@ -42,3 +42,8 @@ All GPs: zero mean on standardized outputs, Matern-5/2 with one lengthscale per 
 - **Secondary:** scaled score at the end, and the share of trials that found the pool's best design.
 - Report the paired mean difference with its standard error. The trials vary only the starting designs. There is one real dataset per problem, so the errors say nothing about other datasets.
 - All problems are reported, including no gain or a loss.
+
+## Deviations and additions
+
+- 2026-12-28, after the results: `diagnose.py` (leave-one-out predictions, residual correlations) was added to explain them. No setting was changed and nothing was rerun.
+- One trial of each problem was run first, for timing only. Those trials are kept as trial 0. The only code change afterwards hides optimizer warnings.
