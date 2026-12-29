@@ -23,4 +23,5 @@ python summary.py
 python check_gated.py
 python pool_bo.py run --only agnw concrete --trials 100 --jobs 4
 python summary_gated.py
+python passvalue.py run && python passvalue.py table      # PROTOCOL_PASSVALUE.md
 ```
