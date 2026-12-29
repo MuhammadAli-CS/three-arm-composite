@@ -33,12 +33,12 @@ Regret saved by seeing h (Induced - Composite), mean ± standard error; full tab
 
 Bold: p < 0.05 after Holm correction over all 35 settings.
 
-- At its largest relative gains, seeing h cuts average regret by 46% (ripple 8, L = 0.4: 0.094 to 0.051)
-  and 64% (pass/fail, L = 0.4: 0.118 to 0.042).
+- At L = 0.4, seeing h cuts average regret by 46% with ripple 8 (0.094 to 0.051) and by 64% with
+  pass/fail (0.118 to 0.042).
 - **It is mostly speed.** For L >= 0.4 both methods end at about zero regret. At the end of the run a
   difference remains mainly for L = 0.05 to 0.2 (0.02 to 0.04 at ripple 4 and 8).
-- **Knowing g is worth more than seeing h** in most ripple settings, by 3 to 13 times at L = 0.1 to 0.8
-  for ripple 4 and 8. BlackBox-GP is often no better than random there.
+- **Knowing g is worth more than seeing h** with ripples, by about 5 to 20 times at L = 0.1 to 0.8 for
+  ripple 4 and 8. That includes knowing the prior, since BlackBox-GP has to fit its own. BlackBox-GP is often no better than random there.
 
 ## Prediction results
 ![prediction](figs/prediction.png)
