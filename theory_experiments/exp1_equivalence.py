@@ -74,13 +74,13 @@ def main():
         b = ax[1, j]
         b.plot(t, curves[0], color=c.COMPOSITE, lw=2.4, alpha=0.75)
         b.plot(t, curves[1], color=c.INDUCED, ls="--", lw=1.1)
-        b.set(xlabel=f"$t$ (at $x={QUERY}$)", ylim=(-0.03, 1.03))
+        b.set(xlabel=f"$t$, a possible value of $f({QUERY})$", ylim=(-0.03, 1.03))
         out["rules"][rule.name] = {
             "max_band_difference": float(np.abs(bands[0] - bands[1]).max()),
             "distance_at_query": distance(rule, H, X, QUERY),
             "distance_at_query_by_tolerance": {str(t): distance(rule, H, X, QUERY, t) for t in (1e-3, 1e-4, 1e-5, 1e-6, 1e-8)}}
     ax[0, 0].set_ylabel("posterior of $f(x)$")
-    ax[1, 0].set_ylabel(r"$P(f(x)\leq t\mid\mathrm{data})$")
+    ax[1, 0].set_ylabel(rf"$P(f({QUERY})\leq t\mid\mathrm{{data}})$")
     handles, labels = ax[0, 0].get_legend_handles_labels()
     fig.tight_layout(pad=0.4, w_pad=1.2, h_pad=0.8, rect=(0, 0.06, 1, 1))
     fig.legend(handles, labels, loc="lower center", ncol=5, columnspacing=1.4)
