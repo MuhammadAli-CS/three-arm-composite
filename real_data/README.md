@@ -24,4 +24,5 @@ python check_gated.py
 python pool_bo.py run --only agnw concrete --trials 100 --jobs 4
 python summary_gated.py
 python passvalue.py run && python passvalue.py table      # PROTOCOL_PASSVALUE.md
+python concrete_why.py run && python concrete_why.py sim && python concrete_why.py table   # PROTOCOL_CONCRETE.md, about 45 minutes
 ```

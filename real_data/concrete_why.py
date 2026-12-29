@@ -1,6 +1,6 @@
 """Why Composite does badly on concrete.  Rules: PROTOCOL_CONCRETE.md.
 
-    python concrete_why.py run      # variants of Composite on the stored trials, both pools
+    python concrete_why.py run      # variants of Composite on the stored trials, both pools; resumable
     python concrete_why.py sim      # made-up pools where the model is right; resumable
     python concrete_why.py table
 """
@@ -101,6 +101,9 @@ def visit(pool, arm, start, normals, fixed_h):
 
 def trial(job):
     name, t = job
+    path = OUT / "trials" / f"{name}_{t:02d}.npy"
+    if path.exists():
+        return np.load(path)
     pool, d = b.load(name), np.load(b.OUT / name / f"trial_{t:02d}.npz")
     rng = np.random.default_rng([2026, t, b.zlib.crc32(name.encode())])
     start = rng.choice(len(pool.x), N0, replace=False)
@@ -109,11 +112,12 @@ def trial(job):
         fixed = b.NoisyPrior(pool.x, pool.h)
         out = [visit(pool, a, start, normals, fixed) for a in VARIANTS]
     assert out[0] == d["seen"][0].tolist(), "does not reproduce the stored Composite trial"
-    return out
+    np.save(path, np.array(out))
+    return np.array(out)
 
 
 def run():
-    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "trials").mkdir(parents=True, exist_ok=True)
     with cf.ProcessPoolExecutor(4) as ex:
         for name in NAMES:
             seen = list(ex.map(trial, [(name, t) for t in range(TRIALS)]))
