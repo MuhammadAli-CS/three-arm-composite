@@ -1,0 +1,36 @@
+w=0: one-point peak 0.014 at rho=0.600; formula peak 0.016 at 0.650, worst error 13% of peak
+   L=0: gain 0.0000+-0.0000  err C 0.998 I 0.998 GP 1.183
+   L=0.05: gain 0.0018+-0.0003  err C 0.963 I 0.965 GP 1.096
+   L=0.1: gain 0.0051+-0.0007  err C 0.836 I 0.840 GP 1.004
+   L=0.2: gain 0.0130+-0.0020  err C 0.538 I 0.551 GP 0.680
+   L=0.4: gain 0.0156+-0.0028  err C 0.197 I 0.213 GP 0.274
+   L=0.8: gain 0.0036+-0.0011  err C 0.033 I 0.037 GP 0.065
+   L=1.6: gain 0.0001+-0.0001  err C 0.003 I 0.003 GP 0.007
+w=2: one-point peak 0.041 at rho=0.800; formula peak 0.128 at 0.750, worst error 221% of peak
+   L=0: gain 0.0000+-0.0000  err C 0.999 I 0.999 GP 1.238
+   L=0.05: gain 0.0029+-0.0003  err C 0.989 I 0.992 GP 1.192
+   L=0.1: gain 0.0124+-0.0011  err C 0.940 I 0.952 GP 1.144
+   L=0.2: gain 0.0489+-0.0043  err C 0.775 I 0.821 GP 0.998
+   L=0.4: gain 0.0906+-0.0104  err C 0.410 I 0.487 GP 0.657
+   L=0.8: gain 0.0355+-0.0062  err C 0.091 I 0.128 GP 0.257
+   L=1.6: gain 0.0023+-0.0008  err C 0.010 I 0.012 GP 0.055
+w=4: one-point peak 0.021 at rho=0.943; formula peak 0.506 at 0.750, worst error 2395% of peak
+   L=0: gain 0.0000+-0.0000  err C 0.995 I 0.995 GP 1.198
+   L=0.05: gain 0.0001+-0.0000  err C 1.000 I 1.000 GP 1.212
+   L=0.1: gain 0.0023+-0.0002  err C 1.003 I 1.007 GP 1.227
+   L=0.2: gain 0.0248+-0.0018  err C 0.982 I 1.004 GP 1.202
+   L=0.4: gain 0.1256+-0.0099  err C 0.687 I 0.814 GP 1.015
+   L=0.8: gain 0.1517+-0.0227  err C 0.217 I 0.382 GP 0.645
+   L=1.6: gain 0.0101+-0.0026  err C 0.031 I 0.042 GP 0.255
+w=8: one-point peak 0.006 at rho=0.985; formula peak 2.123 at 0.750, worst error 34647% of peak
+   L=0: gain 0.0000+-0.0000  err C 0.995 I 0.995 GP 1.184
+   L=0.05: gain 0.0000+-0.0000  err C 0.999 I 0.999 GP 1.179
+   L=0.1: gain 0.0002+-0.0001  err C 1.013 I 1.013 GP 1.221
+   L=0.2: gain 0.0054+-0.0004  err C 1.027 I 1.031 GP 1.246
+   L=0.4: gain 0.0766+-0.0052  err C 0.914 I 0.982 GP 1.207
+   L=0.8: gain 0.2862+-0.0281  err C 0.476 I 0.775 GP 1.033
+   L=1.6: gain 0.0700+-0.0139  err C 0.089 I 0.165 GP 0.626
+
+real	3m29.498s
+user	5m38.877s
+sys	1m18.177s
