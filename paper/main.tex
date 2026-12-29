@@ -56,24 +56,25 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. When does retaining those responses improve prediction and Bayesian optimization, beyond knowing $g$? For Gaussian process priors and noiseless observations we characterize when they change nothing: for regular $g$ and nondegenerate designs, the posterior of $f$ is the same with and without them exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. When the posteriors differ, we show how much expected squared error the responses remove, and derive the leading coefficient of this gain close to a measured point. With one evaluation left, we show exactly when seeing the responses can lower expected regret below that of every method that sees only the objective. Checks with exact posteriors confirm the theory, but in optimization runs hidden information does not guarantee a loss: on squared objectives the whole final advantage of composite modeling over standard Bayesian optimization comes from knowing $g$, and on three real data sets we find no clear advantage on our main metric and one loss on a variant, while observing $h$ does help on several simulated problems.
+Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. Composite Bayesian optimization uses both the formula $g$ and the measurements of $h$. Which of the two is responsible for its gains, and when are the measurements worth having? We separate them with a model that knows $g$ but sees only the objective. For Gaussian process priors and noiseless observations we characterize when seeing $h$ changes nothing: for regular $g$ and nondegenerate designs, exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. Otherwise we quantify how much expected squared error seeing $h$ removes. Close to a measured point, for a pass/fail rule this is always at least $29\%$ of the error that remains without $h$, while for smooth $g$ the share can vanish. With one evaluation left, we show exactly when seeing $h$ can lower expected regret below that of every method that sees only the objective. In experiments, knowing $g$ can be the whole benefit: on squared objectives it explains the entire final advantage over standard Bayesian optimization, although the squares hide information. Seeing $h$ matters most on simulated problems with acceptance rules that bind at the optimum, where it provides more than half of the gain on five of six. On three real data sets, none of which has such a rule, we find no clear advantage on our main metric, and a loss on a variant.
 \end{abstract}
 
 \section{Introduction}
 
-Suppose we want a coating of a given thickness and score each experiment by the squared distance from the target. Two runs miss by the same amount, one too thin and one too thick. Their scores are equal, yet the next experiment should move in opposite directions. Whoever records the thickness knows which run was which. Whoever records only the score does not, and will predict differently at nearby designs.
+Suppose a coating is accepted only if its adhesion exceeds a limit, and a rejected coating scores zero. Two runs are rejected, one just below the limit and one far below. Their scores are equal, but only the first is worth refining. Whoever records the adhesion knows which one that is. Whoever records only the score does not.
+
+Now suppose the score is instead the squared distance from a target thickness. A coating that is too thin and one that is too thick can again have equal scores, so the score again hides something. Yet in our experiments on squared objectives, an optimizer that knows this formula but sees only the score ends as well as one that sees the response itself. Why does the hidden information matter in one case and hardly in the other?
 
 Many experiments have this structure. They reveal intermediate responses $h(x)$, and a known function $g$ turns them into one objective $f(x)=g(h(x))$. Composite Bayesian optimization (BO) \citep{astudillo2019composite} models $h$ with Gaussian processes (GPs) and pushes the posterior through $g$, instead of fitting a GP to $f$. \citet{ye2026investigating} found gains on some problems and none on others.
 
-It is tempting to say that Composite helps whenever $g$ loses information. That is not right. If $f=h_1+h_2$ and both responses share one kernel, the sum hides how it was split, but the split is irrelevant for predicting the sum elsewhere. What matters is whether the lost information bears on \emph{future objective values}.
-
-Composite can also differ from a GP on $f$ for two separate reasons. It has \emph{access to the intermediate observations}, and it has a \emph{different prior over the objective}, the one induced by modeling $h$ and knowing $g$. We separate the two with a third model that has Composite's prior but sees only the objective.
+Composite differs from standard BO in two ways. It \emph{knows} $g$, which gives it a different prior over the objective, and it \emph{sees} $h$, which gives it more data. The two have different costs: knowing $g$ is free once the formula is written down, while seeing $h$ means measuring, storing and modeling every response. A comparison of Composite with standard BO cannot tell them apart. We do so with a third model that has Composite's prior but sees only the objective.
 
 \textbf{Contributions.}
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=0pt]
-\item \textbf{Posterior equivalence.} Necessary and sufficient conditions, for any number of responses, under which intermediate observations leave the posterior of the objective unchanged (Section~\ref{sec:theory}).
-\item \textbf{Uncertainty reduction.} The expected variance the observations remove, when the reduction holds for every data set and not only on average, and its leading term close to a measured point (Sections~\ref{sec:quant} and~\ref{sec:local}).
-\item \textbf{Optimization.} An exact condition for when seeing $h$ can lower regret with one evaluation left (Section~\ref{sec:regret}), and experiments, including ties and losses, that show what the theory does and does not say about BO, with one and with two objectives (Sections~\ref{sec:exp} and~\ref{sec:mo}).
+\item \textbf{When seeing $h$ changes nothing.} Necessary and sufficient conditions, for any number of responses, under which it leaves the posterior of the objective unchanged (Section~\ref{sec:theory}).
+\item \textbf{How much it can change.} The expected variance it removes, and the size of this gain close to a measured point. For smooth $g$ its share of the remaining error can vanish. For pass/fail rules the share is never below $29\%$ there (Sections~\ref{sec:quant} and~\ref{sec:local}).
+\item \textbf{When it can lower regret.} An exact condition with one evaluation left (Section~\ref{sec:regret}).
+\item \textbf{Which part matters in practice.} Experiments that split Composite's gain into knowing $g$ and seeing $h$, including ties and losses (Sections~\ref{sec:exp} and~\ref{sec:mo}). On squares the final gain is all from knowing $g$. On simulators whose acceptance rules bind at the optimum, seeing $h$ usually gives more than half.
 \end{itemize}
 
 \section{Problem Setting and Comparisons}
@@ -138,7 +139,7 @@ Let $\E f(x)^2<\infty$, and write $\hat f_H=\E[f(x)\mid H]$ and $\hat f_F=\E[f(x
 \begin{equation}\label{eq:id}
 \Var(f(x)\mid F)-\E[V_H\mid F]=\Var(\hat f_H\mid F)\ \ge0 .
 \end{equation}
-The right side is the spread of Composite's predictive mean over the intermediate data sets that are consistent with the observed objectives. In the coating example, it is how far apart the predictions are for ``too thin'' and ``too thick''. Averaging over $F$,
+The right side is the spread of Composite's predictive mean over the intermediate data sets that are consistent with the observed objectives. For a target thickness, it is how far apart the predictions are for ``too thin'' and ``too thick''. Averaging over $F$,
 \begin{align}
 \Delta(x)&:=\E\Var\big(\hat f_H\mid F\big)\label{eq:gain}\\
 &\phantom{:}=\E\big(f(x)-\hat f_F\big)^2-\E\big(f(x)-\hat f_H\big)^2 .\notag
@@ -163,6 +164,8 @@ For example, if $g(z)=a^\top z+b$ then $V_H=a^\top Va$ does not depend on the da
 
 \section{What Determines the Local Gain?}
 \label{sec:local}
+
+\subsection{Smooth Rules}
 
 Suppose we observe the objective $y$ at $x_1$ and predict it at a nearby $x$. If $g$ is not injective, several intermediate values $g^{-1}(y)=\{z:g(z)=y\}$ may explain the observation. BlackBox-Induced averages its prediction over them, while observing $h(x_1)$ reveals which one occurred. By~\eqref{eq:id}, the expected variance reduction is the variance of the predictions that these values imply. So $h$ is useful to the extent that they imply \emph{different} predictions near $x_1$.
 
@@ -200,7 +203,23 @@ If the prior mean sits at the center, $m_h=c$, both candidates are pulled toward
 
 \textbf{A zero coefficient is not equivalence.} Let $g(z)=z^3-3z$ with $m_h=0$ and $s=1$. Then $\hat f_H=\theta^3g(Z)$, which is a function of $F$, so $\Delta(x)=0$ at \emph{every} distance. Yet up to three values of $z$ share one objective, and they give different predictive variances. The posteriors differ, but not in their means.
 
-\textbf{Beyond this setting.} The rate depends on having one observation. With two or more, the data also inform the slope of $h$ at $x_1$, and for smooth $g$ the gain grows to order $\varepsilon^2$, the same order as Composite's remaining error, unless $g$ and the GP satisfy a condition like that of Theorem~\ref{thm:vec} (Theorem~\ref{thm:smooth}). For a pass/fail rule the gain is larger still, of order $\varepsilon$, and never less than $29\%$ of the error that remains without $h$ (Theorem~\ref{thm:gateN}).
+\textbf{More observations.} With two or more, the data also inform the slope of $h$ at $x_1$. For smooth $g$ the gain then grows to order $\varepsilon^2$, the same order as Composite's remaining error, unless $g$ and the GP satisfy a condition like that of Theorem~\ref{thm:vec} (Theorem~\ref{thm:smooth}).
+
+\subsection{Pass/Fail Rules}
+\label{sec:gates}
+
+Acceptance rules make $g$ discontinuous, and the picture changes. Let $f(x)=1$ if a design passes all of its checks, $h_j(x)\le a_j$ for $j=1,\dots,m$, and $f(x)=0$ otherwise. We allow any number of observations and any correlation between the responses. The covariance only needs continuous mixed second derivatives near $x_1$, as for the squared-exponential kernel.
+
+\begin{theorem}[Pass/fail rules]\label{thm:gate}
+Let $x=x_1+\varepsilon v$ with a fixed direction $v$, and suppose $H$ does not determine the slope of every $h_j$ at $x_1$ along $v$. As $\varepsilon\to0$, $\Delta(x)/\varepsilon$ converges to a positive limit, and
+\[
+\lim_{\varepsilon\to0}\frac{\Delta(x)}{\E\Var(f(x)\mid F)}\ \ge\ 1-\frac1{\sqrt2}\approx0.29 .
+\]
+\end{theorem}
+
+\textbf{Why it holds.} A neighbor of $x_1$ can have a different outcome only if $h(x_1)$ lies within order $\varepsilon$ of a limit. This has probability of order $\varepsilon$, but then the outcome is wide open. Seeing $h$ tells us whether we are in this case and on which side. Seeing only ``pass'' or ``fail'' does not. For one check and one observation the share is exactly $1-1/\sqrt2$. Theorem~\ref{thm:gateN} gives the limit in general.
+
+\textbf{Compared with smooth rules.} A smooth rule can match this share: for $z^2$ with a second point one lengthscale away it is $26\%$. But only pass/fail rules have a floor. For smooth $g$ the share is zero when Theorem~\ref{thm:vec} applies, and it vanishes as $\varepsilon\to0$ with one observation. If the score is a quality $Q$ that counts only when the checks pass, and $Q$ is independent of them, the gain is at least that of the checks times $\E[\hat Q(x)^2]$, with $\hat Q$ the predicted quality (Proposition~\ref{prop:gated}).
 
 \section{When Can They Lower Regret?}
 \label{sec:regret}
@@ -220,7 +239,9 @@ If (ii) fails, there is an $m_0$ for which Composite with EI has strictly smalle
 
 This is almost the condition of Theorem~\ref{thm:vec}, with one difference: \emph{a flat top does not count}. Consider $g(z)=\min(z,c)$, or a smoothed version of it, where more is better up to $c$. An objective of $c$ hides $h$, so the posteriors differ. But it also means that the best possible value has been found. As long as regret is positive, every objective reveals $h$. In contrast, $\max(z,0)$, again smoothed, is flat at the bottom, and an objective of $0$ hides how far below zero $h$ was, which matters for where to look next. Hitting a target, $-(z-c)^2$, can gain as well. (When minimizing, replace the supremum by the infimum.)
 
-\textbf{What it does not say.} The theorem covers one remaining evaluation and assumes the true prior and noiseless data. ``Can'' refers to some $x_0$, not to every problem, and nothing is said about the size. In one direction it extends to whole runs: if $g$ is injective below its supremum, seeing $h$ never helps, for any number of evaluations (Proposition~\ref{prop:horizon}). The size varies widely. For a target objective on a one-dimensional GP, with no added $x_0$, one more evaluation with $h$ leaves $7$ to $38\%$ less expected regret than the best possible choice without it (Table~\ref{tab:regret}). In a constructed pass/fail problem the number of evaluations needed differs exponentially in the dimension (Proposition~\ref{prop:expgap}).
+\textbf{What it does not say.} The theorem covers one remaining evaluation and assumes the true prior and noiseless data. ``Can'' refers to some $x_0$, not to every problem, and nothing is said about the size. In one direction it extends to whole runs: if $g$ is injective below its supremum, seeing $h$ never helps, for any number of evaluations (Proposition~\ref{prop:horizon}). The size varies widely. For a target objective on a one-dimensional GP, with no added $x_0$, one more evaluation with $h$ leaves $7$ to $38\%$ less expected regret than the best possible choice without it (Table~\ref{tab:regret}). 
+
+\textbf{When passes are rare.} With pass/fail rules one statement does hold for whole runs. Until the first pass every score is the same, so a method that sees only the objective follows a sequence fixed in advance. If each design passes with probability at most $\bar p$, it needs at least $1/(2\bar p)$ evaluations on average to find one that passes, even if it knows $g$ (Proposition~\ref{prop:rare}). A method that sees $h$ can use its failures. In a constructed problem in $d$ dimensions it passes by evaluation $d+1$ for every $\bar p$ (Example~\ref{ex:cap}).
 
 \section{Experiments}
 \label{sec:exp}
@@ -244,7 +265,7 @@ These checks use one response, a squared-exponential GP with fixed parameters sh
 
 \textbf{Symmetry} (Figure~\ref{fig:checks}D). The gain is zero when the prior mean is at the center of the square, peaks when it is displaced by about one prior standard deviation, and has nearly vanished at three. The formula fits at $\varepsilon=0.1$. At $\varepsilon=0.5$ the shape survives but the peak is about a fifth lower.
 
-\subsection{Single-Objective Optimization}
+\subsection{Where Knowing \texorpdfstring{$g$}{g} Is Enough}
 \label{sec:bo}
 
 \begin{figure*}[t]
@@ -254,13 +275,34 @@ These checks use one response, a squared-exponential GP with fixed parameters sh
 \label{fig:regret}
 \end{figure*}
 
-\textbf{All three models} (Figure~\ref{fig:regret}, top). We minimize GP draws with 10 seeds in the separable settings and 20 in the others, and report paired differences in final $\log_{10}$ regret. Where Corollary~\ref{cor:sep} applies, Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Any advantage over standard BO is then due to the prior. With hyperparameters fitted on both sides it is zero for $g=z_1+z_2$ and $+1.46\pm0.38$ decades for $\exp(z_1+z_2)$. Where the posteriors differ, observing $h$ gave $+0.59\pm0.22$ decades for the plain sum when the lengthscales differ by a factor of $2$, an inconclusive $+0.17\pm0.31$ at a factor of $4$, and $+2.02\pm0.47$ for a steep soft constraint. That last setting has noisy observations, which our theorems do not cover.
+We split Composite's gain over BlackBox-GP into \emph{knowing $g$}, which is BlackBox-Induced minus BlackBox-GP, and \emph{seeing $h$}, which is Composite minus BlackBox-Induced.
+
+\textbf{Two responses} (Figure~\ref{fig:regret}, top). We minimize GP draws with 10 seeds in the separable settings and 20 in the others, and report paired differences in final $\log_{10}$ regret. Where Corollary~\ref{cor:sep} applies, Composite and BlackBox-Induced evaluate the same points in 10 of 10 seeds. Any advantage over standard BO then comes from knowing $g$. With hyperparameters fitted on both sides it is zero for $g=z_1+z_2$ and $+1.46\pm0.38$ decades for $\exp(z_1+z_2)$. Where the posteriors differ, observing $h$ gave $+0.59\pm0.22$ decades for the plain sum when the lengthscales differ by a factor of $2$, an inconclusive $+0.17\pm0.31$ at a factor of $4$, and $+2.02\pm0.47$ for a steep soft constraint. That last setting has noisy observations, which our theorems do not cover.
 
 \textbf{Squares: hidden information without a final loss} (Figure~\ref{fig:regret}, bottom). For $g(z)=(z-c)^2$ with $c$ from $0$ to $3$, each objective hides on which side of $c$ the response lies, and by Corollary~\ref{cor:scalar} the posteriors differ. We ran all three models, fitted, on 16 Mat\'ern draws in six dimensions, with outcomes fixed in advance. After 40 evaluations Composite is $2.49\pm0.16$ decades of regret ahead of BlackBox-GP. Knowing $g$ accounts for $+2.49\pm0.15$ of this and seeing $h$ for $+0.01\pm0.19$. The 95\% interval for seeing $h$, about $\pm0.4$, does not exclude a small effect. Seeing $h$ seems to help early on. With the true prior, regret averaged over the run improves by $0.25\pm0.07$ decades. With fitted models this is $0.15\pm0.11$, not significant. The lead of $0.3$ to $0.4$ decades between 2 and 10 evaluations in the last panel is something we noticed after seeing the curves, not a planned test. On five injective controls seeing $h$ gives $+0.04\pm0.08$, as it should. So a $g$ that hides information need not cost anything by the end of a run: BlackBox-Induced ends at about the same regret without being told the sides. Appendix~\ref{app:mo} has the details and 12 further transformations.
 
-\textbf{Simulated scientific problems.} We use simulators with physical units built on published relationships, over 30 paired trials of 45 evaluations (Table~\ref{tab:sci}). Coating is the target-matching problem of the introduction: the negative squared distance to a target film thickness and moisture. Molding maximizes the expected number of accepted parts, cooling minimizes the largest of several temperatures, and the dryer's energy use is affine in its responses. Observing $h$ adds $+0.027$ to $+0.051$ in normalized area under the best-so-far curve (nAUC) on the first three, and nothing on the affine control. The prior is a separate matter: on cooling, knowing $g$ without seeing $h$ is \emph{worse} than standard BO. These gains are consistent (29 wins of 30 each) but modest, and on coating and cooling they are gains in speed: by the last evaluation Composite and BlackBox-Induced reach about the same score (differences of $0.003$ and $0.000$). On molding a difference of $0.018$ remains.
+\subsection{Where Seeing \texorpdfstring{$h$}{h} Matters}
+\label{sec:see}
 
-\textbf{Real data} (Table~\ref{tab:real}). We also ran pool-based BO on published measurements: silver nanoparticles scored by how well their spectrum matches a target \citep{mekki2021twostep}, solar cells whose efficiency is a product of three measurements \citep{liu2022perovskite}, and propellers whose efficiency is a ratio of thrust and power coefficients \citep{uiucprop}. The protocol was fixed before any run. As a user would run it, Composite does not clearly beat BlackBox-GP in nAUC on any of the three. On nanoparticles it finds the best design more often (94\% against 72\% of trials), a secondary metric. On solar cells no method clearly beats random search, so that problem cannot separate them. On propellers the refitted models tie, but with fixed hyperparameters observing $h$ \emph{hurts} ($-0.122\pm0.015$). For peak efficiency over the flight range, a secondary problem, Composite \emph{loses} ($-0.042\pm0.014$) and finds the best design in 14\% of trials against 88\%. Thrust and power have strongly correlated errors, which one GP per response ignores. A follow-up chosen after seeing the loss found that modeling the correlation removes part of the loss at peak efficiency. By the rule we had fixed for it, correlation is not the main cause at a single flight condition, where the cause remains unknown (Appendix~\ref{app:real}).
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/gain_split.pdf}
+\caption{Which part of Composite's gain comes from seeing $h$. \textbf{A:} simulated scientific problems, 30 paired trials, hyperparameters fixed on an offline scan, with 95\% intervals. ``Checks bind'' means that few of the best designs (at most 12.5\% of the top 1\%) pass. \textbf{B:} synthetic problems with one constraint, where only the constraint moves relative to the optimum (95\% intervals over 8 function draws). Numbers are in Tables~\ref{tab:bench}, \ref{tab:sci} and~\ref{tab:bind}.}
+\label{fig:split}
+\end{figure*}
+
+\textbf{Acceptance rules on simulators} (Figure~\ref{fig:split}A). We use simulators with physical units, based on published relationships, for example an electronics cooling design that must stay within its limits. We ran 30 paired trials of 45 evaluations and report the normalized area under the best-so-far curve (nAUC). Nine have acceptance rules, which set the score to zero if any check fails. On six of them the checks bind: few of the best designs would pass. Composite beats BlackBox-GP on all six, by $+0.05$ to $+0.20$ with refitted hyperparameters. On five of the six, seeing $h$ provides more than half of the gain, from $58\%$ (95\% interval 46 to 71) on wastewater treatment to all of it on microgrid dispatch, where knowing $g$ alone does worse than BlackBox-GP. On shampoo it provides $34\%$ (20 to 53). On the three problems where most of the best designs pass anyway, seeing $h$ adds at most $0.009$.
+
+Two cautions apply. BlackBox-GP is no better than random search on five of the nine, so it is a weak reference there. Composite also beats random search, and a baseline that models the pass probability separately, on all six (Appendix~\ref{app:moreapps}). And we noticed the role of binding after seeing these gains, so we tested it separately.
+
+\textbf{Do the constraints have to bind?} (Figure~\ref{fig:split}B). We fix the function and the pass rate and change only where the constraint lies. When $20\%$ of designs pass, seeing $h$ is worth $+0.100\pm0.024$ if the constraint excludes the best designs and $+0.010\pm0.013$ if it is slack, a difference of $0.090\pm0.025$ ($p=0.01$, 8 function draws). This fits the theory: the pass/fail outcome is uncertain near the boundary, and a binding constraint puts the optimum there (Proposition~\ref{prop:bind}). When $50\%$ pass, the difference is $0.019\pm0.018$ ($p=0.33$) and not established.
+
+\textbf{Other rules on the same simulators} (lower part of Figure~\ref{fig:split}A). Seeing $h$ also helps with three rules that have no hard limit: a target thickness and moisture, an expected yield, and the maximum of several temperatures ($+0.027$ to $+0.051$, 29 wins of 30 each). It adds nothing on an affine control, as the theory predicts. For the target and the maximum this is a gain in speed only. By the last evaluation the scores with and without $h$ differ by at most $0.003$, much as on the squares. For the yield a difference of $0.018$ remains.
+
+\subsection{Real Data}
+\label{sec:real}
+
+We ran pool-based BO on published measurements (Table~\ref{tab:real}): silver nanoparticles scored by how well their spectrum matches a target \citep{mekki2021twostep}, solar cells whose efficiency is a product of three measurements \citep{liu2022perovskite}, and propellers whose efficiency is a ratio of thrust and power coefficients \citep{uiucprop}. None of the scores has an acceptance rule, so these data do not test the previous section. The protocol was fixed before any run. As a user would run it, Composite does not clearly beat BlackBox-GP in nAUC on any of the three. On nanoparticles it finds the best design more often (94\% against 72\% of trials), a secondary metric. On solar cells no method clearly beats random search, so that problem cannot separate them. On propellers the refitted models tie, but with fixed hyperparameters observing $h$ \emph{hurts} ($-0.122\pm0.015$). For peak efficiency over the flight range, a secondary problem, Composite \emph{loses} ($-0.042\pm0.014$) and finds the best design in 14\% of trials against 88\%. Thrust and power have strongly correlated errors, which one GP per response ignores. A follow-up chosen after seeing the loss found that modeling the correlation removes part of the loss at peak efficiency. By the rule we had fixed for it, correlation is not the main cause at a single flight condition, where the cause remains unknown (Appendix~\ref{app:real}).
 
 \begin{table}[t]
 \caption{Real data, 50 paired trials, difference in nAUC $\pm$ standard error over starting designs. ``Total'' is Composite minus BlackBox-GP, refitted after each experiment. ``Seeing $h$'' is Composite minus BlackBox-Induced, with hyperparameters fixed on the whole pool. ``Best'' is the share of trials in which Composite / BlackBox-GP found the best design. The last row is a secondary problem.}
@@ -280,28 +322,9 @@ Propellers, peak & $-0.042\pm0.014$ & $-0.038\pm0.013$ & 14 / 88 \\
 \end{tabular}
 \end{table}
 
-\textbf{Acceptance rules.} Many scientific objectives are zero unless a design passes a set of checks. Such rules hide by how much a design failed. This is where we find the clearest gains from observing $h$, though only on simulators. On nine with such rules, Composite's gain over BlackBox-GP ranges from none to $+0.20$ nAUC. On five of the six with clear gains, more than half of it is credited to observing $h$ (58\% or more, with wide intervals), and on the sixth about a third. It is small where most of the best designs pass anyway. BlackBox-GP does no better than random search on five of the nine, so it is a weak reference there. Appendices~\ref{app:gates}, \ref{app:synth} and~\ref{app:moreapps} have the theory, controlled experiments and full results.
-
-\begin{table}[t]
-\caption{Scientific problems, 30 paired trials, nAUC (higher is better) $\pm$ paired standard error. ``Prior'' is BlackBox-Induced minus BlackBox-GP, ``information'' is Composite minus BlackBox-Induced. BB-GP is BlackBox-GP. Hyperparameters are fixed per trial on an offline scan.}
-\label{tab:sci}
-\centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Problem & BB-GP & Prior & Information \\
-\midrule
-Coating, target & 0.843 & $+0.059\pm0.008$ & $+0.038\pm0.007$ \\
-Molding, yield & 0.897 & $+0.002\pm0.008$ & $+0.051\pm0.007$ \\
-Cooling, maximum & 0.907 & $-0.014\pm0.004$ & $+0.027\pm0.003$ \\
-Dryer, affine & 0.800 & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \subsection{Do Predictive Gains Accompany Optimization Gains?}
 
-Not reliably. The squares already show a changed posterior with no final gain, and the propellers show that observing $h$ can hurt in practice. We also compared the average of $\Delta(x)/\Var f(x)$ at 15 random design points with the measured information gain on 15 benchmark configurations. Both are close to zero on the three controls. The rank correlation is $0.54$ (95\% bootstrap interval $0.01$ to $0.88$), but only $0.11$ without the controls. The coating target shows why: its average predictive gain is just $0.006$, yet $h$ helps, plausibly because what matters is prediction near the optimum. So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
+Not reliably. On squares the posterior changes and the final result does not, and on propellers observing $h$ hurts. We also compared the predicted gain $\Delta(x)/\Var f(x)$, averaged over $x$, with the measured value of seeing $h$ on 15 benchmark configurations. The rank correlation is $0.54$ (95\% bootstrap interval $0.01$ to $0.88$), but only $0.11$ without the three controls, where both are zero (Appendix~\ref{app:moreapps}). So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
 
 \section{Multiobjective Extension}
 \label{sec:mo}
@@ -331,23 +354,18 @@ $(z-3)^2$ & $+2.36\pm0.25$ & $+1.7\pm1.2$ \\
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.97\textwidth]{figs/hv_panels.pdf}
-\caption{Two objectives, $f_1=g_1(h_1)$ and $f_2=h_2$: hypervolume relative to the initial design, median and interquartile band over 20 runs, with the mean final gain of Composite. Two injective transformations (left) and two squares (right). A star marks $p<0.05$ in a one-sided paired $t$-test that treats the runs as independent.}
-\label{fig:hvmain}
-\end{figure*}
-
-Gains again appear mostly for noninjective $g_1$, but are much weaker (Figure~\ref{fig:hvmain}, Table~\ref{tab:mo}). On 17 shared transformations, 0 of 5 injective and 5 of 12 noninjective ones gain at the 5\% level, without correction for multiple tests. The sizes do not transfer: the two gains have rank correlation $0.00$. This is plausible, since single-objective regret rewards precision around one optimum, while a Pareto front spans the whole range of $f_1$. The evidence is limited: four function draws, no BlackBox-Induced, and no scientific problem. In particular, we cannot say that seeing $h$ causes these gains. Appendix~\ref{app:mo} has all transformations.
+Gains again appear mostly for noninjective $g_1$, but are much weaker (Table~\ref{tab:mo}). On 17 shared transformations, 0 of 5 injective and 5 of 12 noninjective ones gain at the 5\% level, without correction for multiple tests. The sizes do not transfer: the two gains have rank correlation $0.00$. This is plausible, since single-objective regret rewards precision around one optimum, while a Pareto front spans the whole range of $f_1$. The evidence is limited: four function draws, no BlackBox-Induced, and no scientific problem. In particular, we cannot say that seeing $h$ causes these gains. Appendix~\ref{app:mo} has all transformations and the curves.
 
 \section{Discussion and Conclusion}
 \label{sec:discussion}
 
-Three findings should be kept apart. \textbf{Posterior differences:} intermediate observations change the posterior unless $g$ is constant or reveals, one-to-one, a single linear combination that the GP predicts from its own past. \textbf{Expected uncertainty reduction:} when they do, the squared error falls on average by the spread of Composite's predictions over the responses that fit the same objectives, though not for every data set. \textbf{Optimization improvement:} where the posteriors agree, access to $h$ is worth nothing. Where they differ, it can lower regret at the last evaluation, unless the only information lost is at the optimum. Over whole runs hidden information does not guarantee a loss. Observing $h$ helped on several simulators, most clearly with acceptance rules. It made no measurable difference to the final regret on squares, where Composite's large advantage comes from knowing $g$. On real data we found no clear gain on the main metric, and on propellers a loss.
+Composite modeling offers two things, the formula and the measurements, and they should be judged separately. \textbf{Knowing $g$} costs nothing extra and can be the whole benefit. On squares it accounted for all of a large final advantage, although the score hides on which side of the target each response lies. \textbf{Seeing $h$} is worth nothing if $g$ reveals, one-to-one, a single linear combination that the GP predicts from its own past. Otherwise it improves predictions on average, and it can lower regret at the last evaluation unless the only information lost is at the optimum. Whether this shows up over a whole run depends on the problem. In our experiments it did so most clearly for acceptance rules that bind at the optimum, where a score of zero does not say how close a design came. This agrees with the theory, in which pass/fail rules are the case with a guaranteed share of the error near the data.
 
-\textbf{Limits.} Symmetry can remove the gain in the mean, or with one observation all of it, for a $g$ that is far from injective. The equivalence results depend on the covariance, and one GP per response is not a neutral choice: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth, as may have happened on the propellers. Our regret result covers the last evaluation only and gives no size. Many synthetic comparisons rest on few function draws, the clearest gains from observing $h$ come from simulators, and three real data sets cannot represent all applications.
+\textbf{In practice}, use the formula whenever it is known. Expect the measurements to pay off most when designs are rejected by limits that the best designs run up against. For a smooth target, seeing $h$ gave at most a faster start in our simulations.
 
-\textbf{Conclusion.} The question is not whether the objective discards information, but whether it discards information that matters. Intermediate observations can be valuable when the distinctions they reveal matter for predicting unexplored designs, but better predictions do not by themselves mean better optimization. In our experiments knowing $g$ was sometimes the whole benefit and seeing $h$ sometimes most of it, so the two should be measured separately.
+\textbf{Limits.} This advice rests on simulators. On three real data sets we found no clear gain on the main metric, and on propellers a loss, and none of them has an acceptance rule. Our theory explains why hidden information \emph{can} matter near a limit, but it does not prove that it matters more there over a whole run: the regret result covers the last evaluation only and gives no size. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth, as may have happened on the propellers. One GP per response is not a neutral choice either: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. Finally, many synthetic comparisons rest on few function draws.
+
+\textbf{Conclusion.} The question is not whether the objective discards information, but whether it discards information that matters for the designs still to be explored. One reading of our experiments is that a target hides a side, which a few more scores can reveal, while a failed check hides a distance, about which further failures say little.
 
 \section*{Impact Statement}
 This paper aims to make expensive experiments more efficient by showing when intermediate measurements are worth modeling. We see no societal consequences specific to this work beyond those of experimental design in general. \todo{authors to confirm.}
@@ -1189,7 +1207,9 @@ If $n\ge2$ and some $D_i$ with $i\ge2$ is invertible, then $\Gamma=0$ if and onl
 
 So with two or more observations, a smooth rule that folds or that combines measurements has a gain of order $\varepsilon^2$, the same order as Composite's remaining error. For a stationary prior, $\dot h$ is independent of $h(x_1)$ within each component. With one observation and independent components, $b\equiv0$ for constant prior means, and the rate drops to $\varepsilon^4$ (Section~\ref{app:one}).
 
-\begin{theorem}[Pass/fail gates]\label{thm:gateN}
+The next theorem contains Theorem~\ref{thm:gate}, whose condition on the slope is $S_{jj}>0$ for some $j$.
+
+\begin{theorem}[Pass/fail gates, with the limit]\label{thm:gateN}
 Let $f=\1\{h_j(x)\le a_j,\ j=1,\dots,m\}$ and let $\pi_j$ be the density of $h_j(x_1)$ at $a_j$. For every $n$ and every covariance between the components,
 \begin{equation}\label{eq:gateN}
 \frac{\Delta(x)}{\varepsilon}\to\sum_{j=1}^m\pi_j\,\E\Big[\Big(|\dot h_j|-\sqrt{S_{jj}/\pi}\Big)\1\{h_l(x_1)\le a_l\ \forall\,l\ne j\}\ \Big|\ h_j(x_1)=a_j\Big],
@@ -1589,7 +1609,7 @@ Less regret & 10\% & 19\% & 27\% & 38\% & 7\% & 12\% & 17\% & 32\%\\
 \section{Pass/fail rules and constraints}
 \label{app:gates}
 
-Many scientific objectives include acceptance rules, which make $g$ discontinuous. A \emph{gated} objective is $g(h)=Q(h)\cdot\1\{c_k(h)\le a_k\ \forall k\}$. With independent GPs, $Q$ and the checks computed from disjoint intermediates, and a design that has passed, Composite's expected improvement (EI) equals constrained EI (Lemma~\ref{lem:cei}), as \citet{astudillo2019composite} noted for a score of $-\infty$ on violated constraints.
+This section supports Sections~\ref{sec:gates} and~\ref{sec:see}. A \emph{gated} objective is $g(h)=Q(h)\cdot\1\{c_k(h)\le a_k\ \forall k\}$. With independent GPs, $Q$ and the checks computed from disjoint intermediates, and a design that has passed, Composite's expected improvement (EI) equals constrained EI (Lemma~\ref{lem:cei}), as \citet{astudillo2019composite} noted for a score of $-\infty$ on violated constraints.
 
 Let $g(y)=\varphi(y)$ if $y\in\mathcal P$ and $g(y)=\kappa$ otherwise, with $\kappa\notin\varphi(\mathcal P)$, and write $p(x)=\Prob(h(x)\in\mathcal P)$. For one pass/fail check with pass probability $p$, one observation and weak correlation, Composite explains about $1/(2p\log(1/p))$ times as much variance as BlackBox-Induced as $p\to0$ (Proposition~\ref{prop:gate}), the classical cost of dichotomizing a normal variable \citep{cohen1983dichotomization}. The ratio grows as passes get rarer, although the absolute gain goes to zero.
 
@@ -1750,7 +1770,7 @@ Proposition~\ref{prop:proper} & Checked. \\
 Example~\ref{ex:power} & Checked for every $b$, taking the GP conditioning formula as given (it is checked separately). \\
 Example~\ref{ex:product} & Not checked. \\
 Theorem~\ref{thm:size} & Checked from the GPs, including the Hermite series and~\eqref{eq:explained}. \\
-Theorem~\ref{thm:gateN} & Checked for any number of observations and checks: the limit, its positivity and the $29\%$ bound. Taken as given: the predicted mean and the residual of $(h(x)-h(x_1))/\varepsilon$ converge, which follows from the smoothness of the covariance. \\
+Theorems~\ref{thm:gate}, \ref{thm:gateN} & Checked for any number of observations and checks: the limit, its positivity and the $29\%$ bound. Taken as given: the predicted mean and the residual of $(h(x)-h(x_1))/\varepsilon$ converge, which follows from the smoothness of the covariance. \\
 Theorem~\ref{thm:smooth} & Checked: both limits, with the same inputs as for Theorem~\ref{thm:gateN}, and when $\Gamma=0$. \\
 Proposition~\ref{prop:one} & Checked, starting from the conditional law of $h(x)$ given one observation. \\
 Proposition~\ref{prop:gated} & Checked. \\
@@ -1984,7 +2004,14 @@ Injective controls & $-0.60$ & $-0.88$ & $-0.92$ & $+0.28\pm0.08$ & $+0.04\pm0.0
 \label{fig:squares}
 \end{figure}
 
-\textbf{Two objectives.} The rows $z^2$, $z^2-1$ and its repeat are the same problem up to a constant, and they gave $+2.70$, $+1.26$ and $+4.15$. Differences of a few percent are therefore within the noise. The $31\%$ for the quintic comes from an extremely heavy-tailed objective, where one lucky evaluation moves the hypervolume a long way, and should not be read as structure. A second set of runs, with 8 seeds on each of 4 draws, gave $+1.1\%$ ($p=0.13$) for $z$, $+9.2\%$ ($p=0.07$) for $\sinh z$, $+19.3\%$ ($p=0.02$) for $z^3$ and $+5.8\%$ ($p<0.001$) for $z^2$. There even the injective $z^3$ gains, which observing $h$ cannot explain, so it must come from the prior. Figure~\ref{fig:hv} shows the curves.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/hv_panels.pdf}
+\caption{Two objectives, $f_1=g_1(h_1)$ and $f_2=h_2$: hypervolume relative to the initial design, median and interquartile band over 20 runs, with the mean final gain of Composite. Two injective transformations (left) and two squares (right). A star marks $p<0.05$ in a one-sided paired $t$-test that treats the runs as independent.}
+\label{fig:hvmain}
+\end{figure*}
+
+\textbf{Two objectives} (Figure~\ref{fig:hvmain}). The rows $z^2$, $z^2-1$ and its repeat are the same problem up to a constant, and they gave $+2.70$, $+1.26$ and $+4.15$. Differences of a few percent are therefore within the noise. The $31\%$ for the quintic comes from an extremely heavy-tailed objective, where one lucky evaluation moves the hypervolume a long way, and should not be read as structure. A second set of runs, with 8 seeds on each of 4 draws, gave $+1.1\%$ ($p=0.13$) for $z$, $+9.2\%$ ($p=0.07$) for $\sinh z$, $+19.3\%$ ($p=0.02$) for $z^3$ and $+5.8\%$ ($p<0.001$) for $z^2$. There even the injective $z^3$ gains, which observing $h$ cannot explain, so it must come from the prior. Figure~\ref{fig:hv} shows the curves.
 
 \begin{figure}[!ht]
 \centering
@@ -2071,7 +2098,24 @@ Dryer energy & affine & -- & 0.800 & 0.800 & 0.800 & $+0.001\pm0.001$ & -- \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:sci} in the main text covers the scoring rules without a gate. The dryer's two affine variants act as an equivalence check: in the separable case the posteriors agree to $4\times10^{-16}$, and observing $h$ changes nAUC by at most $0.002$ in all of them.
+\begin{table}[!ht]
+\caption{Scientific problems, 30 paired trials, nAUC (higher is better) $\pm$ paired standard error. Knowing $g$ is BlackBox-Induced minus BlackBox-GP, seeing $h$ is Composite minus BlackBox-Induced. BB-GP is BlackBox-GP. Hyperparameters are fixed per trial on an offline scan.}
+\label{tab:sci}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Problem & BB-GP & Knowing $g$ & Seeing $h$ \\
+\midrule
+Coating, target & 0.843 & $+0.059\pm0.008$ & $+0.038\pm0.007$ \\
+Molding, yield & 0.897 & $+0.002\pm0.008$ & $+0.051\pm0.007$ \\
+Cooling, maximum & 0.907 & $-0.014\pm0.004$ & $+0.027\pm0.003$ \\
+Dryer, affine & 0.800 & $+0.001\pm0.001$ & $+0.000\pm0.000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:sci} covers the scoring rules without a gate. The dryer's two affine variants act as an equivalence check: in the separable case the posteriors agree to $4\times10^{-16}$, and observing $h$ changes nAUC by at most $0.002$ in all of them.
 
 \paragraph{The prediction gain does not rank the benchmarks.} We also asked whether $\Delta$ from Section~\ref{sec:quant} predicts where observing $h$ pays in optimization. For the 15 configurations with an exact split we computed $\Delta(x)/\Var f(x)$, averaged over queries, at 15 random design points with $h$ drawn from the fitted prior, and compared it with the measured information channel (nAUC of Composite minus BlackBox-Induced). The predicted gain is zero on the three dryer controls, as it should be, and the rank correlation over all 15 is $0.54$ (95\% bootstrap interval $0.01$ to $0.88$). Without the controls it is only $0.11$. Irrigation and heat treatment have a predicted gain of about $0.12$ but a measured channel below $0.01$. The predicted gains themselves were computed with the earlier sampler of Appendix~\ref{app:null}. So $\Delta$ describes prediction at a fixed design. It should not be used to choose between problems.
 
