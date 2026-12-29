@@ -56,7 +56,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. Composite Bayesian optimization uses both the formula $g$ and the measurements of $h$. Which of the two is responsible for its gains, and when are the measurements worth having? We separate them with a model that knows $g$ but sees only the objective. For Gaussian process priors and noiseless observations we characterize when seeing $h$ changes nothing: for regular $g$ and nondegenerate designs, exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. Otherwise we quantify how much expected squared error seeing $h$ removes. Close to a measured point, for a pass/fail rule this is always at least $29\%$ of the error that remains without $h$, while for smooth $g$ the share can vanish. With one evaluation left, we show exactly when seeing $h$ can lower expected regret below that of every method that sees only the objective. In experiments, knowing $g$ can be the whole benefit: on squared objectives it explains the entire final advantage over standard Bayesian optimization, although the squares hide information. Seeing $h$ matters most on simulated problems with acceptance rules that bind at the optimum, where it provides more than half of the gain on five of six. On three real data sets, none of which has such a rule, we find no clear advantage on our main metric, and a loss on a variant.
+Experiments in materials, chemistry and engineering often reveal several intermediate responses $h(x)$, which a known function $g$ converts into the objective $f(x)=g(h(x))$. Composite Bayesian optimization uses both the formula $g$ and the measurements of $h$. Which of the two is responsible for its gains, and when are the measurements worth having? We separate them with a model that knows $g$ but sees only the objective. For Gaussian process priors and noiseless observations we characterize when seeing $h$ changes nothing: for regular $g$ and nondegenerate designs, exactly when $g$ is constant, or a strictly monotone function of one linear combination of the responses that the predictor does not mix with the others. Otherwise we quantify how much expected squared error seeing $h$ removes. Close to a measured point, for a pass/fail rule this is always at least $29\%$ of the error that remains without $h$, while for smooth $g$ the share can vanish. With one evaluation left, we show exactly when seeing $h$ can lower expected regret below that of every method that sees only the objective. In experiments, knowing $g$ can be the whole benefit: on squared objectives it explains the entire final advantage over standard Bayesian optimization, although the squares hide information. Seeing $h$ matters most on simulated problems with acceptance rules that bind at the optimum, where it provides more than half of the gain on five of six. Real data are mixed. On three data sets without such a rule we find no clear advantage on our main metric, and a loss on a variant. On two with one, composite modeling wins on nanowire electrodes, where seeing $h$ helps, and loses on concrete mixes.
 \end{abstract}
 
 \section{Introduction}
@@ -74,7 +74,7 @@ Composite differs from standard BO in two ways. It \emph{knows} $g$, which gives
 \item \textbf{When seeing $h$ changes nothing.} Necessary and sufficient conditions, for any number of responses, under which it leaves the posterior of the objective unchanged (Section~\ref{sec:theory}).
 \item \textbf{How much it can change.} The expected variance it removes, and the size of this gain close to a measured point. For smooth $g$ its share of the remaining error can vanish. For pass/fail rules the share is never below $29\%$ there (Sections~\ref{sec:quant} and~\ref{sec:local}).
 \item \textbf{When it can lower regret.} An exact condition with one evaluation left (Section~\ref{sec:regret}).
-\item \textbf{Which part matters in practice.} Experiments that split Composite's gain into knowing $g$ and seeing $h$, including ties and losses (Sections~\ref{sec:exp} and~\ref{sec:mo}). On squares the final gain is all from knowing $g$. On simulators whose acceptance rules bind at the optimum, seeing $h$ usually gives more than half.
+\item \textbf{Which part matters in practice.} Experiments that split Composite's gain into knowing $g$ and seeing $h$, including ties and losses (Sections~\ref{sec:exp} and~\ref{sec:mo}). On squares the final gain is all from knowing $g$. On simulators whose acceptance rules bind at the optimum, seeing $h$ usually gives more than half. On two real problems with such rules, Composite wins one and loses the other.
 \end{itemize}
 
 \section{Problem Setting and Comparisons}
@@ -263,7 +263,7 @@ These checks use one response, a squared-exponential GP with fixed parameters sh
 
 \textbf{Local expansion} (Figure~\ref{fig:checks}C). With one observation the measured gain falls with slope $4.00$ in $\log\varepsilon$ for both $(z-\frac12)^2$ and $z^3-z$. For the square it is within $0.1\%$ of the predicted limit at $\varepsilon=0.02$, $3\%$ below it at $\varepsilon\approx0.14$, and only $23\%$ of it at one lengthscale, so the expansion is strictly local. A second observation one lengthscale away changes the slope to $1.99$.
 
-\textbf{Symmetry} (Figure~\ref{fig:checks}D). The gain is zero when the prior mean is at the center of the square, peaks when it is displaced by about one prior standard deviation, and has nearly vanished at three. The formula fits at $\varepsilon=0.1$. At $\varepsilon=0.5$ the shape survives but the peak is about a fifth lower.
+\textbf{Symmetry} (Figure~\ref{fig:checks}D). The gain is zero when the prior mean is at the center of the square, peaks when it is displaced by about one prior standard deviation, and has nearly vanished at three. The formula fits at $\varepsilon=0.1$.
 
 \subsection{Where Knowing \texorpdfstring{$g$}{g} Is Enough}
 \label{sec:bo}
@@ -293,7 +293,7 @@ We split Composite's gain over BlackBox-GP into \emph{knowing $g$}, which is Bla
 
 \textbf{Acceptance rules on simulators} (Figure~\ref{fig:split}A). We use simulators with physical units, based on published relationships, for example an electronics cooling design that must stay within its limits. We ran 30 paired trials of 45 evaluations and report the normalized area under the best-so-far curve (nAUC). Nine have acceptance rules, which set the score to zero if any check fails. On six of them the checks bind: few of the best designs would pass. Composite beats BlackBox-GP on all six, by $+0.05$ to $+0.20$ with refitted hyperparameters. On five of the six, seeing $h$ provides more than half of the gain, from $58\%$ (95\% interval 46 to 71) on wastewater treatment to all of it on microgrid dispatch, where knowing $g$ alone does worse than BlackBox-GP. On shampoo it provides $34\%$ (20 to 53). On the three problems where most of the best designs pass anyway, seeing $h$ adds at most $0.009$.
 
-Two cautions apply. BlackBox-GP is no better than random search on five of the nine, so it is a weak reference there. Composite also beats random search, and a baseline that models the pass probability separately, on all six (Appendix~\ref{app:moreapps}). And we noticed the role of binding after seeing these gains, so we tested it separately.
+Two cautions apply. BlackBox-GP is no better than random search on five of the nine, so it is a weak reference there. Composite also beats random search, and PassValue, a baseline that models the pass probability separately, on all six (Appendix~\ref{app:moreapps}). And we noticed the role of binding after seeing these gains, so we tested it separately.
 
 \textbf{Do the constraints have to bind?} (Figure~\ref{fig:split}B). We fix the function and the pass rate and change only where the constraint lies. When $20\%$ of designs pass, seeing $h$ is worth $+0.100\pm0.024$ if the constraint excludes the best designs and $+0.010\pm0.013$ if it is slack, a difference of $0.090\pm0.025$ ($p=0.01$, 8 function draws). This fits the theory: the pass/fail outcome is uncertain near the boundary, and a binding constraint puts the optimum there (Proposition~\ref{prop:bind}). When $50\%$ pass, the difference is $0.019\pm0.018$ ($p=0.33$) and not established.
 
@@ -302,70 +302,63 @@ Two cautions apply. BlackBox-GP is no better than random search on five of the n
 \subsection{Real Data}
 \label{sec:real}
 
-We ran pool-based BO on published measurements (Table~\ref{tab:real}): silver nanoparticles scored by how well their spectrum matches a target \citep{mekki2021twostep}, solar cells whose efficiency is a product of three measurements \citep{liu2022perovskite}, and propellers whose efficiency is a ratio of thrust and power coefficients \citep{uiucprop}. None of the scores has an acceptance rule, so these data do not test the previous section. The protocol was fixed before any run. As a user would run it, Composite does not clearly beat BlackBox-GP in nAUC on any of the three. On nanoparticles it finds the best design more often (94\% against 72\% of trials), a secondary metric. On solar cells no method clearly beats random search, so that problem cannot separate them. On propellers the refitted models tie, but with fixed hyperparameters observing $h$ \emph{hurts} ($-0.122\pm0.015$). For peak efficiency over the flight range, a secondary problem, Composite \emph{loses} ($-0.042\pm0.014$) and finds the best design in 14\% of trials against 88\%. Thrust and power have strongly correlated errors, which one GP per response ignores. A follow-up chosen after seeing the loss found that modeling the correlation removes part of the loss at peak efficiency. By the rule we had fixed for it, correlation is not the main cause at a single flight condition, where the cause remains unknown (Appendix~\ref{app:real}).
+We ran pool-based BO on published measurements, with every protocol fixed before its runs (Table~\ref{tab:real}). Total gains refit the hyperparameters after each experiment, as a user would. The split into knowing $g$ and seeing $h$ fixes them on the whole pool, so its parts do not add up to the total.
+
+\textbf{Without an acceptance rule.} We first chose three problems: silver nanoparticles scored by how well their spectrum matches a target \citep{mekki2021twostep}, solar cells whose efficiency is a product of three measurements \citep{liu2022perovskite}, and propellers whose efficiency is a ratio of two coefficients \citep{uiucprop}. Composite does not clearly beat BlackBox-GP on any of them. On nanoparticles it finds the best design more often (94\% against 72\% of trials), a secondary metric. On solar cells no method clearly beats random search. On propellers the refitted models tie, but with fixed hyperparameters seeing $h$ \emph{hurts}. For peak efficiency over the flight range, a secondary problem, Composite \emph{loses}. Correlated errors in the two coefficients, which one GP per response ignores, explain part of the second loss but, by a rule fixed beforehand, are not the main cause of the first (Appendix~\ref{app:real}).
 
 \begin{table}[t]
-\caption{Real data, 50 paired trials, difference in nAUC $\pm$ standard error over starting designs. ``Total'' is Composite minus BlackBox-GP, refitted after each experiment. ``Seeing $h$'' is Composite minus BlackBox-Induced, with hyperparameters fixed on the whole pool. ``Best'' is the share of trials in which Composite / BlackBox-GP found the best design. The last row is a secondary problem.}
+\caption{Real data: differences in nAUC $\pm$ standard error over starting designs, 50 paired trials (100 in the lower block). ``Total'' is Composite minus BlackBox-GP, both refitted. The split uses fixed hyperparameters. ``Peak'' (peak propeller efficiency) is a secondary problem. Lower block: acceptance rules, added later.}
 \label{tab:real}
-\centering\small
-\setlength{\tabcolsep}{3pt}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Data & Total & Seeing $h$ & Best (\%) \\
+& Refitted & \multicolumn{2}{c}{Fixed hyperparameters} \\
+\cmidrule(lr){2-2}\cmidrule(l){3-4}
+Data & Total & Knowing $g$ & Seeing $h$ \\
 \midrule
-Nanoparticles & $-0.000\pm0.009$ & $+0.018\pm0.003$ & 94 / 72 \\
-Solar cells & $+0.022\pm0.021$ & $+0.012\pm0.016$ & 50 / 36 \\
-Propellers & $-0.004\pm0.016$ & $-0.122\pm0.015$ & 92 / 90 \\
+Nanoparticles & $-0.000{\pm}0.009$ & $-0.001{\pm}0.002$ & $+0.018{\pm}0.003$ \\
+Solar cells & $+0.022{\pm}0.021$ & $+0.041{\pm}0.014$ & $+0.012{\pm}0.016$ \\
+Propellers & $-0.004{\pm}0.016$ & $+0.044{\pm}0.013$ & $-0.122{\pm}0.015$ \\
+\quad peak & $-0.042{\pm}0.014$ & $-0.045{\pm}0.010$ & $-0.038{\pm}0.013$ \\
 \midrule
-Propellers, peak & $-0.042\pm0.014$ & $-0.038\pm0.013$ & 14 / 88 \\
+Nanowires & $+0.024{\pm}0.003$ & $+0.021{\pm}0.003$ & $+0.012{\pm}0.002$ \\
+Concrete & $-0.081{\pm}0.020$ & $-0.034{\pm}0.015$ & $+0.014{\pm}0.018$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\textbf{With an acceptance rule.} After these results we searched for real problems of the kind where our simulators favor seeing $h$. This was a search for a favorable case and should be read as one. We considered ten data sets and ran the two that fit. In both, none of the ten percent of designs that would score best passes.
+
+\emph{Nanowire electrodes} \citep{mikhailova2026agnw}: transparency counts only if the sheet resistance is at most $10$ ohm per square, the limit in the authors' code. Merging their two targets into one score was our choice. Composite \emph{wins}, by $+0.024\pm0.003$, and finds the best of 95 designs in 96\% of trials against 47\%. Seeing $h$ helps, though knowing $g$ gives the larger part.
+
+\emph{Concrete mixes} \citep{yeh2007slump}: strength counts only if the slump is between 100 and 150\,mm, a standard class that we chose. Composite \emph{loses}, by $-0.081\pm0.020$, and does not clearly beat random search ($+0.019\pm0.021$). Whether seeing $h$ helps is unclear. With fixed hyperparameters the loss is only $-0.020\pm0.012$. Refitting Composite costs $0.063\pm0.015$, probably because its models are fitted poorly from few experiments, which we have not tested.
+
+BlackBox-GP is no better than random search on nanowires. After seeing these results we therefore added PassValue here too. Composite beats it on nanowires ($+0.018\pm0.003$) and loses to it on concrete ($-0.079\pm0.021$). But on nanowires PassValue does not clearly beat random search either ($+0.002\pm0.004$), so that win is over weak references. Composite itself beats random search there by $+0.020\pm0.003$.
+
 \subsection{Do Predictive Gains Accompany Optimization Gains?}
 
-Not reliably. On squares the posterior changes and the final result does not, and on propellers observing $h$ hurts. We also compared the predicted gain $\Delta(x)/\Var f(x)$, averaged over $x$, with the measured value of seeing $h$ on 15 benchmark configurations. The rank correlation is $0.54$ (95\% bootstrap interval $0.01$ to $0.88$), but only $0.11$ without the three controls, where both are zero (Appendix~\ref{app:moreapps}). So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
+Not reliably. On squares the posterior changes and the final result does not, and on propellers seeing $h$ hurts. We also compared the predicted gain $\Delta(x)/\Var f(x)$, averaged over $x$, with the measured value of seeing $h$ on 15 benchmark configurations. The rank correlation is $0.54$ (95\% bootstrap interval $0.01$ to $0.88$), but only $0.11$ without the three controls, where both are zero (Appendix~\ref{app:moreapps}). So the theory says when intermediate observations \emph{can} matter, and $\Delta$ should not be used to rank problems.
 
 \section{Multiobjective Extension}
 \label{sec:mo}
 
 With several objectives $g=(g_1,\dots,g_q)$ the aim is a set of trade-offs. What matters is then the information lost by the \emph{joint} map. The objectives together may recover what each discards: $z^2$ hides the sign of $z$, but $(z^2,z^3)$ is injective, and observing $h$ adds nothing to the pair (Theorem~\ref{thm:suff}). Conversely, if $f_1=g_1(h_1)$ and $f_2=h_2$ with independent $h_1,h_2$, the second objective says nothing about what $g_1$ hides, and the single-objective analysis applies to $f_1$.
 
-We test this second case, with the same transformations as $g_1$ and hypervolume as the measure. The second objective is modeled identically by both methods, so any difference comes from $g_1$. The comparison is Composite against BlackBox-GP, so it does not separate seeing $h$ from knowing $g$. With one objective, the final gain on squares comes from knowing $g$ (Section~\ref{sec:bo}).
+We test this second case, with the same transformations as $g_1$ and hypervolume as the measure. The second objective is modeled identically by both methods, so any difference comes from $g_1$. The comparison is Composite against BlackBox-GP, so it does not separate seeing $h$ from knowing $g$.
 
-\begin{table}[t]
-\caption{The same transformation $g_1$ with one objective (gain in final $\log_{10}$ regret, $\pm$ standard error clustered by function draw) and with two (gain in final hypervolume, $\pm$ standard error over 20 runs, which share 4 draws, so it is likely too small).}
-\label{tab:mo}
-\centering\small
-\begin{tabular}{@{}lrr@{}}
-\toprule
-$g_1$ & One objective & Two objectives (\%) \\
-\midrule
-$z$ & $+0.09\pm0.11$ & $+0.0\pm0.9$ \\
-$e^z$ & $+0.15\pm0.03$ & $+1.1\pm1.0$ \\
-$z^3$ & $+0.08\pm0.09$ & $+1.6\pm1.9$ \\
-\midrule
-$z^2$ & $+2.81\pm0.35$ & $+2.7\pm1.3$ \\
-$(z-\frac12)^2$ & $+2.41\pm0.35$ & $+3.5\pm2.0$ \\
-$(z-1)^2$ & $+2.86\pm0.11$ & $+1.2\pm0.8$ \\
-$(z-2)^2$ & $+2.78\pm0.44$ & $+0.2\pm1.4$ \\
-$(z-3)^2$ & $+2.36\pm0.25$ & $+1.7\pm1.2$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Gains again appear mostly for noninjective $g_1$, but are much weaker (Table~\ref{tab:mo}). On 17 shared transformations, 0 of 5 injective and 5 of 12 noninjective ones gain at the 5\% level, without correction for multiple tests. The sizes do not transfer: the two gains have rank correlation $0.00$. This is plausible, since single-objective regret rewards precision around one optimum, while a Pareto front spans the whole range of $f_1$. The evidence is limited: four function draws, no BlackBox-Induced, and no scientific problem. In particular, we cannot say that seeing $h$ causes these gains. Appendix~\ref{app:mo} has all transformations and the curves.
+Gains again appear mostly for noninjective $g_1$, but are much weaker (Appendix~\ref{app:mo}). On 17 shared transformations, 0 of 5 injective and 5 of 12 noninjective ones gain at the 5\% level, without correction for multiple tests. The sizes do not transfer: the two gains have rank correlation $0.00$. The evidence is limited: four function draws, no BlackBox-Induced, and no scientific problem. In particular, we cannot say that seeing $h$ causes these gains.
 
 \section{Discussion and Conclusion}
 \label{sec:discussion}
 
-Composite modeling offers two things, the formula and the measurements, and they should be judged separately. \textbf{Knowing $g$} costs nothing extra and can be the whole benefit. On squares it accounted for all of a large final advantage, although the score hides on which side of the target each response lies. \textbf{Seeing $h$} is worth nothing if $g$ reveals, one-to-one, a single linear combination that the GP predicts from its own past. Otherwise it improves predictions on average, and it can lower regret at the last evaluation unless the only information lost is at the optimum. Whether this shows up over a whole run depends on the problem. In our experiments it did so most clearly for acceptance rules that bind at the optimum, where a score of zero does not say how close a design came. This agrees with the theory, in which pass/fail rules are the case with a guaranteed share of the error near the data.
+Composite modeling offers two things, the formula and the measurements, and they should be judged separately. \textbf{Knowing $g$} needs no extra measurements and can be the whole benefit. On squares it accounted for all of a large final advantage, although the score hides on which side of the target each response lies. \textbf{Seeing $h$} is worth nothing if $g$ reveals, one-to-one, a single linear combination that the GP predicts from its own past. Otherwise it improves predictions on average, and it can lower regret at the last evaluation unless the only information lost is at the optimum. Whether this shows up over a whole run depends on the problem. In our experiments it did so most clearly for acceptance rules that bind at the optimum, where a score of zero does not say how close a design came.
 
-\textbf{In practice}, use the formula whenever it is known. Expect the measurements to pay off most when designs are rejected by limits that the best designs run up against. For a smooth target, seeing $h$ gave at most a faster start in our simulations.
+\textbf{In practice}, the formula is the cheaper part to try first, but it is not always a gain: on two simulators, on peak propeller efficiency and on concrete, knowing $g$ did worse than standard BO. Expect the measurements to pay off most when designs are rejected by limits that the best designs run up against. For a smooth target, seeing $h$ gave at most a faster start in our simulations.
 
-\textbf{Limits.} This advice rests on simulators. On three real data sets we found no clear gain on the main metric, and on propellers a loss, and none of them has an acceptance rule. Our theory explains why hidden information \emph{can} matter near a limit, but it does not prove that it matters more there over a whole run: the regret result covers the last evaluation only and gives no size. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth, as may have happened on the propellers. One GP per response is not a neutral choice either: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. Finally, many synthetic comparisons rest on few function draws.
+\textbf{Limits.} This advice rests mostly on simulators. Of two real problems with an acceptance rule, one supports it, against weak references, and on the other Composite lost. On three without one we found no clear gain on the main metric, and a loss on a variant. Our theory explains why hidden information \emph{can} matter near a limit, but it does not prove that it matters more there over a whole run: the regret result covers the last evaluation only and gives no size. The theory assumes fixed parameters and mostly noiseless data, while in practice hyperparameters are learned, and a poor model of $h$ can cost more than $h$ is worth, as may have happened on the propellers and on concrete. One GP per response is not a neutral choice either: unless the kernels agree up to scale, it makes the responses informative even for an affine $g$. Many synthetic comparisons rest on few function draws.
 
-\textbf{Conclusion.} The question is not whether the objective discards information, but whether it discards information that matters for the designs still to be explored. One reading of our experiments is that a target hides a side, which a few more scores can reveal, while a failed check hides a distance, about which further failures say little.
+\textbf{Conclusion.} What counts is not whether the objective discards information, but whether that information matters for the designs still to be explored. One reading of our experiments is that a target hides a side, which a few more scores can reveal, while a failed check hides a distance, about which further failures say little.
 
 \section*{Impact Statement}
 This paper aims to make expensive experiments more efficient by showing when intermediate measurements are worth modeling. We see no societal consequences specific to this work beyond those of experimental design in general. \todo{authors to confirm.}
@@ -2128,7 +2121,7 @@ Table~\ref{tab:sci} covers the scoring rules without a gate. The dryer's two aff
 \item Does $g$ fold many responses onto one score (gate, maximum, target), or combine measurements that vary on different scales? If $g$ is a one-to-one function of one linear combination and the prior is separable, observing $h$ adds nothing, although knowing a nonlinear $g$ may still help. If $g$ does fold responses, observing $h$ may still add nothing by the end of a run, as on squares.
 \item Estimate the pass rate. Near 1\% feasible, Composite gained most in our experiments.
 \item Check whether the constraints bind: what share of the best-performing designs pass? If most do \emph{and} passing is common, expect little. If few do, a gain is more likely, though not certain. We computed this share from a dense scan, which a user will not have, so in practice it is a judgment from process knowledge or earlier data.
-\item Check that $h$ is modeled well. A poor model of $h$ can cost more than observing $h$ is worth, and Composite lost to BlackBox-GP on one real problem (Appendix~\ref{app:real}).
+\item Check that $h$ is modeled well. A poor model of $h$ can cost more than observing $h$ is worth, and Composite lost to BlackBox-GP on two real problems (Appendix~\ref{app:real}).
 \item Weigh the cost: $m$ GP fits instead of one (0.7 vs.\ 0.2\,s per run on shampoo, 4.3 vs.\ 0.5\,s on warehouse), and every intermediate must be measured.
 \end{enumerate}
 
@@ -2143,7 +2136,7 @@ Table~\ref{tab:sci} covers the scoring rules without a gate. The dryer's two aff
 \section{Real data}
 \label{app:real}
 
-\textbf{Protocol.} It was fixed before any optimization was run. Each problem is a table of tested designs, and a method picks the next one from it: 5 random designs, then 30 experiments, 50 trials with shared starting designs. All GPs use a Mat\'ern-5/2 kernel with one lengthscale per input and a fitted noise. Acquisition is EI with 256 common normals over all unvisited designs. The main metric is nAUC, with $0$ the pool median and $1$ the pool best. The errors cover the starting designs only, and there is one data set per problem. We tested eight problems with several comparisons each, without a correction for multiple tests.
+\textbf{Protocol.} It was fixed before any optimization was run. Each problem is a table of tested designs, and a method picks the next one from it: 5 random designs, then 30 experiments, 50 trials with shared starting designs. All GPs use a Mat\'ern-5/2 kernel with one lengthscale per input and a fitted noise. Acquisition is EI with 256 common normals over all unvisited designs. The main metric is nAUC, with $0$ the pool median and $1$ the pool best. The errors cover the starting designs only, and there is one data set per problem. We tested eight problems this way, and later two with acceptance rules (below), with several comparisons each and without a correction for multiple tests.
 
 \textbf{Problems.} \emph{Nanoparticles:} 164 flow settings with 5 inputs. The responses are 5 principal components of the absorbance spectrum, and $g$ is the published match to a target spectrum. \emph{Solar cells:} 108 process settings with 6 inputs, and $g$ is the product of short-circuit current, open-circuit voltage and fill factor. \emph{Propellers:} 299 combinations of propeller and rotation speed with 4 inputs. The responses are the thrust and power coefficients $C_T,C_P$ at advance ratio $J=0.5$, and $g=JC_T/C_P$. \emph{Propellers, peak:} 218 of them, with $C_T,C_P$ at five advance ratios and $g$ the largest efficiency. Responses are averaged over replicates. In two further problems each trial sees one random replicate per design. The logarithm of the solar-cell score is a sum, and with one shared kernel the theory predicts no gain from seeing $h$. We find $+0.002\pm0.001$ (Table~\ref{tab:realfull}).
 
@@ -2181,6 +2174,53 @@ Solar cells, one replicate & $+0.058\pm0.022$ & $-0.019\pm0.035$ & $+0.077\pm0.0
 
 \textbf{Follow-up on the propeller loss.} After seeing the loss we asked whether it comes from ignoring correlation, since the leave-one-out errors of the responses have correlations up to $0.89$ (single condition) and $0.92$ (peak). We fixed a decision rule and reran Composite with a covariance matrix between responses and one shared kernel. At a single flight condition, modeling the correlation changes nothing (fixed hyperparameters, $-0.002\pm0.011$), so by the rule it is not the main cause, and we do not know what is. For peak efficiency it helps by $+0.055\pm0.017$, and the refitted loss shrinks from $-0.042\pm0.014$ to $-0.012\pm0.012$. Refitted, the correlated model beats BlackBox-GP at a single condition ($+0.032\pm0.010$) and differs by $+0.012\pm0.007$ on nanoparticles and $+0.025\pm0.019$ on solar cells. We chose this model after seeing the loss, so these gains are leads, not results.
 
+\subsection{Two problems with an acceptance rule}
+\label{app:realgate}
+\textbf{How they were chosen.} We looked for these after the results above, because the theory and the simulators suggest that seeing $h$ should help there. We required measured data, all responses recorded for failing designs too, a limit set by the source or the field, and about 100 designs. Of ten candidates two fit. The other eight were left out for missing responses on failed designs (one), too few designs or no stated limit (five), simulated data (one) or no common design space (one). We had opened the nanowire table before, but had run no model on it. Problems, limits, metric and the rule for reading the result were fixed before any run.
+
+\textbf{Problems.} \emph{Nanowire electrodes:} 95 spray-coating settings with 3 inputs, of which 47\% pass. The responses are transmittance and the logarithm of the sheet resistance. The authors also ask for a transmittance of at least 75\%, which maximizing it makes redundant. Some rows for two power settings are identical and may be copies. We kept them, and none is the best design. \emph{Concrete mixes:} 103 mixes with 7 inputs, of which 10\% pass. The responses are 28-day strength and slump. The limit is slump class S3, and no other class was run. Neither data set has replicates.
+
+\textbf{Methods.} As above, with 100 trials, and with BlackBox-Induced sampled with exact scores (Appendix~\ref{app:null}). PassValue multiplies a GP classifier's pass probability by the EI of a GP on passing scores, refitted after every experiment. It was added after seeing the other results, with its reading rule fixed before it was run, and only one version was run.
+
+\begin{table}[!ht]
+\caption{Real problems with an acceptance rule, 100 paired trials, nAUC $\pm$ one standard error. The first block adds up, and so does the second. ``Best found'' is the share of trials that find the best design.}
+\label{tab:realgate}
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Difference in nAUC & Nanowires & Concrete \\
+\midrule
+Knowing $g$ (BlackBox-Induced $-$ BlackBox-GP, fixed) & $+0.021\pm0.003$ & $-0.034\pm0.015$ \\
+Seeing $h$ (Composite $-$ BlackBox-Induced, fixed) & $+0.012\pm0.002$ & $+0.014\pm0.018$ \\
+Total, fixed hyperparameters & $+0.033\pm0.003$ & $-0.020\pm0.012$ \\
+\midrule
+Total, fixed hyperparameters & $+0.033\pm0.003$ & $-0.020\pm0.012$ \\
+Plus refitting Composite & $-0.001\pm0.002$ & $-0.063\pm0.015$ \\
+Minus refitting BlackBox-GP & $+0.007\pm0.003$ & $-0.002\pm0.011$ \\
+Total, refitted & $+0.024\pm0.003$ & $-0.081\pm0.020$ \\
+\midrule
+Composite $-$ random & $+0.020\pm0.003$ & $+0.019\pm0.021$ \\
+BlackBox-GP $-$ random & $-0.004\pm0.004$ & $+0.101\pm0.023$ \\
+PassValue $-$ random & $+0.002\pm0.004$ & $+0.099\pm0.022$ \\
+Composite $-$ PassValue & $+0.018\pm0.003$ & $-0.079\pm0.021$ \\
+\midrule
+Best found: Composite, refitted / fixed & 96\% / 100\% & 44\% / 96\% \\
+Best found: BlackBox-GP, refitted / fixed & 47\% / 63\% & 17\% / 56\% \\
+Best found: BlackBox-Induced, fixed & 88\% & 31\% \\
+Best found: PassValue / random & 17\% / 30\% & 13\% / 33\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.75\linewidth]{figs/real_gated.pdf}
+\caption{Best score so far on the two real problems with an acceptance rule. A failing design scores $0$ and the best design $1$. Mean and one standard error over 100 trials, hyperparameters refitted.}
+\label{fig:realgate}
+\end{figure}
+
+\textbf{Reading the results} (Table~\ref{tab:realgate}, Figure~\ref{fig:realgate}). On nanowires the differences look small because any passing design already scores at least $0.59$. On concrete Composite finds the best mix more often than BlackBox-GP (44\% against 17\%) but is worse in nAUC, the main metric: it needs longer to find a first passing mix (7.8 experiments against 5.6) and has a lower score at the end on average ($0.94$ against $0.97$). The errors cover the starting designs only.
+
 \section{Benchmark formulations}
 \label{app:bench}
 \todo{decision variables, intermediate responses and score rules for the ten benchmarks and their variants.}
@@ -2189,7 +2229,7 @@ Solar cells, one replicate & $+0.058\pm0.022$ & $-0.019\pm0.035$ & $+0.077\pm0.0
 \label{app:null}
 BlackBox-Induced conditions the prior on $h$ on the observed scores only, which has no closed form for a gate, so we sample the latent $h$ at the evaluated points.
 
-\textbf{Exact scores.} The splits on the simulated benchmarks and in S9 use a sampler that treats each score as exact. For each rule $g$, one row of $h$ can be drawn from its Gaussian conditional given the other rows and its own score, together with the probability of that score. Adding one design at a time gives a particle sampler, refreshed by MCMC. With two designs it matches brute-force draws on the 11 problems we tested (on microgrid only for one passing and one failing design, and warehouse was not tested this way). With 45 designs brute force is impossible, and independent runs agree well but not perfectly. We therefore repeated the six benchmarks with clear gains and four of the five S9 conditions with three times the effort, and report the average of the two runs.
+\textbf{Exact scores.} The splits on the simulated benchmarks and in S9 use a sampler that treats each score as exact. For each rule $g$, one row of $h$ can be drawn from its Gaussian conditional given the other rows and its own score, together with the probability of that score. Adding one design at a time gives a particle sampler, refreshed by MCMC. With two designs it matches brute-force draws on the 11 problems we tested (on microgrid only for one passing and one failing design, and warehouse was not tested this way). The two real problems with an acceptance rule use it too. With 45 designs brute force is impossible, and independent runs agree well but not perfectly. We therefore repeated the six benchmarks with clear gains and four of the five S9 conditions with three times the effort, and report the average of the two runs.
 
 \textbf{Assumed noise.} An earlier sampler (elliptical slice sampling, 2 chains, 200 kept draws) treated the score as measured with noise of $10^{-2}$, on the benchmarks relative to the spread of the score. Close scores near the optimum are then blurred for BlackBox-Induced but not for Composite. On squares such a sampler suggested a gain of $1.7$ to $3.2$ decades from seeing $h$, where the exact computation finds none. On the benchmarks the change is small. In S9 it is not (Table~\ref{tab:null}). A never-failing gate had shown no bias ($-0.001\pm0.001$ over 96 pairs), but it could not reveal the problem, because there the score equals $h_0$ and the hidden constraint does not matter.
 

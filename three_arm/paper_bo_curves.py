@@ -3,7 +3,8 @@
     python three_arm/paper_bo_curves.py [--squares DIR] [--real DIR]
 
 Summarizes stored runs into results/paper_bo_curves.json. No BO is run here. The raw runs are
-results/squares_split (run_squares.py) and results/real_data (real_data/pool_bo.py). Pass their
+results/squares_split (run_squares.py), results/real_data (real_data/pool_bo.py) and, next to it,
+results/real_data_passvalue (real_data/passvalue.py, pass/fail problems only). Pass their
 folders if they are on another branch.
 """
 import argparse
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "results/paper_bo_curves.json"
 SQUARES = ["shiftsq_c0", "shiftsq_c0.5", "shiftsq_c1", "shiftsq_c2", "shiftsq_c3"]
 ARMS = {"direct": "direct", "induced_mle": "induced", "composite_mle_crn": "composite"}
-REAL = ["agnp", "perovskite", "propeller", "propeller_peak"]
+REAL = ["agnp", "perovskite", "propeller", "propeller_peak", "agnw", "concrete"]
 
 
 def squares_runs(folder):
@@ -70,8 +71,12 @@ def main():
         for f in sorted((Path(a.real) / name).glob("trial_*.npz")):
             d = np.load(f)
             curves.append(np.clip(d["scaled"][d["recommended"]], 0, 1))
-        c = np.array(curves)
-        out["real"][name] = {"arms": d["arms"].tolist(), "initial": int(d["initial"]), "trials": len(c),
+        c, arms = np.array(curves), d["arms"].tolist()
+        extra = Path(a.real).parent / "real_data_passvalue" / f"{name}.npz"
+        if extra.exists():
+            best = np.maximum.accumulate(d["scaled"][np.load(extra)["seen"]], 1)[:, int(d["initial"]) - 1:]
+            c, arms = np.concatenate([c, best[:, None]], 1), arms + ["PassValue"]
+        out["real"][name] = {"arms": arms, "initial": int(d["initial"]), "trials": len(c),
                              "mean": c.mean(0).round(4).tolist(),
                              "se": (c.std(0, ddof=1) / len(c) ** 0.5).round(4).tolist()}
     OUT.write_text(json.dumps(out))

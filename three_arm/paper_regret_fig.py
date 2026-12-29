@@ -26,6 +26,7 @@ SQUARES = [("shiftsq_c0", "$z^2$"), ("shiftsq_c0.5", "$(z-0.5)^2$"), ("shiftsq_c
            ("shiftsq_c2", "$(z-2)^2$"), ("shiftsq_c3", "$(z-3)^2$")]
 REAL = [("agnp", "nanoparticles"), ("perovskite", "solar cells"), ("propeller", "propellers"),
         ("propeller_peak", "propellers, peak")]
+GATED = [("agnw", "nanowire electrodes"), ("concrete", "concrete mixes")]
 REAL_ARMS = {"Random": ("#AAAAAA", ":", "Random"), "BlackBox-GP": ("#666666", "-", "BlackBox-GP"),
              "Composite": ("#0072B2", "-", "Composite")}
 
@@ -70,11 +71,11 @@ def squares_figure(new):
     fig.savefig(ROOT / "paper/figs/squares_split.pdf")
 
 
-def real_figure(real):
-    fig, ax = plt.subplots(1, 4, figsize=(6.75, 1.75), sharey=True)
-    for a, (name, title) in zip(ax, REAL):
+def real_figure(real, problems, arms, width, file):
+    fig, ax = plt.subplots(1, len(problems), figsize=(width, 1.75), sharey=True)
+    for a, (name, title) in zip(ax, problems):
         d = real[name]
-        for arm, (col, ls, _) in REAL_ARMS.items():
+        for arm, (col, ls, _) in arms.items():
             k = d["arms"].index(arm)
             mean, se = np.array(d["mean"][k]), np.array(d["se"][k])
             t = d["initial"] + np.arange(len(mean))
@@ -84,9 +85,9 @@ def real_figure(real):
         a.set_xlim(t[0], t[-1])
     ax[0].set_ylabel("best score, scaled")
     fig.supxlabel("experiments", fontsize=7, y=0.12)
-    fig.legend(*handles(REAL_ARMS.values()), loc="lower center", ncol=3, fontsize=7, bbox_to_anchor=(0.5, -0.03))
+    fig.legend(*handles(arms.values()), loc="lower center", ncol=len(arms), fontsize=7, bbox_to_anchor=(0.5, -0.03))
     fig.tight_layout(pad=0.4, w_pad=0.9, rect=(0, 0.14, 1, 1))
-    fig.savefig(ROOT / "paper/figs/real_data.pdf")
+    fig.savefig(ROOT / "paper/figs" / file)
 
 
 def main():
@@ -108,7 +109,9 @@ def main():
     fig.tight_layout(pad=0.4, w_pad=0.9, h_pad=0.9, rect=(0, 0.09, 1, 1))
     fig.savefig(ROOT / "paper/figs/regret_curves.pdf")
     squares_figure(new)
-    real_figure(new["real"])
+    real_figure(new["real"], REAL, REAL_ARMS, 6.75, "real_data.pdf")
+    gated = REAL_ARMS | {"PassValue": ("#CC79A7", "-.", "PassValue")}
+    real_figure(new["real"], GATED, gated, 5, "real_gated.pdf")
 
 
 if __name__ == "__main__":
