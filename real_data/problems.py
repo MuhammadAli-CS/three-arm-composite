@@ -28,6 +28,7 @@ class Pool:
     score: Callable                  # g, on arrays (..., k)
     shared: bool = False             # one kernel for all intermediates
     noisy: bool = False              # observe one replicate instead of the average
+    rule: object = None              # exact_induced row rule, for BlackBox-Induced with exact scores
 
     def __post_init__(self):
         self.h = np.array([r.mean(0) for r in self.reps])
@@ -131,6 +132,35 @@ def propeller(J, name):
     return Pool(name, _scale(np.array(x)), reps, lambda h: efficiency(h, J))
 
 
+# ------------------------------------------------------- pass/fail (PROTOCOL_GATED.md)
+class Gate:
+    """Score h[0] if lo < h[1] < hi, otherwise 0."""
+
+    def __init__(self, lo, hi):
+        self.lo, self.hi = lo, hi
+
+    def __call__(self, h):
+        return np.where((h[..., 1] > self.lo) & (h[..., 1] < self.hi), h[..., 0], 0.0)
+
+
+def _gated(name, x, h, lo, hi):
+    from exact_induced import Box
+    return Pool(name, _scale(x), list(h[:, None]), Gate(lo, hi), rule=Box(2, {1: (lo, hi)}))
+
+
+def agnw():
+    """Transmittance (%), counted only if the sheet resistance is at most 10 ohm/sq."""
+    d = pd.read_csv(ROOT / "agnw" / "my_data.csv", encoding="utf-8-sig")
+    h = np.column_stack([d.transmittance, np.log(d.resistance)])
+    return _gated("agnw", d[["power", "flow_rate", "PVP_conc"]].to_numpy(float), h, -np.inf, np.log(10) + 1e-9)
+
+
+def concrete():
+    """28-day strength (MPa), counted only if the slump is in class S3, 100 to 150 mm."""
+    d = pd.read_csv(ROOT / "concrete" / "slump_test.data").to_numpy(float)
+    return _gated("concrete", d[:, 1:8], d[:, [10, 8]], 10 - 1e-9, 15 + 1e-9)
+
+
 PROBLEMS = {
     "agnp": agnp,
     "perovskite": perovskite,
@@ -141,4 +171,5 @@ PROBLEMS = {
     "agnp_noisy": lambda: agnp(noisy=True),
     "perovskite_noisy": lambda: perovskite(noisy=True),
 }
+GATED = {"agnw": agnw, "concrete": concrete}
 PRIMARY = ("agnp", "perovskite", "propeller")

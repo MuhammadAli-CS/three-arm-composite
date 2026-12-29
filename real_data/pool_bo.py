@@ -29,10 +29,11 @@ from threadpoolctl import threadpool_limits
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "applications"))
+from exact_induced import ExactSampler  # noqa: E402
 from induced_bo import JITTER, InducedSampler, Prior  # noqa: E402
 from single_objective_bo import sobol_points  # noqa: E402
 
-from problems import PROBLEMS, Pool  # noqa: E402
+from problems import GATED, PROBLEMS, Pool  # noqa: E402
 
 warnings.filterwarnings("ignore", category=ConvergenceWarning)   # lengthscales at their bounds
 OUT = HERE.parent / "results" / "real_data"
@@ -94,7 +95,11 @@ def optimize(pool: Pool, arm, start, h, y, normals, fixed_h, fixed_y, rng):
     refit = arm in ("Composite", "BlackBox-GP")
     g = (lambda v: v[..., 0]) if blackbox else pool.score
     data = y[:, None] if blackbox else h
-    sampler = InducedSampler(pool, fixed_h, float(y.std()), rng) if induced else None
+    sampler = None
+    if induced and pool.rule is not None:
+        sampler = ExactSampler(pool, pool.rule, fixed_h, rng, slices=40, gibbs=4)
+    elif induced:
+        sampler = InducedSampler(pool, fixed_h, float(y.std()), rng)
     for step in range(steps + 1):
         s = np.array(seen)
         prior = (NoisyPrior(pool.x[s], data[s], pool.shared and not blackbox, 1) if refit
@@ -123,7 +128,7 @@ def optimize(pool: Pool, arm, start, h, y, normals, fixed_h, fixed_y, rng):
 
 @lru_cache(None)
 def load(name):
-    return PROBLEMS[name]()
+    return {**PROBLEMS, **GATED}[name]()
 
 
 def run_trial(name, trial, args):
@@ -179,7 +184,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["run", "check"])
-    ap.add_argument("--only", nargs="+", default=list(PROBLEMS), choices=list(PROBLEMS))
+    ap.add_argument("--only", nargs="+", default=list(PROBLEMS), choices=[*PROBLEMS, *GATED])
     ap.add_argument("--trials", type=int, default=50)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--initial", type=int, default=5)
