@@ -11,3 +11,11 @@ On the primary metric, Composite as a user would run it does not beat BlackBox-G
 - **One replicate per design:** nanoparticles gain +0.008 ± 0.009. Solar cells gain +0.058 ± 0.022, but Composite is still no better than random.
 
 Errors cover the starting designs only. Eight problems with several comparisons each were tested without a multiplicity correction.
+
+# Pass/fail problems (added 2026-12-29)
+
+Numbers: `gated.md`, `gated_curves.png`. Rule and dataset choice: `../../real_data/PROTOCOL_GATED.md`. This was a deliberate search for a case where Composite helps, made after the results above. Report it with them.
+
+- **`agnw` (main): both claims in the protocol are met.** Seeing h adds +0.012 ± 0.002 nAUC, and refitted Composite beats BlackBox-GP by +0.024 ± 0.003 and random search by +0.020 ± 0.003. It finds the best of 95 designs in 96% of trials, against 47%. The nAUC gains look small because a failing design scores 0 and any passing design already scores at least 0.59 on this scale. Knowing g is worth more than seeing h (+0.021 against +0.012).
+- **`concrete` (second): neither claim is met, and refitted Composite loses** to BlackBox-GP by -0.081 ± 0.020. Seeing h adds +0.014 ± 0.018. With good fixed hyperparameters Composite finds the best mix in 96% of trials, against 44% refitted, so poorly fitted hyperparameters are a possible cause. That was not tested.
+- **Limits.** BlackBox-GP does no better than random on `agnw`, so a baseline that handles failures is needed. The pool is small, has no replicates and may contain copied rows. Turning the authors' two targets into this score was our step.

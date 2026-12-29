@@ -50,3 +50,7 @@ As in `PROTOCOL.md`: Composite and BlackBox-GP refitted, the same two and BlackB
 - **"Seeing h clearly helps" is claimed for a problem** only if Composite (fixed) minus BlackBox-Induced is above zero by more than 3 standard errors.
 - **"Composite clearly helps a user" is claimed** only if refitted Composite minus refitted BlackBox-GP is above zero by more than 3 standard errors, and refitted Composite also beats random search by more than 3.
 - The main problem decides the answer. The second is reported beside it whichever way it goes. Errors cover starting designs only.
+
+## Note added after the runs
+
+Trial 0 of each pool was run first, to time the code, and is kept in the results. Nothing above was changed after it.
