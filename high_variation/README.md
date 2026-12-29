@@ -40,6 +40,28 @@ Bold: p < 0.05 after Holm correction over all 35 settings.
 - **Knowing g is worth more than seeing h** with ripples, by about 5 to 20 times at L = 0.1 to 0.8 for
   ripple 4 and 8. That includes knowing the prior, since BlackBox-GP has to fit its own. BlackBox-GP is often no better than random there.
 
+## Rerun with a learned prior
+**The gain from seeing h survives when neither method is given the prior.**
+
+![learned](figs/learned.png)
+
+Composite and BlackBox-Induced average over the same 63 candidate priors (mean, standard deviation,
+lengthscale), weighted by the data each one sees. The true values are not in the list. Same functions and
+starts as above; plan fixed in `PROTOCOL_LEARNED.md`, full table in `results/tables_learned.md`.
+
+| Regret saved by seeing h, average over L = 0.1 to 0.8 | true prior | learned prior | change |
+|---|---|---|---|
+| target | -0.000 | +0.001 | +0.001 ± 0.001 |
+| ripple 8 | +0.037 | +0.040 | +0.002 ± 0.005 |
+| pass/fail | +0.060 | +0.066 | +0.006 ± 0.006 |
+
+- After Holm correction over 15 settings, the gain is significant at L = 0.2, 0.4 and 0.8 with ripple 8, and
+  at L = 0.1 to 0.8 with pass/fail. It is not at L = 0.1 with ripple 8 (+0.014 ± 0.010).
+- Nothing is significant on the target or with no covariance.
+- Knowing g still saves about 3 to 12 times more than seeing h with ripple 8. With pass/fail the two are
+  closer (0.1 to 2 times).
+- Three times the sampling effort for BlackBox-Induced leaves the gap unchanged (`check_effort_learned.py`).
+
 ## Prediction results
 ![prediction](figs/prediction.png)
 
@@ -61,7 +83,8 @@ Bold: p < 0.05 after Holm correction over all 35 settings.
   +0.001 ± 0.011 on 300 new draws (w = 2, 4, 8). It was run because the grid showed +0.050 ± 0.026 at w = 4.
 
 ## Limits
-True hyperparameters for the two methods that know g, one hidden response (two for pass/fail), two
+The kernel form is correct even in the learned-prior rerun, and that rerun skips ripples 2 and 4. One hidden response (two for pass/fail), two
 dimensions, finite pool, no noise. Nothing here is a real problem.
 
     python check.py; python predict.py; python run_grid.py; python analyze.py
+    python check_learned.py; python run_learned.py; python analyze_learned.py
