@@ -25,3 +25,11 @@ Errors are clustered by function draw. The recovered share is
 
 **Reading.** If the share is well above 0, "knowing g" in the paper has to be split
 into what a flexible black box can learn and what needs g itself.
+
+**Simulators.** Added after one timing trial (trial 0) on shampoo, cooling and the
+coating target, before the rest. All 15 settings of `applications/exact_bo.py`, 30
+trials, `warped_tanh` only, kernel and warp fixed per trial on the same 256-design
+scan as BlackBox-GP's hyperparameters. Outcome: nAUC with the bounds of
+`exact_split.py`, paired over trials, BlackBox-Induced from the exact runs (both
+sampler efforts averaged on the gated ones). Tied scores: see
+`applications/warped_bo.py`.
