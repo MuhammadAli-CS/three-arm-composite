@@ -89,7 +89,10 @@ def _job(job):
     torch.set_num_threads(1)
     torch.set_default_dtype(DTYPE)
     warnings.filterwarnings("ignore")
-    res = run_one(map_name, draw, seed, arm, cfg)
+    try:
+        res = run_one(map_name, draw, seed, arm, cfg)
+    except Exception as e:                      # leave no file, so a rerun retries it
+        return f"FAILED {map_name} {arm} d{draw} s{seed}: {e!r}", 0.0
     path = path_of(out, map_name, draw, seed, arm)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")

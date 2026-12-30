@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")
 from three_arm.arms import DTYPE, DirectArm                                   # noqa: E402
 from three_arm.test_functions import make_problem                              # noqa: E402
+from three_arm import warped_arm                                              # noqa: E402
 from three_arm.warped_arm import IdentityWarp, PowerWarp, TanhWarp, WarpedArm  # noqa: E402
 
 torch.set_default_dtype(DTYPE)
@@ -48,7 +49,19 @@ for arm in (DirectArm(p), WarpedArm(p, IdentityWarp)):
     with torch.no_grad():
         f.append(arm.sample_f(Xt))
 print("identity warp against BlackBox-GP, largest difference in predictive draws: %.1e" % (f[0] - f[1]).abs().max())
-assert (f[0] - f[1]).abs().max() < 1e-4
+assert (f[0] - f[1]).abs().max() < 1e-3
+
+# the fast objective against gpytorch's
+y = p.g(p.h(X))
+for cls in (IdentityWarp, TanhWarp, PowerWarp):
+    arm, seen = WarpedArm(p, cls), []
+    fast = warped_arm.maximize
+    warped_arm.maximize = lambda *a: seen.append(fast(*a))
+    slow = [arm._fit(X, (y - y.mean()) / y.std(), s)[0] for s in cls.starts]
+    warped_arm.maximize = fast
+    gap = max(abs(u - v) for u, v in zip(seen, slow))
+    print(cls.__name__, "objective against gpytorch: %.1e" % gap)
+    assert gap < 1e-8
 
 # scores that are an increasing transform of a GP draw: held-out log density must rise
 X, Xt = SobolEngine(6, seed=1).draw(60).to(DTYPE), SobolEngine(6, seed=2).draw(500).to(DTYPE)

@@ -42,7 +42,6 @@ from three_arm.warped_arm import IdentityWarp, TanhWarp                # noqa: E
 BB = "BlackBox-GP (fixed)"
 LO, HI = math.log(0.05), math.log(20.0)
 LS_LO, LS_HI = math.log(0.12), math.log(4.0)
-STARTS = {TanhWarp: TanhWarp.starts + [(1.0, 2.0, (-1.0, 0.0, 1.0))]}
 
 
 class _GP:
@@ -61,7 +60,7 @@ class WarpedPrior(ib.Prior):
         single = torch.as_tensor(n[inv] == 1)
         base = ib.FixedGP(x, -y).kernel                         # BlackBox-GP's own fit
         k0 = torch.as_tensor(np.concatenate([[math.log(base.k1.constant_value)], np.log(base.k2.length_scale)]))
-        self.fits = [self._fit(torch.as_tensor(x), t, single, k0, cls(t, s)) for s in STARTS.get(cls, cls.starts)]
+        self.fits = [self._fit(torch.as_tensor(x), t, single, k0, cls(t, s)) for s in cls.starts]
         self.nll, th, self.warp, self.m, self.s = min(self.fits, key=lambda f: f[0])
         self.gps = [_GP(ConstantKernel(math.exp(th[0])) * Matern(np.exp(th[1:]), nu=2.5))]
 

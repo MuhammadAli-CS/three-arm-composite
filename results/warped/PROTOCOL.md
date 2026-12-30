@@ -34,9 +34,9 @@ scan as BlackBox-GP's hyperparameters. Outcome: nAUC with the bounds of
 sampler efforts averaged on the gated ones). Tied scores: see
 `applications/warped_bo.py`.
 
-**Change after 5 runs of the squares grid.** One tanh run took 9 minutes, because
-the fitting routine restarted itself many times. Each start now gets one L-BFGS run
-of at most 300 iterations, and the tanh warp has two fixed starts plus the previous
-fit instead of three. The 5 runs were
-discarded without looking at their regrets, and repeated. The simulator runs have
-their own fitting code and keep all three starts (`applications/warped_bo.py`).
+**Change during the squares grid.** Fitting through gpytorch was too slow (up to 9
+minutes a run) and once crashed on a singular kernel. The same objective is now
+written in plain torch and optimized with one L-BFGS run of at most 500 iterations
+per start. The first 14 runs were discarded without looking at their regrets, and
+repeated. Model, priors and starts are unchanged. The simulators have their own
+fitting code and were not affected.

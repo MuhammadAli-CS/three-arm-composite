@@ -23,14 +23,15 @@ from __future__ import annotations
 import math
 
 import torch
+from scipy.optimize import minimize
 from botorch.models import SingleTaskGP
-from botorch.optim.fit import fit_gpytorch_mll_scipy
 from gpytorch.mlls import ExactMarginalLogLikelihood
+from linear_operator.utils.errors import NotPSDError
 
 from three_arm.arms import DTYPE
 
 
-MAX_ITER = 300
+MAX_ITER = 500
 
 
 def _normal(x, m, s):
@@ -55,7 +56,7 @@ class IdentityWarp(torch.nn.Module):
 
 class TanhWarp(torch.nn.Module):
     """Priors: log a ~ N(log 0.3, 1.5^2), log b ~ N(0, 1.5^2), c ~ N(0, 1.5^2)."""
-    starts = [(0.02, 1.0, (-1.0, 0.0, 1.0)), (1.0, 2.0, (1.0, 0.8, 0.0))]
+    starts = [(0.02, 1.0, (-1.0, 0.0, 1.0)), (1.0, 2.0, (1.0, 0.8, 0.0)), (1.0, 2.0, (-1.0, 0.0, 1.0))]
 
     def __init__(self, t, start):
         super().__init__()
@@ -136,6 +137,53 @@ class _WarpedMLL(ExactMarginalLogLikelihood):
         return super().forward(function_dist, z, *params) + (ld.sum() + self.warp.log_prior()) / len(z)
 
 
+def _gamma(x, a, b):
+    return (a * math.log(b) - math.lgamma(a) + (a - 1) * x.log() - b * x).sum()
+
+
+def maximize(mll, model, warp, X, t):
+    """Maximizes `mll` with L-BFGS-B in SingleTaskGP's own parameters.  The value is
+    written out in plain torch, about five times faster than through gpytorch;
+    check_warped.py compares the two."""
+    base = model.covar_module.base_kernel
+    ps = [model.likelihood.noise_covar.raw_noise, model.mean_module.raw_constant, model.covar_module.raw_outputscale,
+          base.raw_lengthscale] + list(warp.parameters())
+    sizes, n = [p.numel() for p in ps], len(t)
+    D2, eye, sp = (X[:, None] - X[None]).square(), torch.eye(n, dtype=DTYPE), torch.nn.functional.softplus
+
+    def value():
+        noise, mean, var, ls = ps[0], ps[1], sp(ps[2]), sp(ps[3])
+        w, ld = warp(t)
+        s = w.std()
+        r = ((D2 / ls.square()).sum(-1) * 5.0 + 1e-30).sqrt()
+        L = torch.linalg.cholesky(var * (1 + r + r * r / 3) * torch.exp(-r) + noise * eye)
+        a = torch.linalg.solve_triangular(L, ((w - w.mean()) / s - mean).unsqueeze(-1), upper=False)
+        lp = (-0.5 * a.square().sum() - L.diagonal().log().sum() - 0.5 * n * math.log(2 * math.pi)
+              + (ld - s.log()).sum() + warp.log_prior()
+              + _gamma(noise, 1.1, 0.05) + _gamma(var, 2.0, 0.15) + _gamma(ls, 3.0, 6.0))
+        return lp / n
+
+    def put(v):
+        with torch.no_grad():
+            for p, q in zip(ps, torch.as_tensor(v).split(sizes)):
+                p.copy_(q.view_as(p))
+
+    def fun(v):
+        put(v)
+        try:
+            f = -value()
+        except torch.linalg.LinAlgError:
+            return 1e10, 0.0 * v
+        g = torch.autograd.grad(f, ps)
+        return float(f.detach()), torch.cat([q.reshape(-1) for q in g]).numpy()
+
+    v0 = torch.cat([p.detach().reshape(-1) for p in ps]).numpy().copy()
+    r = minimize(fun, v0, jac=True, method="L-BFGS-B", bounds=[(1e-4, None)] + [(None, None)] * (len(v0) - 1),
+                 options={"maxiter": MAX_ITER})
+    put(r.x)
+    return -float(r.fun)
+
+
 class WarpedArm:
     def __init__(self, problem, warp):
         self.problem, self.cls, self.prev = problem, warp, None
@@ -147,22 +195,27 @@ class WarpedArm:
         mll = _WarpedMLL(model.likelihood, model, warp, t)
         if state is not None:
             mll.load_state_dict(state)
-        try:
-            # one L-BFGS run per start; fit_gpytorch_mll would restart up to five times
-            mll.train()
-            fit_gpytorch_mll_scipy(mll, options={"maxiter": MAX_ITER})
-        except Exception:                      # as the other arms: keep the starting values
-            pass
+        first = {k: v.clone() for k, v in mll.state_dict().items()}
+        # one L-BFGS run per start; fit_gpytorch_mll would restart up to five times
+        maximize(mll, model, warp, X, t)
         mll.train()
-        with torch.no_grad():
-            obj = float(mll(model(X), None))
-            z, _, m, s = mll.targets()
+        try:
+            obj, z, m, s = self._objective(mll, model, X)
+        except NotPSDError:                    # the optimizer stopped at a singular kernel
+            mll.load_state_dict(first)
+            obj, z, m, s = self._objective(mll, model, X)
         if not math.isfinite(obj):
             return None
         state = {k: v.clone() for k, v in mll.state_dict().items()}
         model.set_train_data(X, z, strict=False)
         mll.eval()
         return obj, model, warp, m, s, state
+
+    @staticmethod
+    def _objective(mll, model, X):
+        with torch.no_grad():
+            z, _, m, s = mll.targets()
+            return float(mll(model(X), None)), z, m, s
 
     def fit(self, X, H, y):
         del H                                   # never seen by this arm
