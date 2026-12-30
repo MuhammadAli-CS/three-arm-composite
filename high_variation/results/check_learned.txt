@@ -1,0 +1,6 @@
+ok   w=0 log evidence, all live priors: 2.2e-07 (tolerance 0.001)
+ok   w=0 averaged prediction: 0.00029 (tolerance 0.005)
+ok   w=8 log evidence, all live priors: 0.00018 (tolerance 0.001)
+ok   w=8 averaged prediction: 0.002 (tolerance 0.005)
+ok   one-to-one score: Induced equals Composite: 3.5e-11 (tolerance 1e-06)
+ok   pass/fail averaged pass probability: 0.00099 (tolerance 0.03)
