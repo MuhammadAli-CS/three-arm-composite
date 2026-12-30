@@ -1,0 +1,46 @@
+{
+ "ranges": {
+  "inside": true,
+  "median_width": 0.08289099381659111,
+  "mean_width": 0.0995275909087379,
+  "share_of_sets_where_D>0_is_certain": 0.0
+ },
+ "paired": {
+  "inside": true,
+  "median_width": 0.07425877613488152,
+  "mean_width": 0.09069223085711547,
+  "share_of_sets_where_D>0_is_certain": 0.0
+ },
+ "sharp": {
+  "inside": true,
+  "median_width": 0.017023847179086407,
+  "mean_width": 0.01551118829954477,
+  "share_of_sets_where_D>0_is_certain": 0.5545
+ },
+ "share_of_sets_with_D>0": 0.905,
+ "cos_closed": {
+  "inside": true,
+  "upper_at_x_2.4": {
+   "ranges": 0.9939746162032012,
+   "paired": 0.9223766543055577
+  }
+ },
+ "z2_one_observation": {
+  "0.0": {
+   "mean": 5.716989381898685e-15,
+   "se": 3.2233665616937762e-15
+  },
+  "0.25": {
+   "mean": 0.013727308773209332,
+   "se": 0.000883769440471511
+  },
+  "0.5": {
+   "mean": 0.02168348284659441,
+   "se": 0.0016314389668353095
+  },
+  "1.0": {
+   "mean": 0.018615432182359736,
+   "se": 0.0020585390207115022
+  }
+ }
+}

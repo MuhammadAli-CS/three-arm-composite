@@ -1,0 +1,36 @@
+{
+ "A_cos": {
+  "inside_at_every_x": true,
+  "at_x_2.4": {
+   "inside": true,
+   "share_negative": 0.132,
+   "mean_D": 0.029094153400400856,
+   "se_mean_D": 0.0006704535457446101,
+   "min_D": -0.02761041629696642,
+   "max_D": 0.1564800486627793,
+   "largest_D_over_upper": 0.15742861649777745,
+   "largest_minusD_over_minuslower": 0.3856313163835351,
+   "median_D_over_upper_when_positive": 0.027399817228594872
+  },
+  "largest_D_over_upper_any_x": 0.21488082790768442,
+  "largest_minusD_over_minuslower_any_x": 0.6097183119645769
+ },
+ "B_bump_n1": {
+  "inside": true,
+  "min_D": -0.024565497055007435,
+  "max_D": 0.02081253547878817,
+  "largest_D_over_upper": 0.7775154809028951,
+  "largest_minusD_over_minuslower": 0.9715942013216856
+ },
+ "C_bump_n3": {
+  "inside": true,
+  "share_negative": 0.091,
+  "mean_D": 0.012371661024447377,
+  "se_mean_D": 0.0002456673641465256,
+  "min_D": -0.01116422706307338,
+  "max_D": 0.053532652373889454,
+  "largest_D_over_upper": 0.8132969202924102,
+  "largest_minusD_over_minuslower": 0.6487871447958039,
+  "median_D_over_upper_when_positive": 0.17705613319920538
+ }
+}
