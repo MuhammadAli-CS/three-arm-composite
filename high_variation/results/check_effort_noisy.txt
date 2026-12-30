@@ -1,0 +1,6 @@
+8 grid effort, Induced - Composite: +0.1843 +- 0.0456
+8 3x effort, Induced - Composite: +0.1763 +- 0.0448
+8 3x - grid: -0.0080 +- 0.0118
+gate grid effort, Induced - Composite: +0.0692 +- 0.0282
+gate 3x effort, Induced - Composite: +0.0634 +- 0.0274
+gate 3x - grid: -0.0059 +- 0.0054

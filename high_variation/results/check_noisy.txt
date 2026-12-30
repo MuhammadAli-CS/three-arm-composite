@@ -1,0 +1,13 @@
+ok   w=0 log evidence: 3.6e-08 (tolerance 0.001)
+ok   w=0 prediction: 0.00032 (tolerance 0.005)
+ok   w=8 log evidence: 1.7e-09 (tolerance 0.001)
+ok   w=8 prediction: 0.0005 (tolerance 0.005)
+ok   one-to-one score: Induced equals Composite: 1.4e-10 (tolerance 1e-06)
+ok   pass/fail pass probability: 0.00051 (tolerance 0.03)
+ok   table of the score, mean error: 8.4e-05 (tolerance 0.0002)
+ok   table of the score, largest error: 0.0044 (tolerance 0.02)
+FAIL table of the improvement over 0.5, mean error: 0.00021 (tolerance 0.0002)
+ok   table of the improvement over 0.5, largest error: 0.011 (tolerance 0.02)
+ok   table of the score at sd = 0: 2.2e-16 (tolerance 0.0001)
+     8: vanishing noise minus noiseless Composite run, average regret: -0.0072 +- 0.0056, largest 0.066
+     gate: vanishing noise minus noiseless Composite run, average regret: +0.0000 +- 0.0000, largest 0.000
