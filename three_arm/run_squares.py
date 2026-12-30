@@ -10,6 +10,9 @@ only BlackBox-GP ("direct") and Composite ("composite_mle") were run.
     induced_true       the last two with the generator's kernel and mean
     composite_true
 
+    warped_tanh, warped_power  BlackBox-Warped (warped_arm.py): sees y only,
+                       learns an increasing transform of it.  Not in the default arms.
+
     direct - induced_mle             = knowing g
     induced_mle - composite_mle_crn  = seeing h
 
@@ -38,6 +41,7 @@ from three_arm.arms import DirectArm, FittedCompositeCRN                # noqa: 
 from three_arm.fiber_arms import InducedArm, TrueCompositeArm           # noqa: E402
 from three_arm.run import Config, optimize_acq                          # noqa: E402
 from three_arm.test_functions import DTYPE, make_problem                # noqa: E402
+from three_arm.warped_arm import WARPS, WarpedArm                       # noqa: E402
 
 SQUARES = ["shiftsq_c0", "shiftsq_c0.5", "shiftsq_c1", "shiftsq_c2", "shiftsq_c3"]
 INJECTIVE = ["identity", "exp_b1", "sinh_b1", "mono3", "mono5"]
@@ -50,7 +54,8 @@ def make_arm(name, problem, seed):
             "composite_mle_crn": lambda: FittedCompositeCRN(problem),
             "composite_true": lambda: TrueCompositeArm(problem),
             "induced_mle": lambda: InducedArm(problem, fitted=True, seed=seed),
-            "induced_true": lambda: InducedArm(problem, fitted=False, seed=seed)}[name]()
+            "induced_true": lambda: InducedArm(problem, fitted=False, seed=seed),
+            **{w: (lambda c=c: WarpedArm(problem, c)) for w, c in WARPS.items()}}[name]()
 
 
 def run_one(map_name, draw, seed, arm_name, cfg):
@@ -69,7 +74,7 @@ def run_one(map_name, draw, seed, arm_name, cfg):
         X, H, y = torch.cat([X, x]), torch.cat([H, h]), torch.cat([y, p.g(h)])
         best.append(y.min().item())
         d = arm.diagnostics()
-        diag.append({k: d[k] for k in ("u_lost", "n_eff", "em_iters") if k in d})
+        diag.append({k: d[k] for k in ("u_lost", "n_eff", "em_iters", "start", "warp") if k in d})
     return {"map": map_name, "draw": draw, "seed": seed, "arm": arm_name, "f_min": p.f_min,
             "best": best, "h": H[:, 0].tolist(), "X": [[round(v, 6) for v in r] for r in X.tolist()],
             "diagnostics": diag if diag[0] else None, "n_mc": cfg.n_mc, "seconds": time.time() - t0}
@@ -101,7 +106,7 @@ def span(text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--maps", nargs="+", default=SQUARES + INJECTIVE)
-    ap.add_argument("--arms", nargs="+", default=ARMS, choices=ARMS)
+    ap.add_argument("--arms", nargs="+", default=ARMS, choices=ARMS + list(WARPS))
     ap.add_argument("--draws", type=span, default=span("0-3"), help="first-last")
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--budget", type=int, default=Config.budget)
