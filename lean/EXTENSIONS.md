@@ -85,6 +85,11 @@ definiteness, Gaussian ≡ Lebesgue, Lemma 2 (incl. the continuity fix) and Theo
 | **Identical BO runs** (countable candidates, shared rule, posteriors as laws on `ℝ^C`) | `ext_of_marginals` (finite marginals determine the law), `boRun`, `runs_eq_ae`, `cor_runs` | checked (v5). Input: for each fixed design and finite query set, the two posterior marginals agree a.s. (Theorem 1) |
 | **Mechanism (iii)**: score of `N(φ(h),σ²)` is `(y−φ(h))φ'(h)/σ²`; Fisher information `φ'(h)²/σ²`; logistic gate bound `≤ e^{−2|a−h|/τ}/(τσ)²` | `hasDerivAt_score`, `fisher_gaussian_location`, `hasDerivAt_softGate`, `logistic_density_le`, `fisher_softGate_le` | checked (v5; Mathlib has no general Fisher information, so it is the second moment of the explicitly differentiated log-density) |
 
+| **Theorem 2(b), matrix form**: separable covariance, any matrix `A`, any mean, several query points, Gram matrix possibly singular | `thm2b`, `thm2b_posteriors` (`Separable`) | checked |
+| **Theorem 3, forward direction, by the printed coupling proof** | `pair_exists` (Step 2), `exists_monotone` (Step 1), `necessity` (Step 3), `converse_by_coupling` (from the joint Gaussian law) (`Coupling`) | checked. Step 1 uses shift invariance instead of the printed moment generating functions; Steps 2 and 3 follow the page |
+| **Boundary proposition (iii)** | `boundary_iii` (`Boundary`) | checked that `q_H` differs from every constant with positive probability on the all-pass event; that `q_F` is constant there is by hand |
+| **Strict improvement (a)**, a threshold exists | `exists_threshold` (`Boundary`) | checked, and the threshold can be rational |
+
 Every result in the note is now checked. In the main paper, the results in the body plus the
 items above are checked; appendix results not yet in Lean: Corollary "Separability is not
 necessary" (`cor:aligned`), Corollary "Noisy intermediates" (`cor:noise`), and the parts of
