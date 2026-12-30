@@ -22,16 +22,17 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import torch
 from scipy.optimize import minimize
 from botorch.models import SingleTaskGP
 from gpytorch.mlls import ExactMarginalLogLikelihood
-from linear_operator.utils.errors import NotPSDError
+from linear_operator.utils.errors import NanError, NotPSDError
 
 from three_arm.arms import DTYPE
 
 
-MAX_ITER = 500
+MAX_ITER, FTOL = 500, 2.2e-9
 
 
 def _normal(x, m, s):
@@ -168,20 +169,26 @@ def maximize(mll, model, warp, X, t):
             for p, q in zip(ps, torch.as_tensor(v).split(sizes)):
                 p.copy_(q.view_as(p))
 
+    best = [math.inf, None]
+
     def fun(v):
         put(v)
         try:
             f = -value()
         except torch.linalg.LinAlgError:
             return 1e10, 0.0 * v
-        g = torch.autograd.grad(f, ps)
-        return float(f.detach()), torch.cat([q.reshape(-1) for q in g]).numpy()
+        g = torch.cat([q.reshape(-1) for q in torch.autograd.grad(f, ps)]).numpy()
+        if not (math.isfinite(float(f.detach())) and np.isfinite(g).all()):
+            return 1e10, 0.0 * v
+        if float(f.detach()) < best[0]:
+            best[:] = float(f.detach()), v.copy()
+        return float(f.detach()), g
 
     v0 = torch.cat([p.detach().reshape(-1) for p in ps]).numpy().copy()
-    r = minimize(fun, v0, jac=True, method="L-BFGS-B", bounds=[(1e-4, None)] + [(None, None)] * (len(v0) - 1),
-                 options={"maxiter": MAX_ITER})
-    put(r.x)
-    return -float(r.fun)
+    minimize(fun, v0, jac=True, method="L-BFGS-B", bounds=[(1e-4, None)] + [(None, None)] * (len(v0) - 1),
+             options={"maxiter": MAX_ITER, "ftol": FTOL})
+    put(best[1])                               # the best point seen, whatever the stopping reason
+    return -best[0]
 
 
 class WarpedArm:
@@ -201,7 +208,7 @@ class WarpedArm:
         mll.train()
         try:
             obj, z, m, s = self._objective(mll, model, X)
-        except NotPSDError:                    # the optimizer stopped at a singular kernel
+        except (NotPSDError, NanError):        # singular kernel
             mll.load_state_dict(first)
             obj, z, m, s = self._objective(mll, model, X)
         if not math.isfinite(obj):

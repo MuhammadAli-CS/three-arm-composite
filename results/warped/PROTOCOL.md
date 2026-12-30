@@ -37,6 +37,6 @@ sampler efforts averaged on the gated ones). Tied scores: see
 **Change during the squares grid.** Fitting through gpytorch was too slow (up to 9
 minutes a run) and once crashed on a singular kernel. The same objective is now
 written in plain torch and optimized with one L-BFGS run of at most 500 iterations
-per start. The first 14 runs were discarded without looking at their regrets, and
+per start. The first 20 or so runs were discarded without looking at their regrets, and
 repeated. Model, priors and starts are unchanged. The simulators have their own
 fitting code and were not affected.
