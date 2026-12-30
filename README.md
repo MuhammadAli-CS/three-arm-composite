@@ -165,6 +165,10 @@ the gap to `-0.008 ± 0.357`, but composite simultaneously moved 0.70 the wrong
 way, which extra samples cannot cause — so that run is seed noise and the
 question is unresolved.
 
+**Update: do not use `latent` on the squares.** It gives `y` a noise of 1e-2 while
+runs reach regrets of 1e-8. With exact observations, `observe h` on the squares is
++0.01 ± 0.19 decades, not +1.7 to +3.2: see `results/squares_split/README.md`.
+
 **2. The sweep runs backwards.** `observe h` should fall toward 0 as `c` grows
 and `g` becomes injective. It rises: +1.899, +1.688, +2.303, +3.159, +2.923. The
 anomaly survives subtracting the bias in (1). Ruled out as causes: sampler

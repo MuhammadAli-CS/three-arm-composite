@@ -42,6 +42,7 @@ from functools import partial  # noqa: E402
 
 from three_arm.arms import ARMS, LatentArm  # noqa: E402
 from three_arm.baselines import GPCArm  # noqa: E402
+from three_arm.exact_latent import ExactLatentArm  # noqa: E402
 from three_arm.constraints import ConstraintProblem, ObjectiveProblem, make_constraint_problem  # noqa: E402
 from three_arm.run import Config, log_regret, optimize_acq, paired  # noqa: E402
 from three_arm.test_functions import DTYPE  # noqa: E402
@@ -53,9 +54,10 @@ warnings.filterwarnings("ignore")
 # the kept draws, so keeping more draws would silently drop chains; this way
 # only mixing improves.  Checks whether the latent arm's error shrinks with
 # sampler effort.
-ARMS = dict(ARMS, gpc=GPCArm,
+ARMS = dict(ARMS, gpc=GPCArm, latent_exact=ExactLatentArm,
+            latent_exact_heavy=partial(ExactLatentArm, slices=120, gibbs=12, seed=1),
             latent_heavy=partial(LatentArm, n_chains=4, burn_first=1500, burn=450, keep=600, thin=12))
-ARM_CHOICES = ["random", "direct", "gpc", "latent", "latent_heavy", "composite", "composite_mle",
+ARM_CHOICES = ["random", "direct", "gpc", "latent", "latent_heavy", "latent_exact", "latent_exact_heavy", "composite", "composite_mle",
                "composite_mle_crn"]
 
 
@@ -192,7 +194,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--maps", nargs="+")
     ap.add_argument("--draws", nargs="+", type=int, default=[0])
-    ap.add_argument("--arms", nargs="+", default=ARM_CHOICES, choices=ARM_CHOICES)
+    ap.add_argument("--arms", nargs="+", default=[a for a in ARM_CHOICES if not a.startswith("latent_exact")], choices=ARM_CHOICES)
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--budget", type=int, default=40)
     ap.add_argument("--n0", type=int, default=5)
