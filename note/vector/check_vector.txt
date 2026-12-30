@@ -1,0 +1,42 @@
+== A. smooth rule g=z^2, exact sign average, 4e5 samples of H ==
+n=1 mu=0.7 eps=0.1: gain/eps^4 = 0.2294   predicted 0.2329
+n=1 mu=0.7 eps=0.03: gain/eps^4 = 0.2323   predicted 0.2326
+n=1 mu=0.7 eps=0.01: gain/eps^4 = 0.2322   predicted 0.2323
+n=2 mu=0.0 eps=0.1: gain/eps^2 = 0.5512   predicted 0.5768
+n=2 mu=0.0 eps=0.03: gain/eps^2 = 0.5744   predicted 0.5787
+n=2 mu=0.0 eps=0.01: gain/eps^2 = 0.5773   predicted 0.5785
+n=2 mu=0.7 eps=0.1: gain/eps^2 = 0.4687   predicted 0.5068
+n=2 mu=0.7 eps=0.03: gain/eps^2 = 0.4976   predicted 0.5067
+n=2 mu=0.7 eps=0.01: gain/eps^2 = 0.5020   predicted 0.5049
+n=3 mu=0.3 eps=0.1: gain/eps^2 = 0.4760   predicted 0.5605
+n=3 mu=0.3 eps=0.03: gain/eps^2 = 0.5366   predicted 0.5596
+n=3 mu=0.3 eps=0.01: gain/eps^2 = 0.5526   predicted 0.5600
+== B. gates, any n: gain/eps vs flip formula ==
+n=2 second point at 1.0, eps=0.1: 0.1376  predicted 0.1525  (n=1 value 0.0823)
+n=2 second point at 1.0, eps=0.03: 0.1481  predicted 0.1525  (n=1 value 0.0823)
+n=2 second point at 1.0, eps=0.01: 0.1510  predicted 0.1525  (n=1 value 0.0823)
+n=2 second point at 1.0, eps=0.003: 0.1520  predicted 0.1525  (n=1 value 0.0823)
+n=2 second point at 0.3, eps=0.1: 0.1599  predicted 0.2391  (n=1 value 0.0823)
+n=2 second point at 0.3, eps=0.03: 0.2155  predicted 0.2391  (n=1 value 0.0823)
+n=2 second point at 0.3, eps=0.01: 0.2312  predicted 0.2391  (n=1 value 0.0823)
+n=2 second point at 0.3, eps=0.003: 0.2367  predicted 0.2391  (n=1 value 0.0823)
+two correlated checks, n=1, Monte Carlo
+eps=0.1: 0.1100 predicted 0.1283
+eps=0.03: 0.1217 predicted 0.1283
+eps=0.01: 0.1273 predicted 0.1283
+== C. noise on the measurement, prediction AT the measured point ==
+gate sigma=0.1: gain/sigma 0.0730 predicted 0.0823
+gate sigma=0.03: gain/sigma 0.0795 predicted 0.0823
+gate sigma=0.01: gain/sigma 0.0814 predicted 0.0823
+z^2 sigma=0.1: gain/sigma^4 0.9086 predicted 0.9455
+z^2 sigma=0.03: gain/sigma^4 0.9284 predicted 0.9318
+z^2 sigma=0.01: gain/sigma^4 0.9302 predicted 0.9306
+== D. Composite vs the best GP on f, rule exp(h), zero information gain ==
+n=1 theta=0.9: direct 0.021857  formula Var f Var(theta^Q) 0.021857  as share of Var f 0.0047
+n=1 theta=0.5: direct 0.106303  formula Var f Var(theta^Q) 0.106303  as share of Var f 0.0228
+n=2 x=0.4: share of Var f explained: Composite 0.9565, best affine in F 0.9230
+n=2 x=1.6: share of Var f explained: Composite 0.6880, best affine in F 0.6206
+== E. greedy EI with more information can do worse ==
+first step EI without h: A 0.3989 C 0.3950 B 0.3900
+expected best after two more evaluations: sees f only 0.8549, sees h 0.7820, se of diff 0.00014; P(sees-h picks B first)=0.327
+exact: sees f only 0.8542, sees h 0.7814

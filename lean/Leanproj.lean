@@ -31,3 +31,17 @@ import Leanproj.EvenPower
 import Leanproj.Separable
 import Leanproj.Coupling
 import Leanproj.Boundary
+import Leanproj.Vector1
+import Leanproj.Vector2
+import Leanproj.Vector3
+import Leanproj.Vector4
+import Leanproj.Vector5
+import Leanproj.Vector6
+import Leanproj.Vector7
+import Leanproj.Vector8
+import Leanproj.Vector9
+import Leanproj.Vector10
+import Leanproj.Vector11
+import Leanproj.Vector12
+import Leanproj.Vector13
+import Leanproj.Vector14
