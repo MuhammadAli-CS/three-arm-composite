@@ -23,11 +23,14 @@ from __future__ import annotations
 import math
 
 import torch
-from botorch.fit import fit_gpytorch_mll
 from botorch.models import SingleTaskGP
+from botorch.optim.fit import fit_gpytorch_mll_scipy
 from gpytorch.mlls import ExactMarginalLogLikelihood
 
 from three_arm.arms import DTYPE
+
+
+MAX_ITER = 300
 
 
 def _normal(x, m, s):
@@ -52,7 +55,7 @@ class IdentityWarp(torch.nn.Module):
 
 class TanhWarp(torch.nn.Module):
     """Priors: log a ~ N(log 0.3, 1.5^2), log b ~ N(0, 1.5^2), c ~ N(0, 1.5^2)."""
-    starts = [(0.02, 1.0, (-1.0, 0.0, 1.0)), (1.0, 2.0, (1.0, 0.8, 0.0)), (1.0, 2.0, (-1.0, 0.0, 1.0))]
+    starts = [(0.02, 1.0, (-1.0, 0.0, 1.0)), (1.0, 2.0, (1.0, 0.8, 0.0))]
 
     def __init__(self, t, start):
         super().__init__()
@@ -145,7 +148,9 @@ class WarpedArm:
         if state is not None:
             mll.load_state_dict(state)
         try:
-            fit_gpytorch_mll(mll)
+            # one L-BFGS run per start; fit_gpytorch_mll would restart up to five times
+            mll.train()
+            fit_gpytorch_mll_scipy(mll, options={"maxiter": MAX_ITER})
         except Exception:                      # as the other arms: keep the starting values
             pass
         mll.train()

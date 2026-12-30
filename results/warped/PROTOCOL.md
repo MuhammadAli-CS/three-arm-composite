@@ -33,3 +33,10 @@ scan as BlackBox-GP's hyperparameters. Outcome: nAUC with the bounds of
 `exact_split.py`, paired over trials, BlackBox-Induced from the exact runs (both
 sampler efforts averaged on the gated ones). Tied scores: see
 `applications/warped_bo.py`.
+
+**Change after 5 runs of the squares grid.** One tanh run took 9 minutes, because
+the fitting routine restarted itself many times. Each start now gets one L-BFGS run
+of at most 300 iterations, and the tanh warp has two fixed starts plus the previous
+fit instead of three. The 5 runs were
+discarded without looking at their regrets, and repeated. The simulator runs have
+their own fitting code and keep all three starts (`applications/warped_bo.py`).
