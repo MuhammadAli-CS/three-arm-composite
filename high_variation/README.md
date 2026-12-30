@@ -62,6 +62,41 @@ starts as above; plan fixed in `PROTOCOL_LEARNED.md`, full table in `results/tab
   closer (0.1 to 2 times).
 - Three times the sampling effort for BlackBox-Induced leaves the gap unchanged (`check_effort_learned.py`).
 
+## Rerun with measurement noise
+**The gain from seeing h survives noise.** With ripples it grows in absolute terms, with pass/fail it holds
+at lengthscale 0.4 and is uncertain at 0.2, and on the plain target it stays near zero until the noise is large.
+
+![noisy](figs/noisy.png)
+
+**Where the noise is.** On h, before g: the lab measures z = h + noise and records g(z). Composite sees z and
+BlackBox-Induced sees g(z), so both face the same noise and their difference is still only the value of
+seeing h. With separate noise on f instead, Composite would see a clean h, which is not a fair test.
+
+Regret is now the true regret of the design each method names as best so far, designs can be measured again,
+and both methods learn the prior but are told the noise level. BlackBox-GP fits its own. Plan fixed in
+`PROTOCOL_NOISE.md`, full table in `results/tables_noisy.md`. Noise 0 is the learned-prior run above.
+
+Average regret saved by seeing h (lengthscales 0.2 and 0.4 together), and as a share of Induced's regret:
+
+| noise sd (h has sd 1) | target | ripple 8 | pass/fail |
+|---|---|---|---|
+| 0 | +0.002 ± 0.001 (3%) | +0.059 ± 0.008 (37%) | +0.078 ± 0.012 (49%) |
+| 0.05 | -0.000 ± 0.002 (0%) | +0.078 ± 0.009 (29%) | +0.075 ± 0.014 (38%) |
+| 0.1 | +0.004 ± 0.003 (5%) | +0.121 ± 0.014 (29%) | +0.071 ± 0.018 (30%) |
+| 0.2 | +0.009 ± 0.004 (8%) | +0.172 ± 0.023 (27%) | +0.094 ± 0.019 (29%) |
+| 0.4 | +0.024 ± 0.006 (11%) | +0.203 ± 0.026 (23%) | +0.063 ± 0.022 (15%) |
+
+- After Holm correction over the 24 noisy settings: ripples 8 of 8, pass/fail 4 of 8 (all at L = 0.4, none at
+  L = 0.2), target 1 of 8 (L = 0.2, noise 0.4).
+- **As a share, the gain shrinks with noise** for ripples and pass/fail, since noise raises everyone's regret.
+- **It is no longer only speed.** After 25 evaluations the gap is 0.06 to 0.30 with ripples (0.02 without
+  noise) and 0.03 to 0.09 with pass/fail (0.03 without).
+- With noise 0.4 and ripples, one ripple spans only two noise sds and every method does badly (Composite 0.69,
+  random 1.03, where 1 is an average design).
+- Three times the sampling effort for BlackBox-Induced moves the gap by less than 0.01 (`check_effort_noisy.py`).
+- `check_noisy.py`: 10 of 11 checks pass. The interpolated expected improvement misses its 2e-4 mean-error
+  tolerance at 2.1e-4, far below the gaps reported here.
+
 ## Prediction results
 ![prediction](figs/prediction.png)
 
@@ -84,7 +119,8 @@ starts as above; plan fixed in `PROTOCOL_LEARNED.md`, full table in `results/tab
 
 ## Limits
 The kernel form is correct even in the learned-prior rerun, and that rerun skips ripples 2 and 4. One hidden response (two for pass/fail), two
-dimensions, finite pool, no noise. Nothing here is a real problem.
+dimensions, finite pool, and in the noise rerun a known noise level. Nothing here is a real problem.
 
     python check.py; python predict.py; python run_grid.py; python analyze.py
     python check_learned.py; python run_learned.py; python analyze_learned.py
+    python check_noisy.py; python run_noisy.py; python analyze_noisy.py
