@@ -1,5 +1,5 @@
 """BlackBox-Warped: a GP on a learned increasing transform of the score
-(Snelson, Ghahramani and Rasmussen, 2004).  It sees y only and knows neither g
+(Snelson, Rasmussen and Ghahramani, 2004).  It sees y only and knows neither g
 nor h, so it asks how much of "knowing g" a more flexible black box recovers.
 
 With t the standardized score, z = w(t) is standardized again and gets the same
